@@ -868,9 +868,15 @@ namespace os
           return result::ok;
         }
 
+      const priority_t prev_inherited = prio_inherited_;
       prio_inherited_ = prio;
 
-      if (prio_inherited_ < prio_assigned_)
+      // The effective priority is the higher of the two; when it does not
+      // change, there is nothing to do. When it drops (a mutex unlocked,
+      // its boost undone), a thread above the new one may be ready -- the
+      // one the boost was for: the yield below lets it run now, not at the
+      // next tick.
+      if (prio_inherited_ < prio_assigned_ && prev_inherited <= prio_assigned_)
         {
           // Optimise, no need to reschedule.
           instrumentation::thread::priority_inherited_set_retval (this,

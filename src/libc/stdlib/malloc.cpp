@@ -9,7 +9,9 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#if defined(__ARM_EABI__) || defined(__DOXYGEN__)
+#include <cmsis-plus/os-bare-metal.h>
+
+#if defined(OS_BARE_METAL) || defined(__DOXYGEN__)
 
 // ----------------------------------------------------------------------------
 
@@ -500,4 +502,4 @@ _valloc_r (/* struct */ _reent* impure __attribute__ ((unused)),
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(__ARM_EABI__) */
+#endif /* defined(OS_BARE_METAL) */

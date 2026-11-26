@@ -18,7 +18,9 @@
 
 // ----------------------------------------------------------------------------
 
-#if !defined(__ARM_EABI__)
+#include <cmsis-plus/os-bare-metal.h>
+
+#if !defined(OS_BARE_METAL)
 #include <system_error>
 #endif
 

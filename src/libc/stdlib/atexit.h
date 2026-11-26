@@ -9,7 +9,9 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#if defined(__ARM_EABI__)
+#include <cmsis-plus/os-bare-metal.h>
+
+#if defined(OS_BARE_METAL)
 
 // ----------------------------------------------------------------------------
 
@@ -50,4 +52,4 @@ extern "C"
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(__ARM_EABI__) */
+#endif /* defined(OS_BARE_METAL) */

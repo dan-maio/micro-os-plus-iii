@@ -15,7 +15,9 @@
 
 // ----------------------------------------------------------------------------
 
-#if defined(__ARM_EABI__)
+#include <cmsis-plus/os-bare-metal.h>
+
+#if defined(OS_BARE_METAL)
 
 // ----------------------------------------------------------------------------
 
@@ -440,4 +442,4 @@ os_startup_initialize_args (int* p_argc, char*** p_argv)
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(__ARM_EABI__) */
+#endif /* defined(OS_BARE_METAL) */

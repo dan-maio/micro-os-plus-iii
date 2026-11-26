@@ -13,7 +13,9 @@
 #pragma clang diagnostic ignored "-Wempty-translation-unit"
 #endif
 
-#if defined(__ARM_EABI__)
+#include <cmsis-plus/os-bare-metal.h>
+
+#if defined(OS_BARE_METAL)
 
 // ----------------------------------------------------------------------------
 
@@ -182,4 +184,4 @@ os_terminate (int code __attribute__ ((unused)))
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(__ARM_EABI__) */
+#endif /* defined(OS_BARE_METAL) */

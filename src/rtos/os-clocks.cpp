@@ -793,11 +793,16 @@ namespace os
     clock::timestamp_t
     clock_highres::now (void)
     {
+#if defined(OS_HAS_PORT_CLOCK_HIGHRES_COUNTER)
+      // The port has a free-running monotonic counter (it defines
+      // OS_HAS_PORT_CLOCK_HIGHRES_COUNTER, and has_hardware_counter() and
+      // hardware_counter()).
       if constexpr (port::clock_highres::has_hardware_counter ())
         {
           return port::clock_highres::hardware_counter ();
         }
       else
+#endif
         {
           // Prevent inconsistent values.
           // ----- Enter critical section -----------------------------------------

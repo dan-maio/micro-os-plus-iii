@@ -1030,6 +1030,10 @@ namespace os
         static void
         start (void);
 
+        // A free-running monotonic hardware counter, used by
+        // clock_highres::now() only when the port defines
+        // OS_HAS_PORT_CLOCK_HIGHRES_COUNTER (and then these two); a port
+        // without it (as the released ones) keeps the tick-based path.
         static constexpr bool
         has_hardware_counter (void) noexcept;
 

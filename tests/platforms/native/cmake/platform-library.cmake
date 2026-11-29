@@ -63,6 +63,51 @@ endif ()
 # -----------------------------------------------------------------------------
 
 # Define the platform library.
+# -----------------------------------------------------------------------------
+# The board: the POSIX host, OS_NCPU host threads standing in for cores. Its
+# facts were the port's test/boards/native/board.cmake; the port is now
+# architecture only, and the board is this platform's, code included: the
+# console, the LED and the secondary-CPU release are in include/ and src/
+# beside this platform's own code, as upstream's platforms keep theirs.
+#
+# No -mcpu (the host compiler targets the host), no linker script (the host
+# toolchain links with its own) and no QEMU image (the host IS the machine).
+
+set (BOARD "native" CACHE STRING "The port's test folder for this board")
+
+# The one board fact that can honestly be changed from the command line:
+# the "silicon" is a thread count. -DNCPU=1 builds the suite single-core.
+set (NCPU 4 CACHE STRING "Host threads acting as CPUs")
+set (UOS_BOARD_NCPU ${NCPU})
+
+# `sdcard`: the host file back-end below is a block device the SD tests can
+# reach. Not `usb-device`: nothing here can be a USB gadget.
+set (UOS_BOARD_CAPS smp sdcard led)
+# The host-file card as a µOS++ POSIX I/O block device (sd::block_device of
+# micro-os-plus-iii-devices-storage), with no file system of its own: what the
+# portable storage tests (UOS_TESTS_STORAGE) link, under @xpacks/chan-fatfs.
+set (UOS_BOARD_SD_POSIX micro-os-plus::devices-hostfile-sd
+                        micro-os-plus::devices-storage-posix)
+set (UOS_BOARD_SRC_DIR "${CMAKE_SOURCE_DIR}/platforms/native")
+
+add_library (board-native-interface INTERFACE EXCLUDE_FROM_ALL)
+target_include_directories (board-native-interface INTERFACE
+  "${UOS_BOARD_SRC_DIR}/include"
+)
+# The board's sources; not the test start-up (platform-support.cpp and the
+# <suite>-support.cpp files), which the tests' builder adds where it belongs.
+file (GLOB _board_sources CONFIGURE_DEPENDS "${UOS_BOARD_SRC_DIR}/src/*.cpp")
+list (FILTER _board_sources EXCLUDE REGEX "/[a-z0-9-]*support\\.cpp$")
+target_sources (board-native-interface INTERFACE ${_board_sources})
+target_compile_definitions (board-native-interface INTERFACE
+  # No CPU count in the text: a test may build at another count than the
+  # board's (mutex-stress builds at 1); port::scheduler::greeting() prints
+  # OS_NCPU, which is per test.
+  "PORT_GREETING=\"µOS++ POSIX synthetic host (host threads as CPUs)\""
+)
+add_library (micro-os-plus::board ALIAS board-native-interface)
+
+# -----------------------------------------------------------------------------
 add_library (platform-native-interface INTERFACE EXCLUDE_FROM_ALL)
 
 target_include_directories (platform-native-interface INTERFACE "include")
@@ -173,8 +218,7 @@ if ("${CMAKE_C_COMPILER_ID}" STREQUAL "Clang")
 endif ()
 
 target_link_libraries (
-  platform-native-interface INTERFACE micro-os-plus::iii-posix-arch
-                                      xpack-3rd-party::libucontext
+  platform-native-interface INTERFACE micro-os-plus::posix-arch micro-os-plus::board
 )
 
 if (COMMAND xpack_display_target_lists)

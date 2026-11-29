@@ -1,142 +1,94 @@
 # -----------------------------------------------------------------------------
+# Test executables — µOS++ III on the host (the POSIX-arch port).
 #
-# This file is part of the µOS++ project (https://micro-os-plus.github.io/).
-# Copyright (c) 2022-2025 Liviu Ionescu. All rights reserved.
+# The port is micro-os-plus-iii-posix-arch.git (selected by tests-main.cmake
+# for a `native*` platform). Its tests are host executables -- the "CPUs" are
+# host threads -- so its builder emits one image per test, `<app>-host`, and
+# CTest runs each one itself (tests/cmake/uos-tests-run.cmake).
 #
-# Permission to use, copy, modify, and/or distribute this software for any
-# purpose is hereby granted, under the terms of the MIT license.
-#
-# If a copy of the license was not distributed with this file, it can be
-# obtained from https://opensource.org/licenses/mit.
-#
+# As on the AArch32 platforms, the tests are not re-listed: the tests' builder
+# is add_subdirectory()'d and the targets it produced are registered, one CTest
+# case per test.
 # -----------------------------------------------------------------------------
 
-# This file creates the platform specific test executables.
-
-message (VERBOSE "Processing 'tests/platforms/native'...")
-
-# -----------------------------------------------------------------------------
-
-# set(xpack_create_listing true)
+message (VERBOSE "Processing 'tests/platforms/${PLATFORM_NAME}'...")
 
 # -----------------------------------------------------------------------------
 include ("cmake/platform-library.cmake")
+include ("${CMAKE_SOURCE_DIR}/cmake/uos-tests-run.cmake")
+
+# The board facts (BOARD, UOS_BOARD_*) and micro-os-plus::board are set in
+# cmake/platform-library.cmake, above; the tests' builder reads them.
 
 # -----------------------------------------------------------------------------
-function (add_test_executable name)
-  add_executable (${name})
-
-  # https://cmake.org/cmake/help/v3.20/manual/cmake-generator-expressions.7.html
-  # The link options were defined in `platform-native-interface`.
-  target_link_options (
-    ${name} PRIVATE
-    $<$<PLATFORM_ID:Linux,Windows>:-Wl,-Map,platform-bin/${name}-map.txt>
-    $<$<PLATFORM_ID:Linux,Darwin>:${rpath_options_list}> # -v
-  )
-
-  if (xpack_create_listing)
-    add_custom_command (
-      TARGET ${name}
-      POST_BUILD
-      # --all-headers -> Invalid/Unsupported object file format
-      COMMAND ${CMAKE_OBJDUMP} --source --demangle --line-numbers --wide
-              "$<TARGET_FILE:${name}>" > ${name}-list.txt
-      VERBATIM
-    )
-  endif ()
-endfunction ()
-
-# -----------------------------------------------------------------------------
-if (ENABLE_RTOS_APIS_TEST)
-  add_test_executable (rtos-apis-test)
-
-  target_compile_definitions (
-    rtos-apis-test
-    PRIVATE # Use buffered write with caution, it occasionally hangs.
-            # OS_USE_TRACE_POSIX_FWRITE_STDOUT
-            OS_USE_TRACE_POSIX_STDOUT
-  )
-
-  target_link_libraries (
-    rtos-apis-test
-    PRIVATE micro-os-plus::common-options
-            # Current test library.
-            test::rtos-apis
-            # Tested library.
-            micro-os-plus::iii
-            # Portable dependencies.
-            xpacks::chan-fatfs
-            # Platform specific dependencies.
-            micro-os-plus::platform
-  )
-
-  message (VERBOSE "A> rtos-apis-test")
-
-  add_test (NAME "rtos-apis-test" COMMAND rtos-apis-test)
-endif ()
+# Build every test with the tests' builder (board-tests/; <app>-host).
+# The board tests, built by the tests' own builder (board-tests/) from the
+# board's test folder (this platform's tests/).
+# The portable tests this board runs (tests/sources/).
+set (UOS_TESTS_SOURCES smp_test0 smp_test1 smp_test2 smp_test3 smp_test4
+     smp-num-test smp-pipeline-test smp-pro-cons-test smp-mat-test
+     clock-test)
+# Of those, the ones that are os_main() only (the platform starts them up).
+set (UOS_TESTS_PORTABLE smp_test0 smp_test1 smp_test2 smp_test3 smp_test4
+     smp-num-test smp-pipeline-test smp-pro-cons-test smp-mat-test
+     clock-test)
+# Of those, the ones that use the SD card (here a host file): the card as the
+# posix-io block device /dev/sd, under the Chan FatFs file system.
+set (UOS_TESTS_STORAGE smp-num-test smp-pipeline-test)
+# Upstream's suites (tests/sources/<suite>/), on the platform's start-up. The
+# board builds them single-core (tests/tests.cmake): the port's OS_NCPU=1
+# leg. The validator is registered below, as upstream's native platform does.
+set (UOS_TESTS_SUITES mutex-stress rtos-apis)
+set (UOS_TESTS_PORT posix)
+# The board-only tests: this platform's tests/ (tests.cmake, include/, src/,
+# one folder per test).
+set (UOS_TESTS_BOARD_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+add_subdirectory ("${CMAKE_SOURCE_DIR}/board-tests" "port-tests")
 
 # -----------------------------------------------------------------------------
-if (ENABLE_MUTEX_STRESS_TEST)
-  add_test_executable (mutex-stress-test)
+# One CTest case per port test: <platform>-<app>-host.
+# One CTest case per test the builder built (board-tests/: UOS_TESTS_APPS).
+foreach (_app IN LISTS UOS_TESTS_APPS)
 
-  target_compile_definitions (
-    mutex-stress-test
-    PRIVATE # Use buffered write with caution, it occasionally hangs.
-            # OS_USE_TRACE_POSIX_FWRITE_STDOUT
-            OS_USE_TRACE_POSIX_STDOUT
+  uos_tests_add_host (
+    NAME "${PLATFORM_NAME}-${_app}-host" APP "${_app}"
+    PROGRAM "$<TARGET_FILE:${_app}-host>"
   )
-
-  target_link_libraries (
-    mutex-stress-test
-    PRIVATE micro-os-plus::common-options
-            # Current test library.
-            test::mutex-stress
-            # Tested library.
-            micro-os-plus::iii
-            # Platform specific dependencies.
-            micro-os-plus::platform
-  )
-
-  message (VERBOSE "A> mutex-stress-test")
-
-  add_test (NAME "mutex-stress-test" COMMAND mutex-stress-test)
-endif ()
+endforeach ()
 
 # -----------------------------------------------------------------------------
-if (ENABLE_CMSIS_OS_VALIDATOR_TEST)
-  add_test_executable (cmsis-os-validator-test)
-
-  target_compile_definitions (
-    cmsis-os-validator-test
-    PRIVATE # Use buffered write with caution, it occasionally hangs.
-            # OS_USE_TRACE_POSIX_FWRITE_STDOUT
-            OS_USE_TRACE_POSIX_STDOUT
-  )
-
-  # https://cmake.org/cmake/help/v3.20/manual/cmake-generator-expressions.7.html
-  target_link_options (
-    cmsis-os-validator-test
-    PRIVATE
-    $<$<PLATFORM_ID:Linux,Windows>:-Wl,-Map,platform-bin/cmsis-os-validator-test-map.txt>
-    $<$<PLATFORM_ID:Linux,Darwin>:${rpath_options_list}>
-  )
-
-  target_link_libraries (
-    cmsis-os-validator-test
-    PRIVATE micro-os-plus::common-options
-            # Current test library.
-            test::cmsis-os-validator
-            # Tested library.
-            micro-os-plus::iii
-            # Portable dependencies.
-            xpacks::arm-cmsis-os-validator
-            # Platform specific dependencies.
-            micro-os-plus::platform
-  )
-
-  message (VERBOSE "A> cmsis-os-validator-test")
-
-  add_test (NAME "cmsis-os-validator-test" COMMAND cmsis-os-validator-test)
-endif ()
+# Harness suite: the Arm CMSIS RTOS validator. On the host the validator xpack
+# supplies the NVIC_* shims (SIGUSR1/SIGALRM), so it runs as an ordinary host
+# test, no probe and no board. Two port fixes were needed for it to pass:
+#   * in_handler_mode() must also report true while the validator's SIGUSR1
+#     handler runs (it bumps signal_nesting), or the kernel does not see ISR
+#     context and TC_ThreadInterrupts fails;
+#   * the message queue's send()/receive() must reschedule after their critical
+#     section, or a receiver resumed by a send() waits for the next tick and
+#     TC_MsgQWait's immediate assert fails.
+add_executable (cmsis-os-validator-test)
+target_compile_definitions (
+  cmsis-os-validator-test PRIVATE TRACE OS_USE_TRACE_POSIX_STDOUT
+)
+# The port's own sources carry warnings the strict harness options promote to
+# errors (they are compiled here through the interface library).
+target_compile_options (
+  cmsis-os-validator-test
+  PRIVATE -Wno-redundant-decls -Wno-sign-conversion -Wno-missing-declarations
+)
+target_link_libraries (
+  cmsis-os-validator-test
+  PRIVATE test::cmsis-os-validator micro-os-plus::iii
+          xpacks::arm-cmsis-os-validator micro-os-plus::platform
+)
+add_test (
+  NAME "${PLATFORM_NAME}-cmsis-os-validator-host"
+  COMMAND cmsis-os-validator-test
+)
+set_tests_properties (
+  "${PLATFORM_NAME}-cmsis-os-validator-host"
+  PROPERTIES LABELS "host" TIMEOUT 600
+)
 
 # -----------------------------------------------------------------------------
+message (STATUS "native (posix-arch): port tests registered (${PLATFORM_NAME})")

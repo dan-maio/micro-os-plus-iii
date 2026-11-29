@@ -46,6 +46,26 @@ include ("platforms/${PLATFORM_NAME}/cmake/definitions.cmake")
 # Set `xpack_dependencies_folders` with the platform specific dependencies.
 include ("platforms/${PLATFORM_NAME}/cmake/dependencies-folders.cmake")
 
+# UNTIL THE BOARD FACTS MOVE INTO THE PLATFORMS: the platforms of the ports
+# read UOS_<PORT>_DIR, the port's real folder behind its link in
+# build/<config>/xpacks/@micro-os-plus/ (`xpm run link-deps --config <config>`).
+# The real path, so that the board scripts find the kernel next to the port.
+foreach (_dep IN LISTS xpack_dependencies_folders)
+  string (REGEX MATCH "/xpacks/@micro-os-plus/(micro-os-plus-iii-[a-z0-9-]+)$" _m "${_dep}")
+  if (_m)
+    set (_port "${CMAKE_MATCH_1}")
+    if (NOT EXISTS "${_dep}/CMakeLists.txt")
+      message (FATAL_ERROR "${_port} is not linked into this build folder.\n"
+        "Run: xpm run link-deps --config <configuration>")
+    endif ()
+    string (REPLACE "micro-os-plus-iii-" "" _var "${_port}")
+    string (TOUPPER "${_var}" _var)
+    string (REPLACE "-" "_" _var "${_var}")
+    get_filename_component (UOS_${_var}_DIR "${_dep}" REALPATH)
+    message (STATUS "µOS++ III ${_port}: ${UOS_${_var}_DIR}")
+  endif ()
+endforeach ()
+
 # Iterate the platform dependencies and `add_subdirectory()`.
 xpack_add_dependencies_subdirectories (
   "${xpack_dependencies_folders}" "xpacks-bin"

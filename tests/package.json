@@ -60,19 +60,19 @@
         "rm -rf ${HOME}/Work/micro-os-plus/build-helper-xpack.git",
         "git clone --branch xpack-development https://github.com/micro-os-plus/build-helper-xpack.git ${HOME}/Work/micro-os-plus/build-helper-xpack.git",
         "xpm link -C ${HOME}/Work/micro-os-plus/build-helper-xpack.git",
-        "rm -rf ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git",
+        "rm -rf ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch-xpack.git",
         "git clone --branch xpack-development https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch.git ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git",
         "xpm link -C ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git",
         "rm -rf ${HOME}/Work/micro-os-plus/micro-os-plus-iii-cortexm.git",
         "git clone --branch xpack-development https://github.com/micro-os-plus/micro-os-plus-iii-cortexm.git ${HOME}/Work/micro-os-plus/micro-os-plus-iii-cortexm.git",
         "xpm link -C ${HOME}/Work/micro-os-plus/micro-os-plus-iii-cortexm.git",
-        "rm -rf ${HOME}/Work/micro-os-plus-iii/arm-cmsis-rtos-validator.git",
+        "rm -rf ${HOME}/Work/micro-os-plus-iii/arm-cmsis-rtos-validator-xpack.git",
         "git clone --branch xpack-development https://github.com/xpacks/arm-cmsis-rtos-validator.git ${HOME}/Work/micro-os-plus-iii/arm-cmsis-rtos-validator.git",
         "xpm link -C ${HOME}/Work/micro-os-plus-iii/arm-cmsis-rtos-validator.git",
-        "rm -rf ${HOME}/Work/micro-os-plus-iii/chan-fatfs.git",
+        "rm -rf ${HOME}/Work/micro-os-plus-iii/chan-fatfs-xpack.git",
         "git clone --branch xpack-development https://github.com/xpacks/chan-fatfs.git ${HOME}/Work/micro-os-plus-iii/chan-fatfs.git",
         "xpm link -C ${HOME}/Work/micro-os-plus-iii/chan-fatfs.git",
-        "rm -rf ${HOME}/Work/micro-os-plus-iii/arm-cmsis.git",
+        "rm -rf ${HOME}/Work/micro-os-plus-iii/arm-cmsis-xpack.git",
         "git clone --branch xpack-development https://github.com/xpacks/arm-cmsis.git ${HOME}/Work/micro-os-plus-iii/arm-cmsis.git",
         "xpm link -C ${HOME}/Work/micro-os-plus-iii/arm-cmsis.git",
         "rm -rf ${HOME}/Work/xpack-3rd-party/libucontext-xpack.git",
@@ -118,22 +118,26 @@
       "install-ci": [
         "xpm install",
         "{% if os.platform == 'linux' %}xpm install --config native-cmake-gcc-debug{% endif %}",
-        "{% if os.platform == 'linux' %}xpm install --config native-cmake-gcc-release{% endif %}",
         "{% if os.platform == 'linux' or os.platform == 'darwin' %}xpm install --config native-cmake-clang-debug{% endif %}",
-        "{% if os.platform == 'linux' or os.platform == 'darwin'%}xpm install --config native-cmake-clang-release{% endif %}",
         "xpm install --config qemu-cortex-m0-cmake-gcc-debug",
-        "xpm install --config qemu-cortex-m0-cmake-gcc-release",
         "xpm install --config qemu-cortex-m3-cmake-gcc-debug",
-        "xpm install --config qemu-cortex-m3-cmake-gcc-release",
-        "xpm install --config qemu-cortex-m7f-cmake-gcc-debug",
-        "xpm install --config qemu-cortex-m7f-cmake-gcc-release"
+        "xpm install --config qemu-cortex-m7f-cmake-gcc-debug"
       ],
       "test-ci": [
-        "{% if os.platform == 'linux' %}xpm run test-native-cmake-gcc{% endif %}",
-        "{% if os.platform == 'linux' or os.platform == 'darwin' %}xpm run test-native-cmake-clang{% endif %}",
+        "{% if os.platform == 'linux' %}xpm run test-native-cmake-sys{% endif %}",
         "xpm run test-qemu-cortex-m0-cmake",
         "xpm run test-qemu-cortex-m3-cmake",
         "xpm run test-qemu-cortex-m7f-cmake"
+      ],
+      "test-smp-cmake": [
+        "xpm run test-aarch32-rpi-zero-2w-cmake",
+        "xpm run test-aarch32-rpi3b-cmake",
+        "xpm run test-aarch64-rpi-zero-2w-cmake",
+        "xpm run test-aarch64-rpi3b-cmake",
+        "xpm run test-2xcortex-m33-cmake",
+        "xpm run test-pico2-1cpu-cmake",
+        "xpm run test-cortexm-pico2-cmake",
+        "xpm run test-cortexm-pico2-rp2350b-psram-cmake"
       ],
       "install-qemu-cortex-latest": [
         "xpm install",
@@ -168,7 +172,7 @@
         "xpm run link-deps --config native-cmake-gcc12-release",
         "xpm run link-deps --config native-cmake-gcc13-debug",
         "xpm run link-deps --config native-cmake-gcc13-release",
-        "xpm run link-deps --config native-cmake-gcc13-debug",
+        "xpm run link-deps --config native-cmake-gcc14-debug",
         "xpm run link-deps --config native-cmake-gcc14-release",
         "xpm run link-deps --config native-cmake-clang-debug",
         "xpm run link-deps --config native-cmake-clang-release",
@@ -202,12 +206,57 @@
         "xpm run link-deps --config nucleo-f767zi-cmake-gcc-release",
         "xpm run link-deps --config nucleo-h743zi-cmake-gcc-debug",
         "xpm run link-deps --config nucleo-h743zi-cmake-gcc-release",
-        "xpm run link-deps --config raspberrypi-pico-cmake-gcc-debug",
-        "xpm run link-deps --config raspberrypi-pico-cmake-gcc-release"
+        "xpm run link-deps --config aarch32-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run link-deps --config aarch32-rpi-zero-2w-cmake-gcc-release",
+        "xpm run link-deps --config aarch32-rpi3b-cmake-gcc-debug",
+        "xpm run link-deps --config aarch32-rpi3b-cmake-gcc-release",
+        "xpm run link-deps --config aarch32-luckfox-lyra-cmake-gcc-debug",
+        "xpm run link-deps --config aarch32-luckfox-lyra-cmake-gcc-release",
+        "xpm run link-deps --config aarch64-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run link-deps --config aarch64-rpi-zero-2w-cmake-gcc-release",
+        "xpm run link-deps --config aarch64-rpi3b-cmake-gcc-debug",
+        "xpm run link-deps --config aarch64-rpi3b-cmake-gcc-release",
+        "xpm run link-deps --config aarch64-rpi4b-cmake-gcc-debug",
+        "xpm run link-deps --config aarch64-rpi4b-cmake-gcc-release",
+        "xpm run link-deps --config 2xcortex-m33-cmake-gcc-debug",
+        "xpm run link-deps --config 2xcortex-m33-cmake-gcc-release",
+        "xpm run link-deps --config pico2-1cpu-cmake-gcc-debug",
+        "xpm run link-deps --config pico2-1cpu-cmake-gcc-release",
+        "xpm run link-deps --config cortexm-pico2-cmake-gcc-debug",
+        "xpm run link-deps --config cortexm-pico2-cmake-gcc-release",
+        "xpm run link-deps --config cortexm-pico-cmake-gcc-debug",
+        "xpm run link-deps --config cortexm-pico-cmake-gcc-release",
+        "xpm run link-deps --config cortexm-pico2-pizero-cmake-gcc-debug",
+        "xpm run link-deps --config cortexm-pico2-pizero-cmake-gcc-release",
+        "xpm run link-deps --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run link-deps --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run link-deps --config cortexm-nucleof411-cmake-gcc-debug",
+        "xpm run link-deps --config cortexm-nucleof411-cmake-gcc-release",
+        "xpm run link-deps --config cortexm-weactf411-cmake-gcc-debug",
+        "xpm run link-deps --config cortexm-weactf411-cmake-gcc-release",
+        "xpm run link-deps --config cortexm-weactf412-cmake-gcc-debug",
+        "xpm run link-deps --config cortexm-weactf412-cmake-gcc-release",
+        "xpm run link-deps --config riscv-milkv-duo-cmake-gcc-debug",
+        "xpm run link-deps --config riscv-milkv-duo-cmake-gcc-release",
+        "xpm run link-deps --config qemu-riscv64-cmake-gcc-debug",
+        "xpm run link-deps --config qemu-riscv64-cmake-gcc-release",
+        "xpm run link-deps --config qemu-riscv32-cmake-gcc-debug",
+        "xpm run link-deps --config qemu-riscv32-cmake-gcc-release",
+        "xpm run link-deps --config riscv-pico2-cmake-gcc-debug",
+        "xpm run link-deps --config riscv-pico2-cmake-gcc-release",
+        "xpm run link-deps --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run link-deps --config riscv-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run link-deps --config riscv-visionfive2-lite-cmake-gcc-debug",
+        "xpm run link-deps --config riscv-visionfive2-lite-cmake-gcc-release",
+        "xpm run link-deps --config riscv-mangopi-mq-pro-cmake-gcc-debug",
+        "xpm run link-deps --config riscv-mangopi-mq-pro-cmake-gcc-release",
+        "xpm run link-deps --config riscv-ch32v307-evt-cmake-gcc-debug",
+        "xpm run link-deps --config riscv-ch32v307-evt-cmake-gcc-release"
       ],
       "test-all": [
-        "{% if os.platform != 'win32' %}xpm run test-native-cmake{% endif %}",
-        "xpm run test-cortex-cmake"
+        "xpm run test-native-cmake",
+        "xpm run test-cortex-cmake",
+        "xpm run test-smp-cmake"
       ],
       "clean-all": [
         "xpm run clean --all-configs --ignore-errors"
@@ -229,10 +278,6 @@
       "install-native-cmake-sys": [
         "xpm install --config native-cmake-sys-debug",
         "xpm install --config native-cmake-sys-release"
-      ],
-      "link-deps-native-cmake-sys": [
-        "xpm run link-deps --config native-cmake-sys-debug",
-        "xpm run link-deps --config native-cmake-sys-release"
       ],
       "test-native-cmake-sys": [
         "xpm run prepare --config native-cmake-sys-debug",
@@ -416,6 +461,142 @@
         "xpm run build --config nucleo-h743zi-cmake-gcc-release",
         "xpm run test --config nucleo-h743zi-cmake-gcc-release"
       ],
+      "test-aarch32-rpi-zero-2w-cmake": [
+        "xpm run prepare --config aarch32-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run build --config aarch32-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run test --config aarch32-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run prepare --config aarch32-rpi-zero-2w-cmake-gcc-release",
+        "xpm run build --config aarch32-rpi-zero-2w-cmake-gcc-release",
+        "xpm run test --config aarch32-rpi-zero-2w-cmake-gcc-release"
+      ],
+      "test-aarch64-rpi-zero-2w-cmake": [
+        "xpm run prepare --config aarch64-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run build --config aarch64-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run test --config aarch64-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run prepare --config aarch64-rpi-zero-2w-cmake-gcc-release",
+        "xpm run build --config aarch64-rpi-zero-2w-cmake-gcc-release",
+        "xpm run test --config aarch64-rpi-zero-2w-cmake-gcc-release"
+      ],
+      "test-aarch32-rpi3b-cmake": [
+        "xpm run prepare --config aarch32-rpi3b-cmake-gcc-debug",
+        "xpm run build --config aarch32-rpi3b-cmake-gcc-debug",
+        "xpm run test --config aarch32-rpi3b-cmake-gcc-debug",
+        "xpm run prepare --config aarch32-rpi3b-cmake-gcc-release",
+        "xpm run build --config aarch32-rpi3b-cmake-gcc-release",
+        "xpm run test --config aarch32-rpi3b-cmake-gcc-release"
+      ],
+      "test-aarch64-rpi3b-cmake": [
+        "xpm run prepare --config aarch64-rpi3b-cmake-gcc-debug",
+        "xpm run build --config aarch64-rpi3b-cmake-gcc-debug",
+        "xpm run test --config aarch64-rpi3b-cmake-gcc-debug",
+        "xpm run prepare --config aarch64-rpi3b-cmake-gcc-release",
+        "xpm run build --config aarch64-rpi3b-cmake-gcc-release",
+        "xpm run test --config aarch64-rpi3b-cmake-gcc-release"
+      ],
+      "test-aarch64-rpi4b-cmake": [
+        "xpm run prepare --config aarch64-rpi4b-cmake-gcc-debug",
+        "xpm run build --config aarch64-rpi4b-cmake-gcc-debug",
+        "xpm run test --config aarch64-rpi4b-cmake-gcc-debug",
+        "xpm run prepare --config aarch64-rpi4b-cmake-gcc-release",
+        "xpm run build --config aarch64-rpi4b-cmake-gcc-release",
+        "xpm run test --config aarch64-rpi4b-cmake-gcc-release"
+      ],
+      "test-2xcortex-m33-cmake": [
+        "xpm run prepare --config 2xcortex-m33-cmake-gcc-debug",
+        "xpm run build --config 2xcortex-m33-cmake-gcc-debug",
+        "xpm run test --config 2xcortex-m33-cmake-gcc-debug",
+        "xpm run prepare --config 2xcortex-m33-cmake-gcc-release",
+        "xpm run build --config 2xcortex-m33-cmake-gcc-release",
+        "xpm run test --config 2xcortex-m33-cmake-gcc-release"
+      ],
+      "test-pico2-1cpu-cmake": [
+        "xpm run prepare --config pico2-1cpu-cmake-gcc-debug",
+        "xpm run build --config pico2-1cpu-cmake-gcc-debug",
+        "xpm run test --config pico2-1cpu-cmake-gcc-debug",
+        "xpm run prepare --config pico2-1cpu-cmake-gcc-release",
+        "xpm run build --config pico2-1cpu-cmake-gcc-release",
+        "xpm run test --config pico2-1cpu-cmake-gcc-release"
+      ],
+      "test-cortexm-pico2-cmake": [
+        "xpm run prepare --config cortexm-pico2-cmake-gcc-debug",
+        "xpm run build --config cortexm-pico2-cmake-gcc-debug",
+        "xpm run test --config cortexm-pico2-cmake-gcc-debug",
+        "xpm run prepare --config cortexm-pico2-cmake-gcc-release",
+        "xpm run build --config cortexm-pico2-cmake-gcc-release",
+        "xpm run test --config cortexm-pico2-cmake-gcc-release"
+      ],
+      "test-cortexm-pico-cmake": [
+        "xpm run prepare --config cortexm-pico-cmake-gcc-debug",
+        "xpm run build --config cortexm-pico-cmake-gcc-debug",
+        "xpm run test --config cortexm-pico-cmake-gcc-debug",
+        "xpm run prepare --config cortexm-pico-cmake-gcc-release",
+        "xpm run build --config cortexm-pico-cmake-gcc-release",
+        "xpm run test --config cortexm-pico-cmake-gcc-release"
+      ],
+      "test-cortexm-pico2-rp2350b-psram-cmake": [
+        "xpm run prepare --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run build --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run test --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run prepare --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run build --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run test --config cortexm-pico2-rp2350b-psram-cmake-gcc-release"
+      ],
+      "test-qemu-riscv-cmake": [
+        "xpm run prepare --config qemu-riscv64-cmake-gcc-debug",
+        "xpm run build --config qemu-riscv64-cmake-gcc-debug",
+        "xpm run test --config qemu-riscv64-cmake-gcc-debug",
+        "xpm run prepare --config qemu-riscv64-cmake-gcc-release",
+        "xpm run build --config qemu-riscv64-cmake-gcc-release",
+        "xpm run test --config qemu-riscv64-cmake-gcc-release",
+        "xpm run prepare --config qemu-riscv32-cmake-gcc-debug",
+        "xpm run build --config qemu-riscv32-cmake-gcc-debug",
+        "xpm run test --config qemu-riscv32-cmake-gcc-debug",
+        "xpm run prepare --config qemu-riscv32-cmake-gcc-release",
+        "xpm run build --config qemu-riscv32-cmake-gcc-release",
+        "xpm run test --config qemu-riscv32-cmake-gcc-release"
+      ],
+      "build-riscv-milkv-duo-cmake": [
+        "xpm run prepare --config riscv-milkv-duo-cmake-gcc-debug",
+        "xpm run build --config riscv-milkv-duo-cmake-gcc-debug",
+        "xpm run prepare --config riscv-milkv-duo-cmake-gcc-release",
+        "xpm run build --config riscv-milkv-duo-cmake-gcc-release"
+      ],
+      "build-riscv-pico2-cmake": [
+        "xpm run prepare --config riscv-pico2-cmake-gcc-debug",
+        "xpm run build --config riscv-pico2-cmake-gcc-debug",
+        "xpm run prepare --config riscv-pico2-cmake-gcc-release",
+        "xpm run build --config riscv-pico2-cmake-gcc-release"
+      ],
+      "build-riscv-pico2-rp2350b-psram-cmake": [
+        "xpm run prepare --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run build --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run prepare --config riscv-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run build --config riscv-pico2-rp2350b-psram-cmake-gcc-release"
+      ],
+      "build-riscv-visionfive2-lite-cmake": [
+        "xpm run prepare --config riscv-visionfive2-lite-cmake-gcc-debug",
+        "xpm run build --config riscv-visionfive2-lite-cmake-gcc-debug",
+        "xpm run prepare --config riscv-visionfive2-lite-cmake-gcc-release",
+        "xpm run build --config riscv-visionfive2-lite-cmake-gcc-release"
+      ],
+      "build-riscv-mangopi-mq-pro-cmake": [
+        "xpm run prepare --config riscv-mangopi-mq-pro-cmake-gcc-debug",
+        "xpm run build --config riscv-mangopi-mq-pro-cmake-gcc-debug",
+        "xpm run prepare --config riscv-mangopi-mq-pro-cmake-gcc-release",
+        "xpm run build --config riscv-mangopi-mq-pro-cmake-gcc-release"
+      ],
+      "build-riscv-ch32v307-evt-cmake": [
+        "xpm run prepare --config riscv-ch32v307-evt-cmake-gcc-debug",
+        "xpm run build --config riscv-ch32v307-evt-cmake-gcc-debug",
+        "xpm run prepare --config riscv-ch32v307-evt-cmake-gcc-release",
+        "xpm run build --config riscv-ch32v307-evt-cmake-gcc-release"
+      ],
+      "build-aarch32-luckfox-lyra-cmake": [
+        "xpm run prepare --config aarch32-luckfox-lyra-cmake-gcc-debug",
+        "xpm run build --config aarch32-luckfox-lyra-cmake-gcc-debug",
+        "xpm run prepare --config aarch32-luckfox-lyra-cmake-gcc-release",
+        "xpm run build --config aarch32-luckfox-lyra-cmake-gcc-release"
+      ],
       "clean-native-cmake": [
         "xpm run clean --config native-cmake-sys-debug --ignore-errors",
         "xpm run clean --config native-cmake-sys-release --ignore-errors",
@@ -481,8 +662,8 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch --config {{ configuration.name }}",
-            "xpm link @xpack-3rd-party/libucontext --config {{ configuration.name }}"
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-posix-arch",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage"
           ]
         }
       },
@@ -493,19 +674,15 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
-            "xpm link @xpacks/arm-cmsis --config {{ configuration.name }}"
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rp2xxx",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-stm32f4"
           ]
         }
       },
       "native-dependencies": {
         "hidden": true,
         "devDependencies": {
-          "@micro-os-plus/posix-arch": {
-            "specifier": "github:micro-os-plus/micro-os-plus-iii-posix-arch#v1.0.1",
-            "local": "link",
-            "platforms": "all"
-          },
           "@xpack-3rd-party/libucontext": {
             "specifier": "github:xpack-3rd-party/libucontext-xpack#v1.2.0-5",
             "local": "link",
@@ -515,13 +692,7 @@
       },
       "cortexm-dependencies": {
         "hidden": true,
-        "devDependencies": {
-          "@micro-os-plus/micro-os-plus-iii-cortexm": {
-            "specifier": "github:micro-os-plus/micro-os-plus-iii-cortexm#v1.1.0",
-            "local": "link",
-            "platforms": "all"
-          }
-        }
+        "devDependencies": {}
       },
       "arm-cmsis-dependencies": {
         "hidden": true,
@@ -533,11 +704,17 @@
           }
         }
       },
+      "arm-cmsis-core-dependencies": {
+        "hidden": true,
+        "devDependencies": {
+          "@xpack-3rd-party/arm-cmsis-core": "5.4.0-6"
+        }
+      },
       "arm-none-eabi-gcc-dependencies": {
         "hidden": true,
         "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/arm-none-eabi-gcc",
         "devDependencies": {
-          "@xpack-dev-tools/arm-none-eabi-gcc": "14.2.1-1.1.1"
+          "@xpack-dev-tools/arm-none-eabi-gcc": "15.2.1-1.1.1"
         }
       },
       "gcc-latest-dependencies": {
@@ -641,6 +818,14 @@
           "@xpack-dev-tools/clang": "19.1.7-1.1"
         }
       },
+      "clang-gcc14-properties": {
+        "hidden": true,
+        "$comment": "clang < 19 cannot parse the libstdc++ of a newer host GCC (GCC 16: __builtin_popcountg); build against the xPack GCC 14 (gcc14-dependencies) instead.",
+        "properties": {
+          "clangGccToolchain": "${PWD}/{{ properties.buildFolderRelativePathPosix }}/xpacks/@xpack-dev-tools/gcc/.content",
+          "commandCMakePrepareWithToolchain": "{{ properties.commandCMakePrepare }} -D CMAKE_TOOLCHAIN_FILE=xpacks/@micro-os-plus/build-helper/cmake/toolchains/{{ properties.toolchainFileName }} -D CMAKE_C_FLAGS=--gcc-toolchain={{ properties.clangGccToolchain }} -D CMAKE_CXX_FLAGS=--gcc-toolchain={{ properties.clangGccToolchain }}"
+        }
+      },
       "qemu-arm-dependencies": {
         "hidden": true,
         "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/qemu-arm",
@@ -652,7 +837,81 @@
         "hidden": true,
         "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/openocd",
         "devDependencies": {
-          "@xpack-dev-tools/openocd": "0.12.0-6.1"
+          "@xpack-dev-tools/openocd": "0.12.0-7.1"
+        }
+      },
+      "aarch32-actions": {
+        "hidden": true,
+        "actions": {
+          "install": [
+            "xpm install --config {{ configuration.name }}"
+          ],
+          "link-deps": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch32",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rk3506"
+          ]
+        }
+      },
+      "aarch32-dependencies": {
+        "hidden": true,
+        "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/arm-none-eabi-gcc",
+        "devDependencies": {
+          "@xpack-dev-tools/arm-none-eabi-gcc": "15.2.1-1.1.1",
+          "@xpack-dev-tools/aarch64-none-elf-gcc": "15.2.1-1.1.1",
+          "@xpack-dev-tools/qemu-arm": "9.2.4-1.1",
+          "@xpack-dev-tools/openocd": "0.12.0-7.1"
+        }
+      },
+      "aarch32-luckfox-lyra-dependencies": {
+        "hidden": true,
+        "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/arm-none-eabi-gcc",
+        "devDependencies": {
+          "@xpack-dev-tools/arm-none-eabi-gcc": "15.2.1-1.1.1",
+          "@xpack-dev-tools/openocd": "0.12.0-7.1"
+        }
+      },
+      "aarch64-actions": {
+        "hidden": true,
+        "actions": {
+          "install": [
+            "xpm install --config {{ configuration.name }}"
+          ],
+          "link-deps": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch64",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x"
+          ]
+        }
+      },
+      "aarch64-dependencies": {
+        "hidden": true,
+        "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/aarch64-none-elf-gcc",
+        "devDependencies": {
+          "@xpack-dev-tools/aarch64-none-elf-gcc": "15.2.1-1.1.1",
+          "@xpack-dev-tools/qemu-arm": "9.2.4-1.1",
+          "@xpack-dev-tools/openocd": "0.12.0-7.1"
+        }
+      },
+      "riscv-actions": {
+        "hidden": true,
+        "actions": {
+          "install": [
+            "xpm install --config {{ configuration.name }}"
+          ],
+          "link-deps": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-riscv"
+          ]
+        }
+      },
+      "riscv-dependencies": {
+        "hidden": true,
+        "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/riscv-none-elf-gcc",
+        "devDependencies": {
+          "@xpack-dev-tools/riscv-none-elf-gcc": "15.2.0-1.1",
+          "@xpack-dev-tools/qemu-riscv": "9.2.4-1.1",
+          "@xpack-dev-tools/openocd": "0.12.0-7.1"
         }
       },
       "short-win-paths-properties": {
@@ -695,6 +954,9 @@
           "buildType": "Debug",
           "platformName": "native",
           "toolchainFileName": "gcc.cmake"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
         }
       },
       "native-cmake-gcc-release": {
@@ -878,7 +1140,9 @@
           "native-actions",
           "cmake-actions",
           "native-dependencies",
-          "clang16-dependencies"
+          "clang16-dependencies",
+          "gcc14-dependencies",
+          "clang-gcc14-properties"
         ],
         "properties": {
           "buildType": "Debug",
@@ -899,7 +1163,9 @@
           "native-actions",
           "cmake-actions",
           "native-dependencies",
-          "clang17-dependencies"
+          "clang17-dependencies",
+          "gcc14-dependencies",
+          "clang-gcc14-properties"
         ],
         "properties": {
           "buildType": "Debug",
@@ -920,7 +1186,9 @@
           "native-actions",
           "cmake-actions",
           "native-dependencies",
-          "clang18-dependencies"
+          "clang18-dependencies",
+          "gcc14-dependencies",
+          "clang-gcc14-properties"
         ],
         "properties": {
           "buildType": "Debug",
@@ -963,6 +1231,7 @@
           "cmake-actions",
           "cortexm-dependencies",
           "arm-cmsis-dependencies",
+          "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
           "short-win-paths-properties"
@@ -972,6 +1241,9 @@
           "platformName": "qemu-cortex-m0",
           "toolchainFileName": "arm-none-eabi-gcc.cmake",
           "shortConfigurationName": "m0d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
         }
       },
       "qemu-cortex-m0-cmake-gcc-release": {
@@ -989,6 +1261,7 @@
           "cmake-actions",
           "cortexm-dependencies",
           "arm-cmsis-dependencies",
+          "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
           "short-win-paths-properties"
@@ -998,6 +1271,9 @@
           "platformName": "qemu-cortex-m3",
           "toolchainFileName": "arm-none-eabi-gcc.cmake",
           "shortConfigurationName": "m3d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
         }
       },
       "qemu-cortex-m3-cmake-gcc-release": {
@@ -1015,6 +1291,7 @@
           "cmake-actions",
           "cortexm-dependencies",
           "arm-cmsis-dependencies",
+          "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
           "short-win-paths-properties"
@@ -1024,6 +1301,9 @@
           "platformName": "qemu-cortex-m4f",
           "toolchainFileName": "arm-none-eabi-gcc.cmake",
           "shortConfigurationName": "m4fd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
         }
       },
       "qemu-cortex-m4f-cmake-gcc-release": {
@@ -1041,6 +1321,7 @@
           "cmake-actions",
           "cortexm-dependencies",
           "arm-cmsis-dependencies",
+          "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
           "short-win-paths-properties"
@@ -1050,6 +1331,9 @@
           "platformName": "qemu-cortex-m7f",
           "toolchainFileName": "arm-none-eabi-gcc.cmake",
           "shortConfigurationName": "m7fd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
         }
       },
       "qemu-cortex-m7f-cmake-gcc-release": {
@@ -1060,6 +1344,86 @@
           "buildType": "MinSizeRel",
           "shortConfigurationName": "m7fr"
         }
+      },
+      "qemu-cortex-m0-cmake-debug": {
+        "inherit": [
+          "qemu-cortex-m0-cmake-gcc-debug"
+        ]
+      },
+      "qemu-cortex-m0-cmake-release": {
+        "inherit": [
+          "qemu-cortex-m0-cmake-gcc-release"
+        ]
+      },
+      "qemu-cortex-m3-cmake-debug": {
+        "inherit": [
+          "qemu-cortex-m3-cmake-gcc-debug"
+        ]
+      },
+      "qemu-cortex-m3-cmake-release": {
+        "inherit": [
+          "qemu-cortex-m3-cmake-gcc-release"
+        ]
+      },
+      "qemu-cortex-m4f-cmake-debug": {
+        "inherit": [
+          "qemu-cortex-m4f-cmake-gcc-debug"
+        ]
+      },
+      "qemu-cortex-m4f-cmake-release": {
+        "inherit": [
+          "qemu-cortex-m4f-cmake-gcc-release"
+        ]
+      },
+      "qemu-cortex-m7f-cmake-debug": {
+        "inherit": [
+          "qemu-cortex-m7f-cmake-gcc-debug"
+        ]
+      },
+      "qemu-cortex-m7f-cmake-release": {
+        "inherit": [
+          "qemu-cortex-m7f-cmake-gcc-release"
+        ]
+      },
+      "raspberrypi-pico-cmake-debug": {
+        "inherit": [
+          "raspberrypi-pico-cmake-gcc-debug"
+        ]
+      },
+      "raspberrypi-pico-cmake-release": {
+        "inherit": [
+          "raspberrypi-pico-cmake-gcc-release"
+        ]
+      },
+      "nucleo-f411re-cmake-debug": {
+        "inherit": [
+          "nucleo-f411re-cmake-gcc-debug"
+        ]
+      },
+      "nucleo-f411re-cmake-release": {
+        "inherit": [
+          "nucleo-f411re-cmake-gcc-release"
+        ]
+      },
+      "nucleo-f767zi-cmake-debug": {
+        "inherit": [
+          "nucleo-f767zi-cmake-gcc-debug"
+        ]
+      },
+      "nucleo-f767zi-cmake-release": {
+        "inherit": [
+          "nucleo-f767zi-cmake-gcc-release"
+        ]
+      },
+      "nucleo-h743zi-cmake-debug": {
+        "inherit": [
+          "nucleo-h743zi-cmake-gcc-debug"
+        ]
+      },
+      "nucleo-h743zi-cmake-release": {
+        "inherit": [
+          "nucleo-h743zi-cmake-gcc-release"
+        ]
       },
       "raspberrypi-pico-cmake-gcc-debug": {
         "inherit": [
@@ -1084,8 +1448,10 @@
           }
         },
         "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
             "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
           ]
         }
@@ -1097,6 +1463,279 @@
         "properties": {
           "buildType": "MinSizeRel",
           "shortConfigurationName": "rpr"
+        }
+      },
+      "cortexm-pico2-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "qemu-arm-dependencies",
+          "openocd-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "cortexm-pico2",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "cp2d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "cortexm-pico2-cmake-gcc-release": {
+        "inherit": [
+          "cortexm-pico2-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "cp2r"
+        }
+      },
+      "cortexm-pico-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "qemu-arm-dependencies",
+          "openocd-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "cortexm-pico",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "cp1d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "cortexm-pico-cmake-gcc-release": {
+        "inherit": [
+          "cortexm-pico-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "cp1r"
+        }
+      },
+      "pico2-1cpu-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-cmsis-core-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "qemu-arm-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "pico2-1cpu",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "p2c1d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
+        }
+      },
+      "pico2-1cpu-cmake-gcc-release": {
+        "inherit": [
+          "pico2-1cpu-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "p2c1r"
+        }
+      },
+      "2xcortex-m33-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-cmsis-core-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "qemu-arm-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "2xcortex-m33",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "2cm33d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
+        }
+      },
+      "2xcortex-m33-cmake-gcc-release": {
+        "inherit": [
+          "2xcortex-m33-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "2cm33r"
+        }
+      },
+      "cortexm-pico2-pizero-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "openocd-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "cortexm-pico2-pizero",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "cpzd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd -E \"(smp-test-usb-cdc-acm|smp-test-usb-hid)-hwd$\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "cortexm-pico2-pizero-cmake-gcc-release": {
+        "inherit": [
+          "cortexm-pico2-pizero-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "cpzr"
+        }
+      },
+      "cortexm-pico2-rp2350b-psram-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "qemu-arm-dependencies",
+          "openocd-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "cortexm-pico2-rp2350b-psram",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "cpsd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "cortexm-pico2-rp2350b-psram-cmake-gcc-release": {
+        "inherit": [
+          "cortexm-pico2-rp2350b-psram-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "cpsr"
+        }
+      },
+      "cortexm-nucleof411-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "openocd-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "cortexm-nucleof411",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "cnfd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "cortexm-nucleof411-cmake-gcc-release": {
+        "inherit": [
+          "cortexm-nucleof411-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "cnfr"
+        }
+      },
+      "cortexm-weactf411-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "openocd-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "cortexm-weactf411",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "cw4d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "cortexm-weactf411-cmake-gcc-release": {
+        "inherit": [
+          "cortexm-weactf411-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "cw4r"
+        }
+      },
+      "cortexm-weactf412-cmake-gcc-debug": {
+        "inherit": [
+          "cortexm-actions",
+          "cmake-actions",
+          "cortexm-dependencies",
+          "arm-cmsis-dependencies",
+          "arm-none-eabi-gcc-dependencies",
+          "openocd-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "cortexm-weactf412",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "cw4rd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "cortexm-weactf412-cmake-gcc-release": {
+        "inherit": [
+          "cortexm-weactf412-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "cw4rr"
         }
       },
       "nucleo-f411re-cmake-gcc-debug": {
@@ -1116,8 +1755,10 @@
         },
         "actions": {
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
-          ]
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm", "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
+          ],
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
         },
         "devDependencies": {
           "@xpack-segger/rtt": {
@@ -1157,8 +1798,10 @@
           "shortConfigurationName": "nf7d"
         },
         "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
           ]
         }
       },
@@ -1187,8 +1830,10 @@
           "shortConfigurationName": "nh7d"
         },
         "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
           ]
         }
       },
@@ -1199,6 +1844,382 @@
         "properties": {
           "buildType": "MinSizeRel",
           "shortConfigurationName": "nh7r"
+        }
+      },
+      "aarch32-rpi-zero-2w-cmake-gcc-debug": {
+        "inherit": [
+          "aarch32-actions",
+          "cmake-actions",
+          "aarch32-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "aarch32-rpi-zero-2w",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "a32d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "aarch32-rpi-zero-2w-cmake-gcc-release": {
+        "inherit": [
+          "aarch32-rpi-zero-2w-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "a32r"
+        }
+      },
+      "aarch32-rpi3b-cmake-gcc-debug": {
+        "inherit": [
+          "aarch32-actions",
+          "cmake-actions",
+          "aarch32-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "aarch32-rpi3b",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "a32p3d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "aarch32-rpi3b-cmake-gcc-release": {
+        "inherit": [
+          "aarch32-rpi3b-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "a32p3r"
+        }
+      },
+      "aarch32-luckfox-lyra-cmake-gcc-debug": {
+        "inherit": [
+          "aarch32-actions",
+          "cmake-actions",
+          "aarch32-luckfox-lyra-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "aarch32-luckfox-lyra",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake",
+          "shortConfigurationName": "lyd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd -E \"(smp_test_int3|smp_test_int4|smp_test7)-hwd(-reset)?$\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "aarch32-luckfox-lyra-cmake-gcc-release": {
+        "inherit": [
+          "aarch32-luckfox-lyra-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "lyr"
+        }
+      },
+      "aarch64-rpi-zero-2w-cmake-gcc-debug": {
+        "inherit": [
+          "aarch64-actions",
+          "cmake-actions",
+          "aarch64-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "aarch64-rpi-zero-2w",
+          "toolchainFileName": "aarch64-none-elf-gcc.cmake",
+          "shortConfigurationName": "a64d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "aarch64-rpi-zero-2w-cmake-gcc-release": {
+        "inherit": [
+          "aarch64-rpi-zero-2w-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "a64r"
+        }
+      },
+      "aarch64-rpi3b-cmake-gcc-debug": {
+        "inherit": [
+          "aarch64-actions",
+          "cmake-actions",
+          "aarch64-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "aarch64-rpi3b",
+          "toolchainFileName": "aarch64-none-elf-gcc.cmake",
+          "shortConfigurationName": "a64p3d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "aarch64-rpi3b-cmake-gcc-release": {
+        "inherit": [
+          "aarch64-rpi3b-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "a64p3r"
+        }
+      },
+      "aarch64-rpi4b-cmake-gcc-debug": {
+        "inherit": [
+          "aarch64-actions",
+          "cmake-actions",
+          "aarch64-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "aarch64-rpi4b",
+          "toolchainFileName": "aarch64-none-elf-gcc.cmake",
+          "shortConfigurationName": "a64p4d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "aarch64-rpi4b-cmake-gcc-release": {
+        "inherit": [
+          "aarch64-rpi4b-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "a64p4r"
+        }
+      },
+      "riscv-milkv-duo-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "riscv-milkv-duo",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "rmdd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "riscv-milkv-duo-cmake-gcc-release": {
+        "inherit": [
+          "riscv-milkv-duo-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "rmdr"
+        }
+      },
+      "qemu-riscv64-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "qemu-riscv64",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "qrv64d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
+        }
+      },
+      "qemu-riscv64-cmake-gcc-release": {
+        "inherit": [
+          "qemu-riscv64-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "qrv64r"
+        }
+      },
+      "qemu-riscv32-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "qemu-riscv32",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "qrv32d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
+        }
+      },
+      "qemu-riscv32-cmake-gcc-release": {
+        "inherit": [
+          "qemu-riscv32-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "qrv32r"
+        }
+      },
+      "riscv-pico2-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "riscv-pico2",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "rp2d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "riscv-pico2-cmake-gcc-release": {
+        "inherit": [
+          "riscv-pico2-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "rp2r"
+        }
+      },
+      "riscv-pico2-rp2350b-psram-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "riscv-pico2-rp2350b-psram",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "rp2pd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "riscv-pico2-rp2350b-psram-cmake-gcc-release": {
+        "inherit": [
+          "riscv-pico2-rp2350b-psram-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "rp2pr"
+        }
+      },
+      "riscv-visionfive2-lite-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "riscv-visionfive2-lite",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "rvf2d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "riscv-visionfive2-lite-cmake-gcc-release": {
+        "inherit": [
+          "riscv-visionfive2-lite-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "rvf2r"
+        }
+      },
+      "riscv-mangopi-mq-pro-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "riscv-mangopi-mq-pro",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "rmqd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "riscv-mangopi-mq-pro-cmake-gcc-release": {
+        "inherit": [
+          "riscv-mangopi-mq-pro-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "rmqr"
+        }
+      },
+      "riscv-ch32v307-evt-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "riscv-ch32v307-evt",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "rchd"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "riscv-ch32v307-evt-cmake-gcc-release": {
+        "inherit": [
+          "riscv-ch32v307-evt-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "rchr"
         }
       }
     }

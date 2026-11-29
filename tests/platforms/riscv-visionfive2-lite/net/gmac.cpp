@@ -329,9 +329,8 @@ namespace
       {
         return;
       }
-    const std::uint16_t nv
-        = (speed_mbps == 1000) ? static_cast<std::uint16_t> (v | YT_TX_CLK_SEL_INVERTED)
-                               : static_cast<std::uint16_t> (v & ~YT_TX_CLK_SEL_INVERTED);
+    (void)speed_mbps;
+    const std::uint16_t nv = static_cast<std::uint16_t> (v | YT_TX_CLK_SEL_INVERTED);
     if (nv != v)
       {
         (void)mdio_write (PHY_ADDR, YT_EXT_ADDR, YT_RGMII_CONFIG1);
@@ -507,6 +506,26 @@ namespace
     after[0] = reg (br);
     after[1] = reg (ax);
     (void)CLK_MUX_SHIFT;
+  }
+
+  // MAC_CONFIG speed bits. At 1 Gb/s the driver has always set FES alone
+  // (measured to work on this core). At 10/100 Mb/s the port-select bit PS
+  // must be set as well, as in Linux's dwmac4 (speed100 = PS | FES, speed10 =
+  // PS): without PS the MAC stays in gigabit mode on a 25 MHz link and
+  // receives nothing, and what it sends is not decoded by the LAN (measured
+  // 2026-11-29: link partner 100 Mb/s only, rx 0, no DHCP OFFER).
+  u32
+  mac_speed_bits (unsigned speed_mbps)
+  {
+    switch (speed_mbps)
+      {
+      case 1000:
+        return MAC_CONFIG_FES;
+      case 100:
+        return MAC_CONFIG_PS | MAC_CONFIG_FES;
+      default:
+        return MAC_CONFIG_PS;
+      }
   }
 
   bool
@@ -799,11 +818,8 @@ namespace gmac
       trace ("\n");
     }
     u32 config = r (MAC_CONFIG) | MAC_CORE_INIT;
-    config &= ~(MAC_CONFIG_FES | MAC_CONFIG_DM);
-    if (st.speed_mbps == 1000)
-      {
-        config |= MAC_CONFIG_FES;
-      }
+    config &= ~(MAC_CONFIG_PS | MAC_CONFIG_FES | MAC_CONFIG_DM);
+    config |= mac_speed_bits (st.speed_mbps);
     if (st.link && st.full_duplex)
       {
         config |= MAC_CONFIG_DM;
@@ -839,11 +855,9 @@ namespace gmac
         return;
       }
     phy_tx_clock (st.speed_mbps);
-    u32 c = r (MAC_CONFIG) & ~(MAC_CONFIG_FES | MAC_CONFIG_DM);
-    if (st.speed_mbps == 1000)
-      {
-        c |= MAC_CONFIG_FES;
-      }
+    u32 c = r (MAC_CONFIG)
+            & ~(MAC_CONFIG_PS | MAC_CONFIG_FES | MAC_CONFIG_DM);
+    c |= mac_speed_bits (st.speed_mbps);
     if (st.full_duplex)
       {
         c |= MAC_CONFIG_DM;

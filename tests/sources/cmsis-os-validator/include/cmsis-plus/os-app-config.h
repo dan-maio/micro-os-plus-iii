@@ -18,7 +18,9 @@
 
 #define OS_INTEGER_SYSTICK_FREQUENCY_HZ (1000)
 
-#if defined(__ARM_EABI__)
+#include <cmsis-plus/os-bare-metal.h>
+
+#if defined(OS_BARE_METAL)
 
 // With 4 bits NVIC, there are 16 levels, 0 = highest, 15 = lowest
 
@@ -34,7 +36,10 @@
 
 #elif defined(__APPLE__) || defined(__linux__)
 
-#define OS_INCLUDE_LIBUCONTEXT
+// The POSIX-arch port now uses glibc's own ucontext; do NOT switch to the
+// libucontext package here (OS_INCLUDE_LIBUCONTEXT), its sources no longer
+// compile against the current glibc.
+// #define OS_INCLUDE_LIBUCONTEXT
 
 #define OS_INTEGER_RTOS_MAIN_STACK_SIZE_BYTES \
   (4 * os::rtos::port::stack::default_size_bytes)
@@ -82,7 +87,7 @@
 // #define OS_TRACE_LIBCPP_OPERATOR_NEW
 // #define OS_TRACE_LIBCPP_MEMORY_RESOURCE
 
-#if !defined(__ARM_EABI__) || defined(OS_USE_TRACE_SEGGER_RTT)
+#if !defined(OS_BARE_METAL) || defined(OS_USE_TRACE_SEGGER_RTT)
 // #define OS_TRACE_RTOS_LISTS
 // #define OS_TRACE_RTOS_LISTS_CLOCKS
 // #define OS_TRACE_RTOS_THREAD_CONTEXT

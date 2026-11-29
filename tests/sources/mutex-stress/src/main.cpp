@@ -26,7 +26,9 @@
 using namespace os;
 using namespace os::rtos;
 
-#if defined(__ARM_EABI__)
+#include <cmsis-plus/os-bare-metal.h>
+
+#if defined(OS_BARE_METAL)
 
 void
 busy_wait (unsigned int micros)

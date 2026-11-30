@@ -9,10 +9,10 @@ kernel's `tests/` folder, CMake builds, CTest runs. Every test lives in that
 folder. The portable ones are in `tests/sources/`, the board facts, board
 code and board-only tests in `tests/platforms/<platform>/`. The AArch and
 Cortex-M ports carry no test projects (`posix-arch` keeps upstream's two
-`trace-*` programs), and the device packages carry no tests. The command
-reference is
-[`COMMANDS.md`](COMMANDS.md); what each test does is in
-[`TESTS-CATALOG.md`](TESTS-CATALOG.md).
+`trace-*` programs), and the device packages carry no tests. How to run the
+tests is in [`RUNNING-TESTS.md`](RUNNING-TESTS.md); what each test does is in
+[`TESTS-CATALOG.md`](TESTS-CATALOG.md); every test with its folders, boot code
+and probe is in [`TEST-List.md`](TEST-List.md).
 
 Every statement in this guide was checked against the files it names. When
 another document disagrees, the files win.
@@ -42,7 +42,7 @@ another document disagrees, the files win.
 |---|---|
 | **configuration** | one entry of `xpack.buildConfigurations` in `tests/package.json`, e.g. `cortexm-pico2-cmake-gcc-debug`; it owns the build folder `tests/build/<configuration>/` |
 | **platform** | the value of `PLATFORM_NAME`, e.g. `cortexm-pico2`: one folder under `tests/platforms/`, shared by the debug and release configurations |
-| **port** | an architecture package: `micro-os-plus-iii-{aarch32,aarch64,cortexm,posix-arch}` |
+| **port** | an architecture package: `micro-os-plus-iii-{aarch32,aarch64,cortexm,riscv,posix-arch}` |
 | **device package** | the chips' drivers: `micro-os-plus-iii-devices-{bcm283x,rk3506,rp2xxx,stm32f4,storage}` |
 | **suite** | upstream's portable test library in `tests/sources/<suite>/` (`mutex-stress`, `rtos-apis`, `cmsis-os-validator`): `test::<suite>`, its own `os_main()` |
 | **portable test** | a test in `tests/sources/<test>/` with `os_main()` only (`smp_test0`, `smp-mat-test`, `sd_test`, …): the platform starts it up and ends it |
@@ -53,35 +53,39 @@ another document disagrees, the files win.
 
 ## 2. The workspace
 
-The kernel and its packages are separate git repositories and xPacks, in one
-folder, grouped by architecture:
+The kernel, the five ports and the five device packages are separate git
+repositories and xPacks in one folder, side by side or grouped by
+architecture (both layouts are shown in [`RUNNING-TESTS.md`](RUNNING-TESTS.md)
+§1).
 
-```text
-<workspace>/
-├── micro-os-plus-iii/                the kernel; tests/ is the test project
-├── aarch32/   micro-os-plus-iii-aarch32,  micro-os-plus-iii-devices-rk3506
-├── aarch64/   micro-os-plus-iii-aarch64
-├── cortexm/   micro-os-plus-iii-cortexm,  micro-os-plus-iii-devices-rp2xxx,
-│              micro-os-plus-iii-devices-stm32f4
-├── posix-arch/ micro-os-plus-iii-posix-arch
-└── common/    micro-os-plus-iii-devices-bcm283x, micro-os-plus-iii-devices-storage
-```
+The tests reach the packages the xPack way, not by relative paths in the
+CMake files: `xpm run link-deps --config <configuration>` links the packages a
+configuration needs into `tests/build/<configuration>/xpacks/@micro-os-plus/`.
+The links are made by `tests/scripts/link-local.sh`, which finds each package
+as `<workspace>/<package>` or `<workspace>/*/<package>` and links it with a
+relative path; it does not use the machine-wide `xpm link` registrations, so
+two workspaces on one machine stay independent. A platform names the packages
+in its `cmake/dependencies-folders.cmake`; when one is not linked the configure
+stops with "`<package>` is not linked into this build folder".
 
-The tests reach the packages the xPack way, not by relative paths: each
-package is registered once with `xpm link` (in its folder), and
-`xpm run link-deps --config <configuration>` links the ones a configuration
-needs into `tests/build/<configuration>/xpacks/@micro-os-plus/`. A platform
-names them in its `cmake/dependencies-folders.cmake`; when one is not linked
-the configure stops with "`<package>` is not linked into this build folder".
+| family mixin | links |
+|---|---|
+| `native-actions` | `posix-arch`, `devices-storage` |
+| `aarch32-actions` | `aarch32`, `devices-storage`, `devices-bcm283x`, `devices-rk3506` |
+| `aarch64-actions` | `aarch64`, `devices-storage`, `devices-bcm283x` |
+| `cortexm-actions` | `cortexm`, `devices-rp2xxx`, `devices-stm32f4` |
+| `riscv-actions` | `riscv` |
 
 Everything else — CMake, Ninja, the host GCC/clang versions,
-`arm-none-eabi-gcc`, `aarch64-none-elf-gcc`, `qemu-arm`, `openocd` — is
-pinned per configuration and installed by xpm. The QEMU and OpenOCD tests
-use the configuration's `build/<configuration>/xpacks/.bin` copy, which xpm
-puts first on `PATH` during configure; if the configuration has none, the
-one on `PATH` is used.
+`arm-none-eabi-gcc`, `aarch64-none-elf-gcc`, `riscv-none-elf-gcc`,
+`qemu-arm`, `qemu-riscv`, `openocd` — is pinned per configuration and installed
+by xpm. The QEMU and OpenOCD tests use the configuration's
+`build/<configuration>/xpacks/.bin` copy, which xpm puts first on `PATH` during
+configure; if the configuration has none, the one on `PATH` is used. The RISC-V
+Pico 2 boards and the CH32V307 need their vendors' OpenOCD forks, outside xpm
+([`RUNNING-TESTS.md`](RUNNING-TESTS.md) §7.4).
 
-The install commands are in [`COMMANDS.md`](COMMANDS.md) §2.
+The install commands are in [`RUNNING-TESTS.md`](RUNNING-TESTS.md) §2.
 
 ---
 
@@ -134,8 +138,11 @@ A configuration with `"hidden": true` is a mixin, inherited by the others:
 | mixin | provides |
 |---|---|
 | `cmake-actions` | `prepare`, `build`, `test`, `clean` |
-| `native-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions` | `install` and `link-deps` (the port and device packages that family links) |
-| `gccNN-dependencies`, `clangNN-dependencies`, `arm-none-eabi-gcc-dependencies`, `aarch32-dependencies`, `aarch64-dependencies` | the pinned compilers |
+| `native-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions`, `riscv-actions` | `install` and `link-deps` (the port and device packages that family links, §2) |
+| `gccNN-dependencies`, `clangNN-dependencies`, `gcc-latest-dependencies`, `clang-latest-dependencies`, `arm-none-eabi-gcc-dependencies`, `aarch32-dependencies`, `aarch32-luckfox-lyra-dependencies`, `aarch64-dependencies`, `riscv-dependencies` | the pinned compilers (and, for RISC-V, `qemu-riscv` and `openocd`) |
+| `native-dependencies` | `libucontext` |
+| `arm-cmsis-dependencies`, `arm-cmsis-core-dependencies` | `@xpacks/arm-cmsis`, `@xpack-3rd-party/arm-cmsis-core` |
+| `cortexm-dependencies` | nothing today (an empty mixin) |
 | `qemu-arm-dependencies`, `openocd-dependencies` | emulator and probe tools |
 | `clang-gcc14-properties` | clang 16–18 against the xPack GCC 14 libstdc++ |
 | `short-win-paths-properties` | `build/<shortConfigurationName>` on Windows |
@@ -170,8 +177,8 @@ excludes the hardware tests on the configurations that have them.
 
 | kind | actions |
 |---|---|
-| per configuration | `install`, `link-deps`, `prepare`, `build`, `test`, `clean` |
-| groups (no `--config`) | `test-native-cmake[-<compiler>]`, `test-cortex-cmake`, `test-qemu-cortex-m*-cmake`, `test-smp-cmake`, `test-<platform>-cmake`, `test-all`, `build-aarch32-luckfox-lyra-cmake` |
+| per configuration | `install`, `link-deps`, `prepare`, `build`, `test`, `clean`; `test-hwd` on the board configurations |
+| groups (no `--config`) | `test-native-cmake[-<compiler>]`, `test-cortex-cmake`, `test-qemu-cortex-m*-cmake`, `test-smp-cmake`, `test-qemu-riscv-cmake`, `test-<platform>-cmake`, `test-all`, `build-aarch32-luckfox-lyra-cmake`, `build-riscv-<board>-cmake` |
 | housekeeping | `install-all`, `link-deps-all`, `clean-all`, `deep-clean`, `git-*-deps` |
 
 There are no per-test actions: one test is one CTest case, selected with
@@ -189,11 +196,17 @@ tests/
 │   ├── tests-main.cmake        the platform's cmake/*.cmake, the linked packages
 │   │                           (and their UOS_<PACKAGE>_DIR), the kernel, the platform
 │   ├── common-options.cmake    warnings and options for every target
+│   ├── global-definitions.cmake the ENABLE_* switches (included by tests/CMakeLists.txt)
 │   ├── uos-aarch-board.cmake   micro-os-plus::board of an AArch platform
 │   ├── uos-cortexm-board.cmake micro-os-plus::board of a Cortex-M platform
+│   ├── uos-riscv-board.cmake   micro-os-plus::board of a RISC-V platform
 │   ├── uos-tests-run.cmake     how CTest runs a test: QEMU, host, OpenOCD (§7)
 │   ├── uos-hwd.tcl             the AArch hardware run, in OpenOCD (§7.4)
-│   └── uos-hwd-reset.cmake     the reset that drops the debug link (§7.4)
+│   ├── uos-hwd-reset.cmake     the reset that drops the debug link (§7.4)
+│   ├── uos-hwd-retry.cmake     re-runs an OpenOCD session whose attach failed
+│   ├── uos-hwd-host.py         starts a test's PC side beside the board run (§7.4)
+│   └── uos-elf-facts.cmake     the facts of one image (symbols, segments), as Tcl
+│                               for the board's hardware session
 ├── board-tests/                the board tests' builder (§6) and what every
 │                               board shares (the start-up end, the SD mount)
 ├── sources/<test>/             suites and portable tests
@@ -226,7 +239,11 @@ tests/platforms/<platform>/
 
 Some boards add their own folders: `net/` (Pi 4 B Ethernet), `wifi/` (Zero
 2 W), `usb/`, `qemu/`, `glue/` (Pico 2). The Pi 3 B platforms reuse the Zero
-2 W's board code (same SoC).
+2 W's board code (same SoC). Some RISC-V boards add their own run helpers in
+`cmake/`: `xfel-run.cmake` (MangoPi, the `xfel` session), `program.cmake`
+(CH32V307, the flash-and-verify fixture), `arch-switch.cmake` (WeAct RP2350B,
+the switch to the RISC-V cores), `rpi-openocd.cmake` (the Pico 2 boards, which
+OpenOCD to use).
 
 `dependencies-folders.cmake` is per platform: a suite or package it does not
 list does not exist on that platform, and the configure fails.
@@ -268,6 +285,10 @@ Adding a board test therefore needs no edit here: a new folder in
 | `cortexm-pico`, `cortexm-pico2`, `-pico2-rp2350b-psram` | the tests the board can run emulated, on a generic Cortex-M | — | `uos_tests_add_openocd` |
 | `cortexm-pico2-pizero`, `-nucleof411`, `-weactf411`, `-weactf412` | — | — | `uos_tests_add_openocd` |
 | `native` | — | `uos_tests_add_host` | — |
+| `riscv-milkv-duo` | — | — | `uos_tests_add_hwd` (OpenOCD, retried attach) |
+| `riscv-pico2`, `-pico2-rp2350b-psram`, `-visionfive2-lite`, `-ch32v307-evt` | — | — | `uos_tests_add_openocd` (vendor OpenOCD forks for the Pico 2 boards and the CH32V307) |
+| `riscv-mangopi-mq-pro` | — | — | its own `add_test`, through `cmake/xfel-run.cmake` |
+| `qemu-riscv64`, `qemu-riscv32` | QEMU `virt`, its own `add_test` (the RISC-V board tests of `riscv-milkv-duo/tests/` and the suites) | — | — |
 
 **(b) The upstream platforms** (`qemu-cortex-m*`, `pico2-1cpu`,
 `2xcortex-m33`, `nucleo-*`, `raspberrypi-pico`) build upstream's suites
@@ -411,6 +432,15 @@ script; the test's semihosting `SYS_EXIT` ends OpenOCD.
   its `CMakeLists.txt`: program the flash, reset, enable semihosting, run;
   the `-ram` tests load into SRAM and start core 0 from the image's vector
   table.
+- **RISC-V boards**: the Milk-V Duo through `uos_tests_add_hwd` with a retried
+  attach (`cmake/uos-hwd-retry.cmake`: its Sipeed probe reads a garbage scan
+  chain on every other first attach); the Pico 2 boards, the VisionFive 2 and
+  the CH32V307 through `uos_tests_add_openocd`, with per-board fixtures (the
+  RP2350B's switch to the RISC-V cores, the CH32V307's flash program and
+  read-back); the MangoPi through `xfel` (no debugger: the image goes to DDR
+  over USB FEL and the verdict comes back through the RTC). A test whose board
+  is a USB device or a LAN peer gets its PC side from `cmake/uos-hwd-host.py`,
+  started by the run itself once the device has enumerated anew.
 
 The environment: `PROBE` (Zero 2 W / Pi 3 B probe: `jlink`, `olimex`,
 `cmsis-dap`), `UOS_HW_ADAPTER_SERIAL` (which CMSIS-DAP), `UOS_HW_ADAPTER_KHZ`
@@ -532,7 +562,7 @@ on purpose: edit the local copy, do not regenerate it.
 
 | symptom | cause and fix |
 |---|---|
-| "`<package>` is not linked into this build folder" | `xpm link` the package once, then `xpm run link-deps --config <C>` |
+| "`<package>` is not linked into this build folder" | `xpm run link-deps --config <C>`; if `link-local.sh` cannot find the package, put it at `<workspace>/<package>` or `<workspace>/*/<package>` |
 | `found /usr/bin/cc`, or the toolchain guard complains | configured before `install`, or `build` before `prepare`: `install`, then `prepare` |
 | `Missing …/build/<C>/xpacks/…` on a release configuration | release has its own build folder: `install` and `link-deps` it |
 | a new board test is not in `ctest -N` | not re-prepared, or its folder has no `*.cpp` |
@@ -566,10 +596,13 @@ on purpose: edit the local copy, do not regenerate it.
 
 ### 12.2 Related documents
 
-- [`COMMANDS.md`](COMMANDS.md) — every command, the probes and boards.
+- [`RUNNING-TESTS.md`](RUNNING-TESTS.md) — every command, the probes and boards.
 - [`TESTS-CATALOG.md`](TESTS-CATALOG.md) — every platform and test.
-- [`test-framework.md`](test-framework.md) — upstream's framework, as on
-  `xpack-development`.
+- [`TEST-List.md`](TEST-List.md) — every test with its folders, boot code,
+  libraries, probe and command.
+- [`../history/test-framework.md`](../history/test-framework.md),
+  [`../history/TESTS-XPACK-SYSTEM.md`](../history/TESTS-XPACK-SYSTEM.md) —
+  earlier descriptions of upstream's framework, kept as records.
 - [`../posix-arch-port.md`](../posix-arch-port.md),
   [`../cortexm-port.md`](../cortexm-port.md),
   [`../building-aarch32-aarch64.md`](../building-aarch32-aarch64.md) — the

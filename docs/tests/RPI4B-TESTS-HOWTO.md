@@ -22,8 +22,8 @@ The hardware tests use the configuration's
 
 ## 1. Get the sources
 
-The workspace layout and the one-time `xpm link` of each package are in
-[`COMMANDS.md`](COMMANDS.md) §1–§2. The Pi 4 B needs the kernel, the AArch64
+The workspace layout and the one-time setup are in
+[`RUNNING-TESTS.md`](RUNNING-TESTS.md) §1–§2. The Pi 4 B needs the kernel, the AArch64
 port and the device packages `micro-os-plus-iii-devices-bcm283x` and
 `micro-os-plus-iii-devices-storage`.
 
@@ -225,7 +225,13 @@ are normal.
 - **Pass:** `RESULT: PASS`, followed by `100% tests passed`.
 - **Fail:** `RESULT: FAIL` or a timeout. Read the `ctest -V` output, then the UART.
 
-Latest results (2026-11-20): all QEMU cases pass (the known flaky
+Latest Ethernet run (2026-11-30, `~/Work_SMP`): `eth-net` and `eth-tcp-server`
+PASS; the client was given the address (`eth-tcp-host.py 192.168.1.191`)
+because a terminal held the console port, and passed with 262144 bytes and
+with 4 MiB at 89.6 Mbit/s each way. The link came up at 100 Mb/s full duplex
+(`[NET] link up: 100 Mbit/s full duplex`), not at 1000.
+
+Latest full results (2026-11-20): all QEMU cases pass (the known flaky
 `cmsis-os-validator` failed once and passed on rerun), and 22/22 on the board
 through CTest/OpenOCD: 19 automatic tests plus `eth-net`,
 `eth-tcp-server` and `usb_big_test`.

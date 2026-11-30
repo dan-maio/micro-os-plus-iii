@@ -1,5 +1,7 @@
 # The µOS++ IIIe Tests / xPack System
 
+> **History.** Moved here from `docs/tests/` on 2026-11-30. It mixed upstream's framework with the fork's and had fallen behind the tree (22 platforms instead of 32, no RISC-V port; its "how to add a test" is upstream's way, not the board-tests builder's). The current guides are `docs/tests/TESTS-DEVELOPER-GUIDE.md` and `docs/tests/RUNNING-TESTS.md`.
+
 > **Current layout (2026-11).** Every test is in the kernel's `tests/`; the
 > architecture ports `micro-os-plus-iii-{posix-arch,cortexm,aarch32,aarch64}`
 > and the device packages `micro-os-plus-iii-devices-{bcm283x,rk3506,rp2xxx,stm32f4,storage}`
@@ -7,8 +9,8 @@
 > This document describes upstream's framework, which the SMP fork follows;
 > what the fork adds (the board platforms, the tests' builder
 > `tests/board-tests/`, the hardware runs by CTest through OpenOCD) is in
-> [`TESTS-DEVELOPER-GUIDE.md`](TESTS-DEVELOPER-GUIDE.md); every test, board
-> and probe is in [`TESTS-CATALOG.md`](TESTS-CATALOG.md); the commands are in
+> [`TESTS-DEVELOPER-GUIDE.md`](../tests/TESTS-DEVELOPER-GUIDE.md); every test, board
+> and probe is in [`TESTS-CATALOG.md`](../tests/TESTS-CATALOG.md); the commands are in
 > [`COMMANDS.md`](COMMANDS.md).
 
 > A structured, reproducible and extensible test harness for
@@ -564,7 +566,7 @@ The board platforms of this fork (`aarch32-*`, `aarch64-*`, `cortexm-*`,
 `native`) register theirs with `uos_tests_add_qemu`, `uos_tests_add_host`,
 `uos_tests_add_hwd` and `uos_tests_add_openocd`
 (`tests/cmake/uos-tests-run.cmake`), the same `add_test` underneath; see
-[`TESTS-DEVELOPER-GUIDE.md`](TESTS-DEVELOPER-GUIDE.md) §5–§7.
+[`TESTS-DEVELOPER-GUIDE.md`](../tests/TESTS-DEVELOPER-GUIDE.md) §5–§7.
 
 This is the single most important design point: **CTest does not care whether
 the "program under test" is a host process, an emulator or a debug probe.** It

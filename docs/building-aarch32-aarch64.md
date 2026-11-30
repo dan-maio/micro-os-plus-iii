@@ -11,7 +11,9 @@ tests of their own.
 ## 1. Get the sources
 
 Each architecture package keeps **no copy** of the kernel, and the drivers
-are separate device packages:
+are separate device packages. They can sit side by side in the workspace, or
+grouped by architecture as below (both layouts:
+[`tests/RUNNING-TESTS.md`](tests/RUNNING-TESTS.md) §1):
 
 ```text
 <workspace>/
@@ -24,8 +26,9 @@ are separate device packages:
     └── micro-os-plus-iii-devices-storage/ the SD card as a posix-io block device
 ```
 
-Register each package once with xpm (in its folder: `xpm link`), then link
-them into the configurations that use them:
+Link them into the configurations that use them (no `xpm link` is needed:
+`link-deps` finds each package next to the kernel, or one folder down, and
+links it with a relative path):
 
 ```sh
 cd <workspace>/micro-os-plus-iii/tests
@@ -36,7 +39,7 @@ xpm run link-deps --config aarch64-rpi4b-cmake-gcc-debug
 `link-deps` links the port, `-devices-storage` and the SoC packages
 (`-devices-bcm283x`; on AArch32 also `-devices-rk3506`) into
 `build/<configuration>/xpacks/@micro-os-plus/`. The full install sequence is
-in [`tests/COMMANDS.md`](tests/COMMANDS.md) §2.
+in [`tests/RUNNING-TESTS.md`](tests/RUNNING-TESTS.md) §2.
 
 ## 2. Tools
 

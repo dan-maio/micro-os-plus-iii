@@ -1,5 +1,7 @@
 # Migration status
 
+> **History.** Moved here from `docs/` on 2026-11-30. This is the migration diary of the SMP work, from 2026-09-22 to 2026-11-19 (the alignment with upstream, steps 1–7); it stops before the RISC-V port. It is kept as a record. The current results are in `docs/tests/TESTS-CATALOG.md` §10, and the commands in `docs/tests/RUNNING-TESTS.md`.
+
 **Updated:** 2026-11-20 (the build and test system aligned with upstream,
 steps 1–7, and the OpenOCD route verified on every local board) · Ten
 repositories: the kernel (`micro-os-plus-iii`), four
@@ -8,8 +10,8 @@ device packages (`devices-bcm283x`, `-rk3506`, `-rp2xxx`, `-stm32f4`,
 `-storage`).
 
 This file is the cold-start entry point. Read *Today*, then
-[`tests/TESTS-DEVELOPER-GUIDE.md`](tests/TESTS-DEVELOPER-GUIDE.md) and
-[`tests/COMMANDS.md`](tests/COMMANDS.md) for how the tests are built and run
+[`tests/TESTS-DEVELOPER-GUIDE.md`](../tests/TESTS-DEVELOPER-GUIDE.md) and
+[`tests/RUNNING-TESTS.md`](../tests/RUNNING-TESTS.md) for how the tests are built and run
 now, and `docs/specs/2026-09-20-micro-os-plus-iii-smp-unification-design.md`
 for the SMP design and the measurements behind it. **The sections after
 *Today (2026-11-19)* are the migration log, dated where they were measured;
@@ -444,7 +446,7 @@ completed and verified across all target architectures:
   functions and passed by timing. `port_cpu_id_inline()` now calls the
   out-of-line `port_cpu_id()`, which is `noinline` with an `asm volatile`
   barrier. GCC and clang 19 were never affected. See
-  [`posix-arch-port.md`](posix-arch-port.md) §2, "Native TLS and migration".
+  [`posix-arch-port.md`](../posix-arch-port.md) §2, "Native TLS and migration".
 
 ## 2026-09-26
 
@@ -532,8 +534,8 @@ that failed first where one could be written.
 - **One test framework.** Everything is registered and run through the xPack
   harness in `micro-os-plus-iii-smp.git/tests/`: 22 platforms, 70
   configurations (35 debug + 35 release). How to use it is
-  [`history/STEPS.md`](history/STEPS.md); every test, what it does, its scheduling
-  mode and each board's probe is [`tests/TESTS-CATALOG.md`](tests/TESTS-CATALOG.md).
+  [`history/STEPS.md`](STEPS.md); every test, what it does, its scheduling
+  mode and each board's probe is [`tests/TESTS-CATALOG.md`](../tests/TESTS-CATALOG.md).
 - **Boards and applications.** aarch32: `rpi-zero-2w` 15, `rpi3b` 15,
   `luckfox-lyra` 19. aarch64: `rpi-zero-2w` 15, `rpi3b` 15. cortexm:
   `nucleof411` 4, `weactf411` 5, `weactf412` 5, `pico2` 15,
@@ -608,7 +610,7 @@ Luckfox Lyra B (RK3506, 3× Cortex-A7): 19 targets build, and both ports still
 pass their QEMU suites (11/1/0 each) after the restructure it required. What
 that second board changed, and the seven portability defects it exposed in
 shared code, are written up in
-[`history/aarch32-second-board.md`](history/aarch32-second-board.md).
+[`history/aarch32-second-board.md`](aarch32-second-board.md).
 
 **The Lyra is a hardware-only board**, decided and closed. QEMU models none of
 the RK3506's own blocks, so an emulated Lyra would be a generic Cortex-A7
@@ -627,7 +629,7 @@ ports that is new work rather than a migration, and it has now earned its keep
 twice: it found a real SMP race in the kernel's mutex (see below), and, the
 first time it was run under ASan, a dangling thread name that has shipped in
 every copy of `smp-pro-cons-test` since the test was written (see *Sanitizers*
-below). Written up in [`posix-arch-port.md`](posix-arch-port.md).
+below). Written up in [`posix-arch-port.md`](../posix-arch-port.md).
 
 **Step 4 is under way.** `micro-os-plus-iii-cortexm` exists, with six boards:
 three STM32F4 at `OS_NCPU=1` and three RP2350 boards at `OS_NCPU=2` — the
@@ -636,7 +638,7 @@ RP2350B. The STM32 boards are the first `OS_NCPU=1` boards in the
 workspace, so they are also the first to build the kernel's **non**-SMP branch
 — every board before them had more than one CPU. Nothing on this port has run
 on hardware yet. The port, its six boards and where its SMP lives are written
-up in [`cortexm-port.md`](cortexm-port.md).
+up in [`cortexm-port.md`](../cortexm-port.md).
 
 ```
 ~/Work/                           the workspace (application counts as of 2026-09-25)
@@ -691,7 +693,7 @@ up in [`cortexm-port.md`](cortexm-port.md).
 Outside `src/` and `include/` — which are the ISA and nothing else — an
 architecture project is all `test/`: the boards, their tests and their build
 trees. How that is laid out and how to run it is
-[`history/tests-in-aarch32-aarch64.md`](history/tests-in-aarch32-aarch64.md).
+[`history/tests-in-aarch32-aarch64.md`](tests-in-aarch32-aarch64.md).
 ```
 
 | | |
@@ -1064,7 +1066,7 @@ per-core distribution.
 
 Measured, not asserted — the whole eleven-test suite was built and run under
 each. `-DUOS_SANITIZE=<set>` on the `native` board; details in
-[`posix-arch-port.md` §21](posix-arch-port.md).
+[`posix-arch-port.md` §21](../posix-arch-port.md).
 
 | sanitizer | suite | reports | usable as a gate? |
 |---|---|---|---|

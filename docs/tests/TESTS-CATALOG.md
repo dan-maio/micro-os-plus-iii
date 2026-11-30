@@ -4,7 +4,8 @@ Every test the framework registers, per architecture, platform and board:
 what each test does, whether it runs the SMP scheduler or a single core, how
 it is run (QEMU, host or the real board) and, for the board runs, which debug
 probe. How the framework works: [`TESTS-DEVELOPER-GUIDE.md`](TESTS-DEVELOPER-GUIDE.md);
-the commands: [`COMMANDS.md`](COMMANDS.md).
+the commands: [`RUNNING-TESTS.md`](RUNNING-TESTS.md); every test with its
+folders, boot code, libraries and probe, as a matrix: [`TEST-List.md`](TEST-List.md).
 
 The sources of truth are the files, not other documents. All of them are in
 the kernel's `tests/`:
@@ -67,19 +68,19 @@ with OpenOCD only (no GDB). Before each AArch hardware test CTest adds
 | `riscv-milkv-duo` | riscv | Milk-V Duo 64 MB (Sophgo CV1800B) | 1× T-Head C906, RV64GC | 1 | 20 hwd | Sipeed CMSIS-DAP `d6e7:3507` |
 | `riscv-pico2` | riscv | Raspberry Pi Pico 2 (RP2350) | 2× Hazard3, RV32IMAC | 2 | 21 hwd | Raspberry Pi Debug Probe, the Raspberry Pi OpenOCD |
 | `riscv-pico2-rp2350b-psram` | riscv | WeAct RP2350B, 16 MB flash + 8 MB PSRAM | 2× Hazard3, RV32IMAC | 2 | 18 hwd, 3 hwd-manual | CMSIS-DAP `c251:f001`, the Raspberry Pi OpenOCD |
-| `riscv-visionfive2-lite` | riscv | StarFive VisionFive 2 Lite (JH-7110S) | 4× SiFive U74, RV64GC | 4 | 26 hwd | DAPLink or Pico probe |
-| `riscv-mangopi-mq-pro` | riscv | MangoPi MQ-Pro (Allwinner D1) | 1× T-Head C906, RV64GC | 1 | 18 hwd | none: `xfel` (USB FEL) |
+| `riscv-visionfive2-lite` | riscv | StarFive VisionFive 2 Lite (JH-7110S) | 4× SiFive U74, RV64GC | 4 | 26 hwd (24 without the Wi-Fi firmware file) | DAPLink or Pico probe |
+| `riscv-mangopi-mq-pro` | riscv | MangoPi MQ-Pro (Allwinner D1) | 1× T-Head C906, RV64GC | 1 | 18 hwd (16 without the Wi-Fi firmware file) | none: `xfel` (USB FEL) |
 | `riscv-ch32v307-evt` | riscv | WCH CH32V307V-EVT | 1× QingKe V4F, RV32IMAFC | 1 | 10 hwd | WCH-LinkE, the WCH OpenOCD |
 | `qemu-riscv64` | riscv | QEMU `virt` | RV64GC | 1 | 17 QEMU | — |
 | `qemu-riscv32` | riscv | QEMU `virt` | RV32IMAC, no FPU (the Hazard3 code) | 1 | 17 QEMU (`mmu-test` SKIP) | — |
-| `native` | posix-arch | the Linux host | host threads as CPUs | 4 (`-DNCPU`) | 20 host | — |
+| `native` | posix-arch | the Linux host | host threads as CPUs | 4 (`-DNCPU`) | 16 host, plus 4 SD-image fixtures | — |
 | `2xcortex-m33` | cortexm | QEMU `mps2-an521` | 2× Cortex-M33 | 2 | 4 QEMU | — |
 | `pico2-1cpu` | cortexm | QEMU `mps2-an505` | 1× Cortex-M33 | 1 | 4 QEMU | — |
 | `qemu-cortex-m0` | cortexm | QEMU `mps2-an385` | Cortex-M3 (the platform passes `--cpu cortex-m3`, not an M0) | 1 | 3 QEMU | — |
 | `qemu-cortex-m3` | cortexm | QEMU `mps2-an385` | Cortex-M3 | 1 | 3 QEMU | — |
 | `qemu-cortex-m4f` | cortexm | QEMU `mps2-an386` | Cortex-M4 | 1 | 3 QEMU | — |
 | `qemu-cortex-m7f` | cortexm | QEMU `mps2-an500` | Cortex-M7 | 1 | 3 QEMU | — |
-| `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi`, `raspberrypi-pico` | upstream | the upstream boards | | 1 | (do not configure, §10) | ST-Link / CMSIS-DAP |
+| `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi`, `raspberrypi-pico` | upstream | the upstream boards | | 1 | 3–4 (configure status, §10) | ST-Link / CMSIS-DAP |
 
 Every platform has a `-cmake-gcc-debug` and a `-cmake-gcc-release`
 configuration; `native` also has `-cmake-sys-*`, `-cmake-gccNN-*` and
@@ -149,7 +150,7 @@ it (§5, §6, §8).
 | `mutex-stress` | Several threads take one mutex at random intervals; the test checks that every thread got it and the distribution is sane. |
 | `fp-switch` | Six unpinned threads at three priorities each load their own pattern into s0-s31 and the FPSCR flags, spin long enough to be preempted (and, on SMP, moved to the other core), and check the registers read back unchanged. Needs an FPU; without one it passes with nothing to test. |
 | `cmsis-os-validator` | The Arm CMSIS-RTOS v1 validator (60 test cases: threads, timers, signals, semaphores, mutexes, memory pools, message and mail queues, with interrupt-context cases). On a Cortex-M the interrupt is NVIC IRQ 0; see below for the other cores. |
-| `blinky` | Blinks the LED. Enabled only on `nucleo-f411re` (`platforms/nucleo-f411re/cmake/definitions.cmake`), where it is the case `blinky-test`. |
+| `blinky` | Blinks the LED. Of upstream's platforms only `nucleo-f411re` builds it (`platforms/nucleo-f411re/cmake/definitions.cmake`, the case `blinky-test`); the RISC-V platforms build it as one of their suites (`riscv-milkv-duo`, `riscv-visionfive2-lite`, `riscv-mangopi-mq-pro`, `riscv-ch32v307-evt`, and the two `qemu-riscv*`, §7a). |
 | `instrumentation` | SEGGER SystemView use cases. Enabled only on `nucleo-f411re`, which builds `instrumentation-test` and `rtos-apis-instrumentation-test` but registers no CTest case for them: they are run from SEGGER Ozone with a J-Link (see `tests/sources/instrumentation/README.md`). |
 
 Where each suite runs:
@@ -165,7 +166,7 @@ Where each suite runs:
 | `2xcortex-m33` | QEMU | QEMU | QEMU | SMP 2 |
 | `pico2-1cpu` | QEMU | QEMU | QEMU | single |
 | `qemu-cortex-m0/m3/m4f/m7f` | QEMU | QEMU | QEMU | single (local cortexm port's generic QEMU cores, `OS_NCPU=1`) |
-| `nucleo-*`, `raspberrypi-pico` | yes | yes | yes | single (upstream; these platforms do not configure, §10) |
+| `nucleo-*`, `raspberrypi-pico` | yes | yes | yes | single (upstream; configure status, §10) |
 
 `fp-switch` runs where an M33 FPU does: `cortexm-pico2` and `cortexm-pico2-rp2350b-psram` (qemu, hwd),
 `2xcortex-m33` (QEMU, SMP 2) and `pico2-1cpu` (QEMU, single). On
@@ -416,14 +417,33 @@ The other RISC-V boards, `hwd` images only (the tests are each platform's
 | `riscv-mangopi-mq-pro` | the Duo's portable set (not `semihosting-test`: no debugger), `wifi-net`, `wifi-ram-disk`; the six suites | ended through the board's `hw_result` (RESULT on UART0, reset into FEL) |
 | `riscv-ch32v307-evt` | `board-basics` (no kernel), `pfic-test`, `smp-test1`, `usb-cdc-stream`; the six suites | the port's PFIC path |
 
+What the boards' own tests do, where the table above only names them (from
+the comment at the top of each test's `main.cpp`):
+
+| Test | Board | What it does |
+|---|---|---|
+| `emmc-probe` | `riscv-visionfive2-lite` | Read only: identifies the VisionFive 2's eMMC, reads the protective MBR, the GPT header and the partition entries, prints every partition, and reports whether the space after Linux's partitions is free; nothing is written. |
+| `emmc-fs-test` | `riscv-visionfive2-lite` | A FAT file system (Chan FatFs 0.13.1) on the VisionFive 2's eMMC, in the space after Linux's partitions: the disk layer maps sector n to the area and refuses anything outside it, so the partitions and the GPT are never touched. |
+| `smp-test2` | `riscv-visionfive2-lite` | The Pico 2 test of the same name, generalised from two cores to the four U74 harts: one worker pinned to each core, each checking on every beat that it runs on its own hart, under the SMP scheduler. |
+| `smp-test-usb-cdc-file` | `riscv-visionfive2-lite` | A file round trip over the VisionFive 2's USB-C CDC-ACM port (TinyUSB, the Cadence USBSS-DRD driver): the PC sends a file, the board keeps it in DDR and sends it back, the PC compares; on all four harts, with the host script started by the run. |
+| `smp-test-usb-cdc-file-fs` | `riscv-visionfive2-lite` | The same round trip as `smp-test-usb-cdc-file`, through the eMMC: the board saves the file on the eMMC FAT file system, reads it back from the card and returns it; the UART lists the file system before and after. |
+| `smp-test-usb-cdc-net` | `riscv-visionfive2-lite` | A USB CDC-ACM console and a real network at once: GMAC0, lwIP, DHCP, ICMP and a TCP echo server, with one thread per job across the four U74 harts. |
+| `smp-net-ram-disk` | `riscv-visionfive2-lite` | Files over Ethernet into a 512 MiB FAT32 RAM disk, under the SMP scheduler on all four U74 harts: GMAC0, the PHY and lwIP; its PC side finds the board on the LAN by its beacon and is started by the run. |
+| `smp-test-xip` | `riscv-pico2-rp2350b-psram` | The board proof of the RAM-resident QSPI flash writer and the flat-fs flash layout on the Hazard3 harts: erase, program and read back sectors of `FLASH_FS` through XIP. |
+| `smp-test-xip-core1park` | `riscv-pico2-rp2350b-psram` | Flash writes while the other core executes from XIP flash: core 0 parks core 1 in SRAM, waits for its acknowledgement, erases and programs, then releases it (the `flash_safe_execute` pattern). |
+| `smp-test-xip-fs` | `riscv-pico2-rp2350b-psram` | The flat file system on real flash: formats `FLASH_FS`, adds three files, lists them, recomputes each CRC-32 through XIP reads, compares the bytes, and finds each file again by name. |
+| `board-basics` | `riscv-ch32v307-evt` | Bring-up without the kernel: boots from flash through the port's kernel-free runtime, checks the clock tree (HSE, PLL as SYSCLK) and reports the measured frequency, the USART1 console and SysTick; it waits for key S2 (`hwd-manual`). |
+| `pfic-test` | `riscv-ch32v307-evt` | The port's PFIC path under the kernel: two unused peripheral interrupts raised by software, one kernel-aware (it posts a semaphore a thread waits on) and one zero-latency (never masked, must not call the kernel). |
+| `usb-cdc-stream` | `riscv-ch32v307-evt` | A file round trip over the high-speed USB port, streamed (the board has 64 KiB of SRAM, so each piece is sent back as it arrives); the PC side, `usb-stream-host.py`, is started by the run. |
+
 The Wi-Fi tests need firmware that is not in the repository (`*.bin`, the
 READMEs beside where it goes); without it they are left out at configure time.
 
 The boards' `hwd` cases: OpenOCD from CTest, as on the Arm boards (the Pico
 2 boards and the CH32V307 with their vendors' OpenOCD forks; the attach of
 the Duo and the VF2 retried; the VF2's per-image facts from the ELF,
-`cmake/uos-elf-facts.cmake`), or `xfel` for the MangoPi; `COMMANDS.md` says
-how each board must be ready.
+`cmake/uos-elf-facts.cmake`), or `xfel` for the MangoPi; `RUNNING-TESTS.md`
+§7.4 says how each board must be ready.
 
 ## 8. POSIX — native host
 
@@ -448,7 +468,7 @@ cases are `-host`.
 ## 9. How to run
 
 In the kernel's `tests/`, for a configuration `C` such as
-`aarch64-rpi3b-cmake-gcc-debug` (the full list: [`COMMANDS.md`](COMMANDS.md)):
+`aarch64-rpi3b-cmake-gcc-debug` (the full list: [`RUNNING-TESTS.md`](RUNNING-TESTS.md)):
 
 ```sh
 xpm run install --config C && xpm run link-deps --config C
@@ -507,8 +527,17 @@ survives the watchdog reset): `clocks::init()` now releases both cores. A parked
 keep the probe out; the architecture-switch fixture then does a rescue reset
 (`target/rp2350.cfg` `RESCUE`) and programs again.
 
-**Hardware** (2026-11-20, through CTest and OpenOCD; logs in the workspace's
-`hw-check/2026-11-20-*`):
+**Raspberry Pi 4 B, Ethernet** (2026-11-30, in `~/Work_SMP`, through CTest
+and OpenOCD, CMSIS-DAP probe): `eth-net` PASS; `eth-tcp-server` PASS with
+`eth-tcp-host.py`, 262144 bytes (CRC-32 `15aff1b5` on the host and the board)
+and 4 MiB (89.6 Mbit/s each way). The link negotiated **100 Mb/s** full duplex,
+not 1000, with gigabit advertised by the driver: the cause (cable or switch
+port) is not yet known. `eth-tcp-host.py --serial` works only when no terminal
+holds the console port ([`RUNNING-TESTS.md`](RUNNING-TESTS.md) §7.1).
+
+**Hardware** (2026-11-20, through CTest and OpenOCD; logs in
+`workspace-records/hw-check/2026-11-20-*` of the `micro-os-plus-iii-smp2`
+superproject):
 
 | Board | Result |
 |---|---|
@@ -541,5 +570,9 @@ and `wifi-net`), at a 15 MHz CMSIS-DAP JTAG clock; AArch64 Zero 2 W
 automatic, plus the CDC-ACM and HID cases driven from the PC host).
 
 The upstream `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi` and
-`raspberrypi-pico` platforms do not configure (the Cortex-M port does not find
-the kernel through their xpacks path), as on the reference `smp` branch.
+`raspberrypi-pico` platforms did not configure on the reference `smp` branch
+(the Cortex-M port did not find the kernel through their xpacks path). On
+2026-11-30 they configured, with the ports linked by `link-deps` and
+`arm-cmsis-core` 5.4.0-6 (5.4.0-7 lacks the `arm-cmsis-core-m` target these
+platforms link), and register 4 / 3 / 3 / 3 cases
+([`TEST-List.md`](TEST-List.md) §8). They were not built.

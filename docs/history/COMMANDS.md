@@ -1,15 +1,17 @@
 # µOS++ III SMP — the commands, from the workspace to every test run
 
+> **History.** Moved here from `docs/tests/` on 2026-11-30, after its content was merged into `docs/tests/RUNNING-TESTS.md`, which is the single guide for running the tests.
+
 > For the complete guide to running all tests, one architecture, one board or
-> one selected case, see [`RUNNING-TESTS.md`](RUNNING-TESTS.md).
+> one selected case, see [`RUNNING-TESTS.md`](../tests/RUNNING-TESTS.md).
 
 How to install, build and run every test of µOS++ IIIe SMP, after the
 alignment with upstream (2026-11). Every test lives in the kernel's
 `tests/`: the portable ones in `tests/sources/`, the board-only ones and the
 board code in `tests/platforms/<platform>/`. CTest runs everything: QEMU and
 the host directly, the boards through OpenOCD. No shell script is involved.
-How the tests are organised: [`TESTS-DEVELOPER-GUIDE.md`](TESTS-DEVELOPER-GUIDE.md);
-what each test does: [`TESTS-CATALOG.md`](TESTS-CATALOG.md).
+How the tests are organised: [`TESTS-DEVELOPER-GUIDE.md`](../tests/TESTS-DEVELOPER-GUIDE.md);
+what each test does: [`TESTS-CATALOG.md`](../tests/TESTS-CATALOG.md).
 
 ## 1. The workspace
 

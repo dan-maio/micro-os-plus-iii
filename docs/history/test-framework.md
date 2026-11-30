@@ -1,5 +1,7 @@
 # How the µOS++ IIIe test framework works
 
+> **History.** Moved here from `docs/tests/` on 2026-11-30. It is an analysis of upstream's `xpack-development` test framework at commit `c47f806b`, before upstream moved its tests to the build-helper 4.0.0 layout, so it describes neither upstream today nor this fork. The current guides are `docs/tests/TESTS-DEVELOPER-GUIDE.md` (the framework) and `docs/tests/RUNNING-TESTS.md` (the commands).
+
 *An analysis of the `xpack-development` branch of `micro-os-plus-iii`*
 
 This document explains, in plain English, how the test framework of the
@@ -16,7 +18,7 @@ differs, this document is only about `xpack-development`.
 > tests' builder `tests/board-tests/`, the board code and board-only tests in
 > `tests/platforms/<platform>/`, the hardware runs by CTest through OpenOCD,
 > the SMP platforms and `test-smp-cmake`) is described in
-> [`TESTS-DEVELOPER-GUIDE.md`](TESTS-DEVELOPER-GUIDE.md) and
+> [`TESTS-DEVELOPER-GUIDE.md`](../tests/TESTS-DEVELOPER-GUIDE.md) and
 > [`COMMANDS.md`](COMMANDS.md); the layout before the alignment with this
 > framework is in [`../history/STEPS.md`](../history/STEPS.md).
 

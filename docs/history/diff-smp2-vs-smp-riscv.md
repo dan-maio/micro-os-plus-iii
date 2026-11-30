@@ -1,5 +1,7 @@
 # Code differences: smp2 vs smp-riscv
 
+> **History.** Moved here from `docs/` on 2026-11-30. A dated comparison (2026-11-26) of two working copies, with the plan to integrate the RISC-V port, which has since been done. It is kept as a record.
+
 Date: 2026-11-26
 
 This document compares two working copies of `micro-os-plus-iii`:

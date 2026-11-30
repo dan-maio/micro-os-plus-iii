@@ -1753,7 +1753,7 @@ No design is free. These are the deliberate limits of this one.
 - `docs/smp-integration/MICRO-OS-PLUS-SMP-VS-SINGLECORE-ANALYSIS.md` — a
   broader analysis of the single-core versus SMP design, with additional
   code-level detail.
-- `docs/STATUS.md` — the measured state of every board and test, including
+- `docs/tests/TESTS-CATALOG.md` §10 — the last measured state of every board and test; `docs/history/STATUS.md`, the migration diary, including
   the bugs that produced several of the rules above.
 - `docs/tests/` — the test harness, board guides and command references.
 

@@ -1219,7 +1219,7 @@ void ipi_handler (int, siginfo_t*, void*)
 }
 ```
 
-Deliberately the same shape as `boards/rpi-zero-2w/src/rtos/port_isr.cpp`:
+Deliberately the same shape as `tests/platforms/aarch64-rpi-zero-2w/src/rtos/port_isr.cpp`:
 flag handler mode, do the work, mark a switch pending, clear the flag, and take
 the switch on the way out.
 
@@ -1678,9 +1678,10 @@ the host and on every board.
 
 ### Where things come from
 
-The port is an xPack: `xpm link` once in its folder, then
-`xpm run link-deps --config native-cmake-<toolchain>-<debug|release>` in the
-kernel's `tests/` links it into the build folder
+The port is an xPack: `xpm run link-deps --config
+native-cmake-<toolchain>-<debug|release>` in the kernel's `tests/` links it
+(through `tests/scripts/link-local.sh`, a relative link to the port's folder
+next to the kernel; no `xpm link` is needed) into the build folder
 (`build/<config>/xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch`), with
 `micro-os-plus-iii-devices-storage`. The platform names both in
 `cmake/dependencies-folders.cmake`; one that is not linked stops the configure
@@ -1736,7 +1737,7 @@ changing meaning:
 | `BOARD_TEST_SELF_CONTAINED` | do **not** add the board's `tests/src/*.cpp` |
 | `BOARD_TEST_NO_KERNEL` | (unused here) |
 
-`tests/platforms/native/tests.cmake` runs upstream's two suites at one CPU,
+`tests/platforms/native/tests/tests.cmake` runs upstream's two suites at one CPU,
 with their own start-up, and gives `rtos-apis` a bigger heap and
 `smp-mat-test` a bigger matrix:
 
@@ -2551,7 +2552,7 @@ All four emulated board/port pairs run 11/1/0 after the fix. One caveat worth
 carrying: the first regression run launched those suites two at a time, and
 `smp-mat-sdcard-test` on `aarch32`/`rpi3b` stalled and was reported as a
 pre-existing defect. It was not one — it was contention, the failure mode
-`STATUS.md` already warns about under *QEMU suites must run one at a time*. Run
+`history/STATUS.md` already warns about under *QEMU suites must run one at a time*. Run
 alone it passes. One four-core QEMU suite at a time, on an otherwise idle
 host, or the result means nothing.
 

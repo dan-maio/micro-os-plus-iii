@@ -1,6 +1,6 @@
 # The µOS++ test framework, step by step
 
-> **History.** This document describes the test layout, scripts and commands before the 2026-11 alignment with upstream µOS++ IIIe (steps 1-7 of WHY-SMP-BUILD-TEST-DIFFERS.md): `test/<board>/` folders in the ports, `hw.sh` / `run-hw.sh`, flatfs and FatFs R0.15a. It is kept as a record; for the current layout see `docs/tests/TESTS-DEVELOPER-GUIDE.md` and `docs/tests/COMMANDS.md`.
+> **History.** This document describes the test layout, scripts and commands before the 2026-11 alignment with upstream µOS++ IIIe (steps 1-7 of WHY-SMP-BUILD-TEST-DIFFERS.md): `test/<board>/` folders in the ports, `hw.sh` / `run-hw.sh`, flatfs and FatFs R0.15a. It is kept as a record; for the current layout see `docs/tests/TESTS-DEVELOPER-GUIDE.md` and `docs/tests/RUNNING-TESTS.md`.
 
 This guide explains how to install the test framework, build it, run the
 tests, and add new ones. Each step says **what** you do and **how** you do
@@ -621,7 +621,7 @@ smallest — and keep its contract:
    ```
 
    and `tools/verify-kernel-compiles.sh` with the port's include directories
-   (see `docs/STATUS.md`, *The three verification gates*).
+   (see `docs/history/STATUS.md`, *The three verification gates*).
 
 ### 12.10 Before you commit
 

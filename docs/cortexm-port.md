@@ -1,12 +1,12 @@
 # The Cortex-M port
 
-*How `micro-os-plus-iii-cortexm` is built, what its six boards are, and where
+*How `micro-os-plus-iii-cortexm` is built, what its seven boards are, and where
 its SMP lives.*
 
-This is the third architecture project, beside `-aarch32` and `-aarch64`. It
-is built the same way and from the same kernel, and it is the first port here
-with boards on **both** sides of the SMP line: three at `OS_NCPU=1` and three
-at `OS_NCPU=2` — and, on the RP2350 boards, with the line drawn per *test*
+This is one of the five architecture projects, beside `-aarch32`, `-aarch64`,
+`-riscv` and `-posix-arch`. It is built the same way and from the same kernel,
+and it was the first port here with boards on **both** sides of the SMP line:
+three at `OS_NCPU=1` and four at `OS_NCPU=2` — and, on the RP2350 boards, with the line drawn per *test*
 rather than per board.
 
 ---
@@ -19,9 +19,11 @@ micro-os-plus-iii-cortexm/
 ├── include/cmsis-plus/rtos/port/     upstream's port contract
 ├── include-m33/…/port/               the generic Cortex-M33 (SSE-200 CPUID/MHU)
 ├── include-rp2350/…/port/            os-c-decls.h, os-inlines.h: the SMP branch
+├── include-rp2040/…/port/            the RP2040 (Cortex-M0+) variant
 ├── src/rtos/os-core.cpp              upstream: PendSV, SysTick, criticals
 ├── src/rtos/os-core-m33.cpp          the generic M33 core (SSE-200 CPUID/MHU)
 ├── src/rtos/os-core-rp2350.cpp       the same, plus the SMP branch
+├── src/rtos/os-core-rp2040.cpp       the RP2350 core on the RP2040 (ARMv6-M)
 ├── src/semihosting-exit.cpp          strong _Exit() through SYS_EXIT
 ├── src/libc/getentropy.c             getentropy() for libstdc++
 └── test/                             empty (.gitkeep), as upstream's
@@ -97,7 +99,7 @@ is copied and nothing is repeated.
 | LED | GPIO25 | GPIO25 | GPIO5 |
 | arch define | `__ARM_ARCH_7EM__` | `__ARM_ARCH_7EM__` | **`__ARM_ARCH_8M_MAIN__`** |
 | PSRAM | — | window 1 @ `0x11000000`, CS GPIO0 | — |
-| probe | any CMSIS-DAP (no vid_pid pinned) @1000 | `0xc251:0xf001` @1000 | `0x0416:0x5951` @2000 |
+| probe | any CMSIS-DAP (no vid_pid pinned) @1000 | `0xc251:0xf001` @100 | `0x0416:0x5951` @2000 |
 
 The arch define is the one that is not wiring. The M33 **is** ARMv8-M
 Mainline, and the predecessor's Pi-Zero Makefiles said so, while every other
@@ -222,7 +224,7 @@ reached the scheduler.
 
 ---
 
-## 3. Three port cores, and why they are not one
+## 3. Four port cores, and why they are not one
 
 `src/rtos/os-core.cpp` is upstream's, single-core.
 `src/rtos/os-core-rp2350.cpp` is the predecessor's pico2 core: **the same file
@@ -361,9 +363,9 @@ as RTOS tests.
 Expressing that took a split in the port. `micro-os-plus::cortexm` is now the
 **board** half — flags, include path, start-up, silicon support, all of it
 true before any scheduler — plus the kernel and the ISA scheduler on top. The
-board half is exported on its own as `micro-os-plus::cortexm-bare`, a test
-named in `BOARD_TEST_NO_KERNEL` links that instead, and the shared
-`uos_add_app()` grew a `NO_KERNEL` option that skips the kernel and `OS_NCPU`
+board half is the platform's `micro-os-plus::board`: a test named in
+`BOARD_TEST_NO_KERNEL` links that alone (`tests/board-tests/CMakeLists.txt`),
+and the shared `uos_add_app()` grew a `NO_KERNEL` option that skips the kernel and `OS_NCPU`
 — there is nothing there to configure. Upstream's `micro-os-plus::iii-cortexm`,
 the name the four upstream platform files still link, stays as an alias for
 the base core.

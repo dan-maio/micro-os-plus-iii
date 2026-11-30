@@ -367,8 +367,9 @@ OpenOCD output is in CTest's (`-V`, or `Testing/Temporary/LastTest.log`).
 
 ## From VS Code
 
-The VS Code project (`RPI4B/64/rpi4b`) uses the same steps with its own
-config, `rpi4b-cmsis-dap.cfg` (same `rpi4b_unwedge` and `memaccess 0` events):
+The VS Code project (`RPI4B/64/rpi4b`, outside this repository; not checked
+on 2026-11-30) uses the same steps with its own config, `rpi4b-cmsis-dap.cfg`
+(the repository's equivalent is `tests/platforms/aarch64-rpi4b/openocd-cmsis-dap-rpi4b.cfg`) (same `rpi4b_unwedge` and `memaccess 0` events):
 
 ```sh
 ./reset-board.sh 30      # step 4 + a 30 s wait (step 5)

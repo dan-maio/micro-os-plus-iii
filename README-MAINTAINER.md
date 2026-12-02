@@ -42,6 +42,56 @@ git -C ~/Work/micro-os-plus/micro-os-plus-iii.git pull
 A recent [xpm](https://xpack.github.io/xpm/), which is a portable
 [Node.js](https://nodejs.org/) command line application.
 
+## The SMP work
+
+The SMP fork of this repository is developed and tested inside the SMP suite,
+`micro-os-plus-iii-smp-suite`, a superproject on the model of the upstream
+`micro-os-plus-iii-suite`: this repository is its `rtos/` submodule, the five
+ports and the five device packages are under `targets/`, the third-party
+packages under `3rd-party/`.
+
+### Branches
+
+- this repository: the integration branch, today `smp-2026-11-27`; the
+  `xpack` and `xpack-development` branches stay as upstream;
+- the ports and the device packages: `smp`;
+- the suite records the commits that were tested together. Commit inside the
+  submodule first (switch it to its branch, a submodule is on a detached
+  head), then the new pointer in the suite, as a separate commit.
+
+### Building and testing
+
+From the suite's root, once and whenever this checkout becomes the active
+suite (the `xpm link` registrations are machine-wide):
+
+```sh
+xpm run xpm-link-submodules
+```
+
+Then in `rtos/tests`, with the suite's groups (`-selected`, `-ci`, `-latest`,
+`-all`, `-boards`; see `docs/tests/RUNNING-TESTS.md`):
+
+```sh
+xpm run install-all -C rtos/tests
+xpm run link-dependencies-all -C rtos/tests
+xpm run check-groups -C rtos/tests
+xpm run test-all -C rtos/tests
+xpm run build-boards -C rtos/tests
+```
+
+The boards are run by hand, with `xpm run test-hwd --config <configuration>`.
+The SMP workflows are the suite's (`.github/workflows/` of the suite); the ones
+of this repository are upstream's and run on `xpack` and `xpack-development`
+only.
+
+### Version
+
+`package.json` and `os-versions.h` carry the same version (today
+`7.2.0-pre.1`). `README.md` names the latest **published** release in its
+install instructions; it changes when a release is published. Do not run
+`npm version` for the SMP work before it is published: its `postversion`
+script pushes the branches and the tags to GitHub.
+
 ## How to make new releases
 
 ### Release schedule

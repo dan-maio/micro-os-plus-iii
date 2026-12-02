@@ -6,6 +6,22 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-02
+
+* v7.2.0-pre.1: the SMP work is built and tested the way the upstream
+  `micro-os-plus-iii-suite` does it, inside the SMP suite
+  (`micro-os-plus-iii-smp-suite`, where this repository is `rtos/`);
+  `os-versions.h` brought in line with `package.json`
+* 3aea937e workflows: the suite's, unchanged
+* 7c4db2dd tests: the suite's groups, generated from the configuration lists
+* ef2a5251 tests: links the suite's way, with check-links
+* 5ae8650f tests: the suite's common files and platform contract
+* 58665b35 tests: the suite's third-party packages
+* ebb14c8a tests: the suite's names: synthetic-posix, setup, link-dependencies
+* 305b642b tests, docs: the ports and device packages generated from xCDL
+* 52a1a380 xCDL: generate CMakeLists.txt and meson.build from xcdl-package.jsonc
+* 8f8d82d7 docs: add the scripts that keep TEST-List in sync and make the PDFs
+
 ## 2025-09-24
 
 * v7.1.0 prepared

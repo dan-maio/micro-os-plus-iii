@@ -7,10 +7,6 @@
 
 set (
   xpack_dependencies_folders
-  "${CMAKE_SOURCE_DIR}/sources/rtos-apis"
-  "${CMAKE_SOURCE_DIR}/sources/mutex-stress"
-  "${CMAKE_SOURCE_DIR}/sources/cmsis-os-validator"
-  "${CMAKE_SOURCE_DIR}/sources/fp-switch"
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
   # The generic QEMU Cortex-M device (vectors, CMSIS).
   "${CMAKE_SOURCE_DIR}/device-qemu-cortexm"
@@ -20,3 +16,6 @@ set (
   # The BINARY_DIR is the `build/<config>` folder.
   "${CMAKE_BINARY_DIR}/xpacks/@xpack-3rd-party/arm-cmsis-core"
 )
+
+# The SMP test project's additions (cmake/uos-project.cmake).
+include ("${CMAKE_SOURCE_DIR}/cmake/uos-project.cmake")

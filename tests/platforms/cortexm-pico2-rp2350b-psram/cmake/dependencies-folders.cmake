@@ -12,14 +12,15 @@ message (
 
 set (
   xpack_dependencies_folders
-  "${CMAKE_SOURCE_DIR}/sources/mutex-stress"
   # The one harness suite this board runs; its sources become test::fp-switch,
   # which the port's board_test_libs() names for platforms/cortexm-pico2-rp2350b-psram/tests/
   # fp-switch/.
-  "${CMAKE_SOURCE_DIR}/sources/fp-switch"
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
   # The device packages this board's chip needs (xpm link, as the port).
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-rp2xxx"
   "${CMAKE_BINARY_DIR}/xpacks/@xpack-3rd-party/arm-cmsis-core"
   "${CMAKE_SOURCE_DIR}/device-qemu-cortexm"
 )
+
+# The SMP test project's additions (cmake/uos-project.cmake).
+include ("${CMAKE_SOURCE_DIR}/cmake/uos-project.cmake")

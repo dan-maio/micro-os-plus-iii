@@ -1,8 +1,9 @@
 # -----------------------------------------------------------------------------
-# DO NOT EDIT! Automatically generated from build-helper/templates.
+# DO NOT EDIT! Automatically generated from template file:
+# build-helper/templates/common/_micro-os-plus/tests/cmake/common-options-library-liquid.cmake
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
-# Copyright (c) 2022-2025 Liviu Ionescu. All rights reserved.
+# Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.
 #
 # Permission to use, copy, modify, and/or distribute this software for any
 # purpose is hereby granted, under the terms of the MIT license.
@@ -17,7 +18,7 @@
 
 # -----------------------------------------------------------------------------
 
-message (VERBOSE "Including tests/cmake/common-options.cmake...")
+message (VERBOSE "Including 'tests/cmake/common-options-library.cmake'...")
 
 # -----------------------------------------------------------------------------
 
@@ -27,15 +28,13 @@ add_library (micro-os-plus-common-options-interface INTERFACE EXCLUDE_FROM_ALL)
 # https://cmake.org/cmake/help/v3.20/command/add_compile_definitions.html
 target_compile_definitions (
   micro-os-plus-common-options-interface
-  INTERFACE # NDEBUG is provided by the toolchain definitions on release.
-            # TODO: remove DEBUG
+  INTERFACE # NDEBUG is provided by the toolchain definitions on release. TODO:
+            # remove DEBUG
             $<$<CONFIG:Debug>:DEBUG>
-            $<$<CONFIG:Debug>:TRACE>
-            OS_USE_OS_APP_CONFIG_H
 )
 
 set (
-  global_common_options
+  xpack_global_common_options
   -fmessage-length=0
   -fsigned-char
   # These are used in conjunction with linker `--gc-sections`.
@@ -47,26 +46,23 @@ set (
 
 # A list of all imaginable warnings. Targets may add options to disable some of
 # them.
+message (VERBOSE "") # Separator for readability
 xpack_set_all_compiler_warnings (all_warnings)
 
-target_include_directories (
-  micro-os-plus-common-options-interface INTERFACE # None.
+target_compile_options (
+  micro-os-plus-common-options-interface
+  INTERFACE ${xpack_global_common_options} ${all_warnings}
 )
 
-target_compile_options (
-  micro-os-plus-common-options-interface INTERFACE ${global_common_options}
-                                                   ${all_warnings}
-)
+target_include_directories (micro-os-plus-common-options-interface INTERFACE)
 
 # When `-flto` is used, the compile options must be passed to the linker too.
 target_link_options (
-  micro-os-plus-common-options-interface INTERFACE ${global_common_options}
-  $<$<CONFIG:Debug>:-v>
+  micro-os-plus-common-options-interface INTERFACE
+  ${xpack_global_common_options} $<$<CONFIG:Debug>:-v>
 )
 
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-common-options-interface)
-endif ()
+xpack_display_target_lists (micro-os-plus-common-options-interface)
 
 # -----------------------------------------------------------------------------
 

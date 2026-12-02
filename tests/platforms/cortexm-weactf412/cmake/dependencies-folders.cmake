@@ -16,9 +16,6 @@ set (
   # The portable harness suites. Their sources become test::<suite>, which the
   # port's board_test_libs() names for the three placeholder applications under
   # platforms/cortexm-weactf412/tests/ (built with the kernel's SMP scheduler at OS_NCPU=1).
-  "${CMAKE_SOURCE_DIR}/sources/rtos-apis"
-  "${CMAKE_SOURCE_DIR}/sources/mutex-stress"
-  "${CMAKE_SOURCE_DIR}/sources/cmsis-os-validator"
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
   # The device packages this board's chip needs (xpm link, as the port).
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-stm32f4"
@@ -27,3 +24,6 @@ set (
   "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/chan-fatfs"
   # The BINARY_DIR is the `build/<config>` folder.
 )
+
+# The SMP test project's additions (cmake/uos-project.cmake).
+include ("${CMAKE_SOURCE_DIR}/cmake/uos-project.cmake")

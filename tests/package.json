@@ -27,11 +27,6 @@
     "devDependencies": {
       "@xpack-dev-tools/cmake": "3.26.5-1.1",
       "@xpack-dev-tools/ninja-build": "1.11.1-3.1",
-      "@micro-os-plus/build-helper": {
-        "specifier": "^2.17.0",
-        "local": "link",
-        "platforms": "all"
-      },
       "@xpack-3rd-party/arm-cmsis-rtos-validator": "github:xpack-3rd-party/arm-cmsis-rtos-validator-xpack#v1.0.0-5",
       "@xpack-3rd-party/chan-fatfs": "github:xpack-3rd-party/chan-fatfs-xpack#v0.13.1-6"
     },
@@ -39,7 +34,7 @@
       "buildFolderRelativePath": "{{ 'build' | path_join: configuration.name | to_filename | downcase }}",
       "buildFolderRelativePathPosix": "{{ 'build' | path_posix_join: configuration.name | downcase }}",
       "commandCMakePrepare": "{{ properties.commandCMakeReconfigure }} --log-level=VERBOSE",
-      "commandCMakePrepareWithToolchain": "{{ properties.commandCMakePrepare }} -D CMAKE_TOOLCHAIN_FILE=xpacks/@micro-os-plus/build-helper/cmake/toolchains/{{ properties.toolchainFileName }}",
+      "commandCMakePrepareWithToolchain": "{{ properties.commandCMakePrepare }} -D CMAKE_TOOLCHAIN_FILE=cmake/toolchains/{{ properties.toolchainFileName }}",
       "commandCMakeReconfigure": "cmake -S . -B {{ properties.buildFolderRelativePathPosix }} -G Ninja -D CMAKE_BUILD_TYPE={{ properties.buildType }} -D PLATFORM_NAME={{ properties.platformName }}",
       "commandCMakeBuild": "cmake --build {{ properties.buildFolderRelativePathPosix }}",
       "commandCMakeBuildVerbose": "cmake --build {{ properties.buildFolderRelativePathPosix }} --verbose",
@@ -49,9 +44,6 @@
     "actions": {
       "deep-clean": "del-cli build node_modules xpacks package-lock.json",
       "git-clone-deps": [
-        "rm -rf ${HOME}/Work/micro-os-plus/build-helper-xpack.git",
-        "git clone --branch xpack-development https://github.com/micro-os-plus/build-helper-xpack.git ${HOME}/Work/micro-os-plus/build-helper-xpack.git",
-        "xpm link -C ${HOME}/Work/micro-os-plus/build-helper-xpack.git",
         "rm -rf ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch-xpack.git",
         "git clone --branch xpack-development https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch.git ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git",
         "xpm link -C ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git",
@@ -75,7 +67,6 @@
         "xpm link -C ${HOME}/Work/xpack-3rd-party/raspberrypi-pico-sdk-xpack.git"
       ],
       "git-status-deps": [
-        "git -C ${HOME}/Work/micro-os-plus/build-helper-xpack.git status",
         "git -C ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git status",
         "git -C ${HOME}/Work/micro-os-plus/micro-os-plus-iii-cortexm.git status",
         "git -C ${HOME}/Work/micro-os-plus-iii/arm-cmsis-rtos-validator.git status",
@@ -85,7 +76,6 @@
         "git -C ${HOME}/Work/xpack-3rd-party/raspberrypi-pico-sdk-xpack.git status"
       ],
       "git-pull-deps": [
-        "git -C ${HOME}/Work/micro-os-plus/build-helper-xpack.git pull",
         "git -C ${HOME}/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git pull",
         "git -C ${HOME}/Work/micro-os-plus/micro-os-plus-iii-cortexm.git pull",
         "git -C ${HOME}/Work/micro-os-plus-iii/arm-cmsis-rtos-validator.git pull",
@@ -100,7 +90,6 @@
         "xpm install --config qemu-cortex-m7f-cmake-gcc-release"
       ],
       "link-dependencies": [
-        "xpm link @micro-os-plus/build-helper",
         "xpm link @xpack-3rd-party/arm-cmsis-rtos-validator",
         "xpm link @xpack-3rd-party/chan-fatfs"
       ],
@@ -868,7 +857,7 @@
         "$comment": "clang < 19 cannot parse the libstdc++ of a newer host GCC (GCC 16: __builtin_popcountg); build against the xPack GCC 14 (gcc14-dependencies) instead.",
         "properties": {
           "clangGccToolchain": "${PWD}/{{ properties.buildFolderRelativePathPosix }}/xpacks/@xpack-dev-tools/gcc/.content",
-          "commandCMakePrepareWithToolchain": "{{ properties.commandCMakePrepare }} -D CMAKE_TOOLCHAIN_FILE=xpacks/@micro-os-plus/build-helper/cmake/toolchains/{{ properties.toolchainFileName }} -D CMAKE_C_FLAGS=--gcc-toolchain={{ properties.clangGccToolchain }} -D CMAKE_CXX_FLAGS=--gcc-toolchain={{ properties.clangGccToolchain }}"
+          "commandCMakePrepareWithToolchain": "{{ properties.commandCMakePrepare }} -D CMAKE_TOOLCHAIN_FILE=cmake/toolchains/{{ properties.toolchainFileName }} -D CMAKE_C_FLAGS=--gcc-toolchain={{ properties.clangGccToolchain }} -D CMAKE_CXX_FLAGS=--gcc-toolchain={{ properties.clangGccToolchain }}"
         }
       },
       "qemu-arm-dependencies": {

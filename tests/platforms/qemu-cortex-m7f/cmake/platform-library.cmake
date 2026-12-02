@@ -37,4 +37,11 @@ target_link_libraries (
     micro-os-plus::iii-posix-io
 )
 
+# The tests' build definitions (they were in common-options.cmake before the
+# suite's common-options-library.cmake, which does not define them).
+target_compile_definitions (
+  platform-qemu-cortex-m7f-interface INTERFACE $<$<CONFIG:Debug>:TRACE>
+                                   OS_USE_OS_APP_CONFIG_H
+)
+
 add_library (micro-os-plus::platform ALIAS platform-qemu-cortex-m7f-interface)

@@ -23,9 +23,6 @@ message (
 # -----------------------------------------------------------------------------
 set (
   xpack_dependencies_folders
-  "${CMAKE_SOURCE_DIR}/sources/rtos-apis"
-  "${CMAKE_SOURCE_DIR}/sources/mutex-stress"
-  "${CMAKE_SOURCE_DIR}/sources/cmsis-os-validator"
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch"
   # The SD card as a posix-io block device (the portable storage tests).
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-storage"
@@ -38,3 +35,6 @@ set (
 )
 
 # -----------------------------------------------------------------------------
+
+# The SMP test project's additions (cmake/uos-project.cmake).
+include ("${CMAKE_SOURCE_DIR}/cmake/uos-project.cmake")

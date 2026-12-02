@@ -191,12 +191,17 @@ failing configuration; an array action takes no extra arguments.
 
 ```text
 tests/
-├── CMakeLists.txt              project, C11/C++20, enable_testing(), build helper
-├── cmake/
-│   ├── tests-main.cmake        the platform's cmake/*.cmake, the linked packages
-│   │                           (and their UOS_<PACKAGE>_DIR), the kernel, the platform
-│   ├── common-options.cmake    warnings and options for every target
-│   ├── global-definitions.cmake the ENABLE_* switches (included by tests/CMakeLists.txt)
+├── CMakeLists.txt              the suite's: project, C++20, enable_testing()
+├── cmake/                      the suite's common files (§5.0) and the SMP's uos-*
+│   ├── tests-main.cmake        the platform, the kernel, the suites, the
+│   │                           platform's artefacts (§5.0)
+│   ├── project-definitions.cmake the XPACK_ENABLE_*_TEST switches and the suites
+│   ├── project-functions.cmake, common-functions.cmake, micro-os-plus-build-helper.cmake
+│   ├── common-options-library.cmake micro-os-plus::common-options
+│   ├── toolchains/             the CMake toolchain files (gcc, clang, arm, aarch64, riscv)
+│   ├── uos-project.cmake       uos_add_app () and UOS_<PACKAGE>_DIR/_ROOT of the
+│   │                           linked packages (from dependencies-folders.cmake)
+│   ├── uos-platform-export.cmake the board facts, from the platform to artefacts.cmake
 │   ├── uos-aarch-board.cmake   micro-os-plus::board of an AArch platform
 │   ├── uos-cortexm-board.cmake micro-os-plus::board of a Cortex-M platform
 │   ├── uos-riscv-board.cmake   micro-os-plus::board of a RISC-V platform
@@ -210,20 +215,51 @@ tests/
 ├── board-tests/                the board tests' builder (§6) and what every
 │                               board shares (the start-up end, the SD mount)
 ├── sources/<test>/             suites and portable tests
+├── scripts/                    the suite's helper scripts (get-libraries-paths.mjs, ...)
 ├── platforms/<platform>/       one folder per PLATFORM_NAME
 ├── device-qemu-cortexm/         the generic QEMU Cortex-M device (upstream platforms)
 ├── third_party/lwip/           lwIP 2.2.1, for the network tests
 └── package.json                Layer 1
 ```
 
+### 5.0 How the tree is put together
+
+The common files are the suite's (micro-os-plus-iii-suite, `rtos/tests` at
+efefcc37), byte for byte. `tests-main.cmake` runs, for the selected
+`PLATFORM_NAME`:
+
+1. the platform's `cmake/definitions.cmake` and `dependencies-folders.cmake`;
+   the latter ends with `include (cmake/uos-project.cmake)`, which sets
+   `UOS_<PACKAGE>_DIR`/`_ROOT` for every linked package and stops with a clear
+   message when one is not linked;
+2. the platform folder (`add_subdirectory`), whose `CMakeLists.txt` builds
+   `micro-os-plus::platform` and ends with `uos-platform-export.cmake`, which
+   copies the board facts to the top scope;
+3. the kernel and the linked packages, then the enabled suites
+   (`XPACK_ENABLE_*_TEST` in `project-definitions.cmake`);
+4. the platform's `architecture-alias.cmake` and `dependencies-libraries.cmake`;
+5. the platform's `artefacts.cmake`, at the top level: the tests' executables
+   and their CTest cases. The board tests keep their build folder
+   (`platform-bin/port-tests/test`).
+
+The tests' `TRACE` (Debug) and `OS_USE_OS_APP_CONFIG_H` definitions, which the
+suite's `common-options-library.cmake` does not set, come from each platform:
+the board platforms in their board facts (`board.cmake`), the board-tests
+builder and their own test definitions; the upstream-style
+platforms (`qemu-cortex-m*`, `2xcortex-m33`, `pico2-1cpu`, `nucleo-*`,
+`raspberrypi-pico`) on their platform library.
+
 ### 5.1 A platform folder
 
 ```text
 tests/platforms/<platform>/
-├── CMakeLists.txt                the tests this platform builds and registers
+├── CMakeLists.txt                the platform library (platform-library.cmake)
 ├── cmake/
 │   ├── definitions.cmake         xpack_platform_compile_definition, BOARD
-│   ├── dependencies-folders.cmake the suites and linked packages it needs
+│   ├── dependencies-folders.cmake the linked packages it needs
+│   ├── architecture-alias.cmake  micro-os-plus::architecture, the port it links
+│   ├── dependencies-libraries.cmake the libraries every test links
+│   ├── artefacts.cmake           the tests this platform builds and registers
 │   ├── board.cmake               the board facts (flags, CPU count, linker
 │   │                             scripts, defines, the SD driver set)
 │   └── platform-library.cmake    micro-os-plus::platform and micro-os-plus::board
@@ -526,7 +562,7 @@ platforms) or an `add_executable` + `add_test` (upstream platforms).
    device packages, linked by xpm), `board.cmake` (the facts),
    `platform-library.cmake`, `include/`, `src/`, the linker scripts and
    `openocd*.cfg`.
-2. In `CMakeLists.txt`: the lists of §5.2a, and the run — `uos_tests_add_qemu`
+2. In `cmake/artefacts.cmake`: the lists of §5.2a, and the run — `uos_tests_add_qemu`
    for an emulated machine, `uos_tests_add_hwd` (AArch: entry, target name
    format, cores, resume mode, reset) or `uos_tests_add_openocd` (Cortex-M:
    the OpenOCD commands) for the board.
@@ -536,9 +572,11 @@ platforms) or an `add_executable` + `add_test` (upstream platforms).
 4. Re-run the emulated tests of the other platforms of the same port: a new
    board must not change their results.
 
-Files with a "DO NOT EDIT … generated from build-helper" header
-(`cmake/tests-main.cmake`, `cmake/common-options.cmake`) have been changed
-on purpose: edit the local copy, do not regenerate it.
+The files with a "DO NOT EDIT … generated from build-helper" header
+(`CMakeLists.txt`, `cmake/tests-main.cmake`, `common-*`, `project-*`,
+`micro-os-plus-build-helper.cmake`, `toolchains/`, `scripts/`) are the
+suite's, byte for byte; do not edit them. What the SMP adds goes in
+`cmake/uos-*.cmake` and the platform's own files.
 
 ---
 

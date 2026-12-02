@@ -66,9 +66,9 @@ xpm run link-dependencies-all        # link the ports and device packages into e
 ```
 
 `link-dependencies-all` also runs the project-level `link-dependencies`, which links
-`@micro-os-plus/build-helper`, `@xpack-3rd-party/arm-cmsis-rtos-validator` and
-`@xpack-3rd-party/chan-fatfs` with `xpm link`; those three are the only machine-wide
-links the tests use.
+`@xpack-3rd-party/arm-cmsis-rtos-validator` and `@xpack-3rd-party/chan-fatfs` with
+`xpm link`; those two are the only machine-wide links the tests use. The CMake
+helpers and toolchain files are the project's own (`tests/cmake/`), as in the suite.
 
 A single configuration can be prepared instead:
 

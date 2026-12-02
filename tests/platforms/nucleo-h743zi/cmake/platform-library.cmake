@@ -118,6 +118,13 @@ endif ()
 
 # -----------------------------------------------------------------------------
 # Aliases.
+# The tests' build definitions (they were in common-options.cmake before the
+# suite's common-options-library.cmake, which does not define them).
+target_compile_definitions (
+  platform-nucleo-h743zi-interface INTERFACE $<$<CONFIG:Debug>:TRACE>
+                                   OS_USE_OS_APP_CONFIG_H
+)
+
 add_library (micro-os-plus::platform ALIAS platform-nucleo-h743zi-interface)
 message (VERBOSE
          "> micro-os-plus::platform -> platform-nucleo-h743zi-interface"

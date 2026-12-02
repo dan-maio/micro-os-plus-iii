@@ -4,8 +4,8 @@ This test exercises several SEGGER System View use cases.
 
 It runs currently on the nucleo-f411re board.
 
-- possibly disable some tests in `cmake/global-definitions.cmake`; keep `ENABLE_RTOS_APIS_TEST`
-- in `platforms/nucleo-f411re/cmake/definitions.cmake` enable `ENABLE_INSTRUMENTATION_TEST`
+- possibly disable some tests in `cmake/project-definitions.cmake`; keep `XPACK_ENABLE_RTOS_APIS_TEST`
+- in `platforms/nucleo-f411re/cmake/definitions.cmake` enable `XPACK_ENABLE_INSTRUMENTATION_TEST`
 - `xpm run build --config nucleo-f411re-cmake-debug -C tests`
 
 There are two tests:

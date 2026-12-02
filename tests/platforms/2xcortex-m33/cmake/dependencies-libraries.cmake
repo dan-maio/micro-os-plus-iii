@@ -1,7 +1,7 @@
 # -----------------------------------------------------------------------------
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
-# Copyright (c) 2023-2025 Liviu Ionescu. All rights reserved.
+# Copyright (c) 2026 Liviu Ionescu. All rights reserved.
 #
 # Permission to use, copy, modify, and/or distribute this software for any
 # purpose is hereby granted, under the terms of the MIT license.
@@ -11,10 +11,10 @@
 #
 # -----------------------------------------------------------------------------
 
-# Global definitions.
+message (
+  VERBOSE
+  "Including 'tests/platforms/${PLATFORM_NAME}/cmake/dependencies-libraries.cmake'..."
+)
 
-set (ENABLE_RTOS_APIS_TEST true)
-set (ENABLE_MUTEX_STRESS_TEST true)
-set (ENABLE_CMSIS_OS_VALIDATOR_TEST true)
-
-# -----------------------------------------------------------------------------
+# The suite's platform contract: the libraries linked into every test.
+set (xpack_dependencies_libraries micro-os-plus::iii)

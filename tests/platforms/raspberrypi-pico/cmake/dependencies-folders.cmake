@@ -23,9 +23,6 @@ message (
 # -----------------------------------------------------------------------------
 set (
   xpack_dependencies_folders
-  "${CMAKE_SOURCE_DIR}/sources/rtos-apis"
-  "${CMAKE_SOURCE_DIR}/sources/mutex-stress"
-  "${CMAKE_SOURCE_DIR}/sources/cmsis-os-validator"
   # Project dependencies. The BINARY_DIR is the `build/<config>` folder.
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
   # Pico SDK.
@@ -37,3 +34,6 @@ set (
 )
 
 # -----------------------------------------------------------------------------
+
+# The SMP test project's additions (cmake/uos-project.cmake).
+include ("${CMAKE_SOURCE_DIR}/cmake/uos-project.cmake")

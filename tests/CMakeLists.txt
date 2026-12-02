@@ -71,6 +71,11 @@ xpack_display_greetings ("${CMAKE_CURRENT_SOURCE_DIR}/../package.json")
 # Global definitions.
 include ("cmake/global-definitions.cmake")
 
+# uos_add_app (), the board tests' application helper. The kernel's
+# CMakeLists.txt is generated from xcdl-package.jsonc and declares only the
+# kernel's libraries, so the test project includes the helper itself.
+include ("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/uos-app.cmake")
+
 # -----------------------------------------------------------------------------
 
 # Include the main CMake script, common to all projects.

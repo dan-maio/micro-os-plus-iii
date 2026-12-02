@@ -1,0 +1,158 @@
+{
+  "$schema": "https://xpack.github.io/xcdl/schemas/xcdl-2.0.0.json",
+  "minimumXcdlRequired": "2.0.0",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.",
+  "cdlComponents": [
+    {
+      "id": "micro-os-plus.iii",
+      "display": "µOS++ IIIe SMP kernel",
+      "description": "The kernel: what every port compiles (the RTOS, the C and C++ run-time support, the memory managers).",
+      "publicIncludeFolders": [
+        "include",
+        "include/cmsis-plus/legacy"
+      ],
+      "sourceFiles": [
+        "src/diag/trace.cpp",
+        "src/libcpp/chrono.cpp",
+        "src/libcpp/condition-variable.cpp",
+        "src/libcpp/cxx.cpp",
+        "src/libcpp/memory-resource.cpp",
+        "src/libcpp/mutex.cpp",
+        "src/libcpp/new.cpp",
+        "src/libcpp/system-error.cpp",
+        "src/libcpp/thread.cpp",
+        "src/libc/_sbrk.c",
+        "src/libc/stdlib/assert.c",
+        "src/libc/stdlib/atexit.cpp",
+        "src/libc/stdlib/exit.c",
+        "src/libc/stdlib/init-fini.c",
+        "src/libc/stdlib/malloc.cpp",
+        "src/libc/stdlib/timegm.c",
+        "src/memory/block-pool.cpp",
+        "src/memory/first-fit-top.cpp",
+        "src/memory/lifo.cpp",
+        "src/rtos/internal/os-flags.cpp",
+        "src/rtos/internal/os-lists.cpp",
+        "src/rtos/os-clocks.cpp",
+        "src/rtos/os-condvar.cpp",
+        "src/rtos/os-core.cpp",
+        "src/rtos/os-c-wrapper.cpp",
+        "src/rtos/os-evflags.cpp",
+        "src/rtos/os-idle.cpp",
+        "src/rtos/os-main.cpp",
+        "src/rtos/os-memory.cpp",
+        "src/rtos/os-mempool.cpp",
+        "src/rtos/os-mqueue.cpp",
+        "src/rtos/os-mutex.cpp",
+        "src/rtos/os-semaphore.cpp",
+        "src/rtos/os-thread.cpp",
+        "src/rtos/os-timer.cpp",
+        "src/startup/initialise-free-store.cpp",
+        "src/utils/lists.cpp"
+      ],
+      "alias": "micro-os-plus::iii-core"
+    },
+    {
+      "id": "micro-os-plus.iii-posix-io",
+      "display": "POSIX I/O",
+      "description": "The POSIX I/O layer: files, file systems, block and character devices, sockets, TTYs.",
+      "sourceFiles": [
+        "src/posix-io/block-device-partition.cpp",
+        "src/posix-io/block-device.cpp",
+        "src/posix-io/c-syscalls-posix.cpp",
+        "src/posix-io/char-device.cpp",
+        "src/posix-io/device.cpp",
+        "src/posix-io/directory.cpp",
+        "src/posix-io/file-descriptors-manager.cpp",
+        "src/posix-io/file-system.cpp",
+        "src/posix-io/file.cpp",
+        "src/posix-io/io.cpp",
+        "src/posix-io/net-stack.cpp",
+        "src/posix-io/socket.cpp",
+        "src/posix-io/tty.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-drivers",
+      "display": "Drivers",
+      "description": "The CMSIS++ driver wrappers.",
+      "sourceFiles": [
+        "src/driver/common.cpp",
+        "src/driver/serial.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-startup",
+      "display": "Start-up",
+      "description": "The generic reset path; a port with its own start-up does not link it.",
+      "sourceFiles": [
+        "src/startup/exception-handlers.c",
+        "src/startup/initialize-hardware.c",
+        "src/startup/reset-hardware.c",
+        "src/startup/startup.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-newlib-reent",
+      "display": "newlib reentrancy",
+      "description": "The newlib reentrancy support.",
+      "sourceFiles": [
+        "src/libc/newlib/c-newlib-reent.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-semihosting",
+      "display": "Semihosting",
+      "description": "The semihosting system calls.",
+      "sourceFiles": [
+        "src/semihosting/c-syscalls-semihosting.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-trace-itm",
+      "display": "Trace on ITM",
+      "description": "The trace back-end on the Cortex-M ITM; the trace back-ends are mutually exclusive.",
+      "sourceFiles": [
+        "src/diag/trace-itm.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-trace-semihosting",
+      "display": "Trace on semihosting",
+      "description": "The trace back-end on semihosting; the trace back-ends are mutually exclusive.",
+      "sourceFiles": [
+        "src/diag/trace-semihosting.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-trace-segger-rtt",
+      "display": "Trace on SEGGER RTT",
+      "description": "The trace back-end on SEGGER RTT; the trace back-ends are mutually exclusive.",
+      "sourceFiles": [
+        "src/diag/trace-segger-rtt.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-port-smp-decls",
+      "display": "SMP port declarations",
+      "description": "The C++ half of the SMP port contract, shared by the Arm ports (port/smp-common/README.md).",
+      "publicIncludeFolders": [
+        "port/smp-common"
+      ],
+      "alias": "micro-os-plus::port-smp-decls"
+    },
+    {
+      "id": "micro-os-plus.iii-test-support",
+      "display": "SMP test support",
+      "description": "The test scaffolding the silicon ports share: hw_result.hpp (a run's verdict) and board-contract.cpp (a board's missing answer is a compile error).",
+      "publicIncludeFolders": [
+        "tests/smp-support/include"
+      ],
+      "sourceFiles": [
+        "tests/smp-support/src/board-contract.cpp"
+      ],
+      "alias": "micro-os-plus::test-support"
+    }
+  ]
+}

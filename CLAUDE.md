@@ -121,9 +121,13 @@ application (or the test platform) must provide them on the include path:
   - `libc/`, `libcpp/` - newlib reentrancy, `_sbrk`, `malloc`,
     `atexit`/`exit`, `new`/`delete`, C++ runtime support
   - `semihosting/` - semihosting syscalls
-- `CMakeLists.txt` - defines the `micro-os-plus-iii-interface` INTERFACE
-  library (alias `micro-os-plus::iii`); **every new source file must be
-  added to `target_sources()` here**, otherwise it is not built
+- `xcdl-package.jsonc` - the kernel's libraries: `micro-os-plus::iii`
+  (also `micro-os-plus::iii-core`) and the optional groups
+  (`micro-os-plus::iii-posix-io`, `-startup`, `-newlib-reent`,
+  `-semihosting`, `-drivers`, the three `-trace-*`, `port-smp-decls`,
+  `test-support`); **every new source file must be added to its
+  `sourceFiles` here**, then `xpm run xcdl-export` regenerates
+  `CMakeLists.txt` and `meson.build` (do not edit those two by hand)
 - `tests/` - a separate xpm project with the test suite (see below)
 - `config/` - `.clang-format`, `.cmake-format.py`, prettier configs
 - `scripts/` - formatting scripts (generated from templates, do not edit)

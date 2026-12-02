@@ -1,0 +1,8 @@
+/* The PDF style of the wide tables (TEST-List.md): A4 landscape. */
+@import url("doc.css");
+@page { size: A4 landscape; margin: 12mm 10mm; }
+table { font-size: 6.5pt; }
+code { font-size: 6.5pt; word-break: break-all; }
+table.tests tr.desc td { background: #f3f6fa; border-top: none; font-size: 7.5pt; padding: 2pt 6pt 4pt 6pt; }
+table.tests tr.test td { border-bottom: none; }
+table.tests tr.test, table.tests tr.desc { page-break-inside: avoid; }

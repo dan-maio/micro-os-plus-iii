@@ -47,6 +47,9 @@ that layout yet.
 
 ## Rules for these documents
 
+The PDFs are made with `docs/scripts/md2pdf.sh <file.md>...` (pandoc and
+WeasyPrint; `doc.css`, and `doc-landscape.css` for `TEST-List.md`).
+
 The rules of [`tests/README.md`](tests/README.md) apply here too: the files
 win over any document, one fact is written in one place, results carry a date,
 and a superseded document moves to `history/` with a "History" note instead of

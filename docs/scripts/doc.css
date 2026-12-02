@@ -1,0 +1,10 @@
+/* The PDF style of the docs: A4 portrait (md2pdf.sh). */
+@page { size: A4; margin: 18mm 16mm; @bottom-center { content: counter(page); font-size: 9pt; color: #666; } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; line-height: 1.4; }
+h1, h2, h3 { page-break-after: avoid; }
+h2 { border-bottom: 1px solid #ccc; padding-bottom: 2pt; }
+pre { background: #f5f5f5; padding: 6pt; font-size: 7.5pt; white-space: pre-wrap; word-wrap: break-word; page-break-inside: avoid; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+table { border-collapse: collapse; width: 100%; font-size: 7.5pt; margin: 6pt 0; }
+th, td { border: 1px solid #bbb; padding: 2pt 4pt; vertical-align: top; word-wrap: break-word; }
+th { background: #eee; }

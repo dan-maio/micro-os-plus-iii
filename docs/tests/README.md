@@ -23,6 +23,12 @@ Each document has a PDF next to it, generated from the Markdown.
 
 ## Rules for these documents
 
+- **Keep `TEST-List.md` in sync with the catalogue.** Its "What it does" lines
+  come from `TESTS-CATALOG.md`: after a change to the catalogue, run
+  `docs/scripts/update-test-list-descriptions.py` (it rewrites only those
+  lines; `--check` reports without writing), then
+  `docs/scripts/md2pdf.sh docs/tests/TEST-List.md`. A new test needs its row
+  in the catalogue first; the script reports a test without one.
 - **The files win.** Every statement is checked against the files it names
   (`tests/package.json`, the CMake files, the platform folders); when a
   document disagrees with them, the document is wrong.

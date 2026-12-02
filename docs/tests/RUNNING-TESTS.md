@@ -6,10 +6,11 @@ each test does is in [`TESTS-CATALOG.md`](TESTS-CATALOG.md), the complete matrix
 of tests, folders and probes in [`TEST-List.md`](TEST-List.md), and how the
 framework is built in [`TESTS-DEVELOPER-GUIDE.md`](TESTS-DEVELOPER-GUIDE.md).
 
-Everything is driven from the kernel's test project:
+Everything is driven from the kernel's test project, inside the SMP suite (the
+superproject `micro-os-plus-iii-smp-suite`, §1):
 
 ```text
-<workspace>/micro-os-plus-iii/tests/
+micro-os-plus-iii-smp-suite/rtos/tests/
 ```
 
 Every test lives there: the portable ones in `tests/sources/`, the board code
@@ -17,41 +18,40 @@ and the board-only tests in `tests/platforms/<platform>/`. CTest runs
 everything: QEMU and the host directly, the boards through OpenOCD (or `xfel`
 for the MangoPi). No shell script is involved.
 
-The commands use relative paths; the workspace can live anywhere. The only
+The commands use relative paths; the suite can live anywhere. The only
 absolute paths involved are the external tools (compilers, QEMU, OpenOCD),
 installed by xpm in `~/.local/xPacks/` and exposed through each
 configuration's `build/<configuration>/xpacks/.bin`.
 
 ---
 
-## 1. The workspace
+## 1. The suite
 
-The kernel, the ports and the device packages are separate git repositories
-and xPacks, in one folder. Two layouts work, side by side or grouped by
-architecture:
+The kernel, the ports, the device packages and the third-party packages are
+separate git repositories and xPacks, gathered as submodules of the SMP suite:
 
 ```text
-<workspace>/                               <workspace>/
-├── micro-os-plus-iii/                     ├── micro-os-plus-iii/
-├── micro-os-plus-iii-aarch32/             ├── aarch32/   micro-os-plus-iii-aarch32,
-├── micro-os-plus-iii-aarch64/             │              micro-os-plus-iii-devices-rk3506
-├── micro-os-plus-iii-cortexm/             ├── aarch64/   micro-os-plus-iii-aarch64
-├── micro-os-plus-iii-posix-arch/          ├── cortexm/   micro-os-plus-iii-cortexm,
-├── micro-os-plus-iii-riscv/               │              micro-os-plus-iii-devices-rp2xxx,
-├── micro-os-plus-iii-devices-bcm283x/     │              micro-os-plus-iii-devices-stm32f4
-├── micro-os-plus-iii-devices-rk3506/      ├── posix-arch/ micro-os-plus-iii-posix-arch
-├── micro-os-plus-iii-devices-rp2xxx/      ├── riscv/     micro-os-plus-iii-riscv
-├── micro-os-plus-iii-devices-stm32f4/     └── common/    micro-os-plus-iii-devices-bcm283x,
-└── micro-os-plus-iii-devices-storage/                    micro-os-plus-iii-devices-storage
+micro-os-plus-iii-smp-suite/
+├── rtos/                          micro-os-plus-iii (the kernel; tests/ inside)
+├── targets/
+│   ├── architectures/             cortexm, synthetic-posix (posix-arch),
+│   │                              aarch32, aarch64, riscv
+│   └── devices/                   bcm283x, rk3506, rp2xxx, stm32f4, storage
+└── 3rd-party/                     arm-cmsis-core, arm-cmsis-rtos-validator,
+                                   chan-fatfs, libucontext, segger-rtt,
+                                   segger-system-view, lwip
 ```
 
-The ports and the device packages are linked into each build folder by
-`xpm run link-dependencies --config <C>`. That action runs `tests/scripts/link-local.sh`,
-which looks for each package as `<workspace>/<package>` or
-`<workspace>/*/<package>` and makes a **relative** symbolic link to it in
-`build/<C>/xpacks/@micro-os-plus/`. It does not use the machine-wide
-`xpm link` registrations, so two workspaces on the same machine do not
-interfere, and the ports do not need an `xpm link` of their own.
+The packages reach the build folders the suite's way. At the suite's root,
+`xpm run xpm-link-submodules` registers every submodule with `xpm link` (a
+machine-wide entry in `~/.local/xPacks/<package>/.link`); in `rtos/tests`,
+`xpm run link-dependencies --config <C>` links the packages a configuration
+needs into `build/<C>/xpacks/` through those entries. The entries are global,
+so **one suite is active on a machine at a time**: the one where
+`xpm-link-submodules` ran last. `tests/scripts/check-links.sh` runs first in
+every `setup` and `build` and stops when a link points into another checkout;
+`tests/scripts/list-links.sh` shows where each dependency of each build folder
+resolves (`linked` into the suite, or `store` for a released version).
 
 The AArch and Cortex-M ports carry no tests (their `test/` folder holds only
 `.gitkeep`, as upstream's Cortex-M port); `posix-arch` keeps upstream's two
@@ -60,15 +60,17 @@ The AArch and Cortex-M ports carry no tests (their `test/` folder holds only
 ## 2. One-time setup
 
 ```bash
-cd <workspace>/micro-os-plus-iii/tests
+cd micro-os-plus-iii-smp-suite
+xpm run xpm-link-submodules  # once, and whenever this suite becomes the active one
+cd rtos/tests
 xpm run install-all          # npm install; xpm install --all-configs
 xpm run link-dependencies-all        # link the ports and device packages into every configuration
 ```
 
 `link-dependencies-all` also runs the project-level `link-dependencies`, which links
-`@xpack-3rd-party/arm-cmsis-rtos-validator` and `@xpack-3rd-party/chan-fatfs` with
-`xpm link`; those two are the only machine-wide links the tests use. The CMake
-helpers and toolchain files are the project's own (`tests/cmake/`), as in the suite.
+`@xpack-3rd-party/arm-cmsis-rtos-validator` and `@xpack-3rd-party/chan-fatfs`. The
+CMake helpers and toolchain files are the project's own (`tests/cmake/`), as in the
+suite.
 
 A single configuration can be prepared instead:
 
@@ -344,7 +346,8 @@ same two variables serve the RISC-V Wi-Fi tests.
 | --- | --- |
 | `No tests were found!!!` | the action used `-LE hwd` on a hardware-only board: use its `test` or `test-hwd`, or `ctest -L hwd` |
 | `… is not linked into this build folder` | run `xpm run link-dependencies --config <C>` (after a build folder was deleted, `install` first) |
-| `link-local: <package> not found` | the package is neither `<workspace>/<package>` nor `<workspace>/*/<package>` |
+| `there is no development link for package …` | the package is not registered: `xpm run xpm-link-submodules` at the suite's root (the Pico SDK has no submodule: its configurations use the installed release) |
+| `check-links: … points to …` | another checkout is the active suite: `xpm run xpm-link-submodules` here, then `link-dependencies` |
 | a board test waits for ever | check the UART; some tests are PC-driven or need `y`; see the folder's README |
 | a host script with `--serial` never sees the board | a terminal holds the port (7.1): close it, or give the address |
 | OpenOCD cannot connect / `CMSIS-DAP command mismatch` | replug the probe, power-cycle the board, or lower `UOS_HW_ADAPTER_KHZ` |

@@ -61,19 +61,20 @@ architecture (both layouts are shown in [`RUNNING-TESTS.md`](RUNNING-TESTS.md)
 The tests reach the packages the xPack way, not by relative paths in the
 CMake files: `xpm run link-dependencies --config <configuration>` links the packages a
 configuration needs into `tests/build/<configuration>/xpacks/@micro-os-plus/`.
-The links are made by `tests/scripts/link-local.sh`, which finds each package
-as `<workspace>/<package>` or `<workspace>/*/<package>` and links it with a
-relative path; it does not use the machine-wide `xpm link` registrations, so
-two workspaces on one machine stay independent. A platform names the packages
+The links are made by `xpm link <package> --config <configuration>`, through
+the machine-wide registrations that `xpm run xpm-link-submodules` makes at the
+suite's root, as in the upstream suite; one suite is active on a machine at a
+time, and `tests/scripts/check-links.sh`, run first by every `setup` and
+`build`, stops when a link points into another checkout. A platform names the packages
 in its `cmake/dependencies-folders.cmake`; when one is not linked the configure
 stops with "`<package>` is not linked into this build folder".
 
 | family mixin | links |
 |---|---|
-| `native-actions` | `posix-arch`, `devices-storage` |
+| `synthetic-posix-actions` | `posix-arch`, `devices-storage`, `libucontext` |
 | `aarch32-actions` | `aarch32`, `devices-storage`, `devices-bcm283x`, `devices-rk3506` |
 | `aarch64-actions` | `aarch64`, `devices-storage`, `devices-bcm283x` |
-| `cortexm-actions` | `cortexm`, `devices-rp2xxx`, `devices-stm32f4` |
+| `cortexm-actions` | `cortexm`, `arm-cmsis-core`, `devices-rp2xxx`, `devices-stm32f4` |
 | `riscv-actions` | `riscv` |
 
 Everything else — CMake, Ninja, the host GCC/clang versions,
@@ -138,7 +139,7 @@ A configuration with `"hidden": true` is a mixin, inherited by the others:
 | mixin | provides |
 |---|---|
 | `cmake-actions` | `setup`, `build`, `test`, `clean` |
-| `native-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions`, `riscv-actions` | `install` and `link-dependencies` (the port and device packages that family links, §2) |
+| `synthetic-posix-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions`, `riscv-actions` | `install` and `link-dependencies` (the port and device packages that family links, §2) |
 | `gccNN-dependencies`, `clangNN-dependencies`, `gcc-latest-dependencies`, `clang-latest-dependencies`, `arm-none-eabi-gcc-dependencies`, `aarch32-dependencies`, `aarch32-luckfox-lyra-dependencies`, `aarch64-dependencies`, `riscv-dependencies` | the pinned compilers (and, for RISC-V, `qemu-riscv` and `openocd`) |
 | `native-dependencies` | `libucontext` |
 | `arm-cmsis-core-dependencies` | `@xpack-3rd-party/arm-cmsis-core` 5.4.0-7 (target `xpack-3rd-party::arm-cmsis-core-cortex-m`) |
@@ -600,7 +601,8 @@ suite's, byte for byte; do not edit them. What the SMP adds goes in
 
 | symptom | cause and fix |
 |---|---|
-| "`<package>` is not linked into this build folder" | `xpm run link-dependencies --config <C>`; if `link-local.sh` cannot find the package, put it at `<workspace>/<package>` or `<workspace>/*/<package>` |
+| "`<package>` is not linked into this build folder" | `xpm run link-dependencies --config <C>`; if `xpm link` finds no development link, run `xpm run xpm-link-submodules` at the suite's root |
+| `check-links: … points to …` | another checkout is the active suite: `xpm run xpm-link-submodules` here, then `link-dependencies` |
 | `found /usr/bin/cc`, or the toolchain guard complains | configured before `install`, or `build` before `setup`: `install`, then `setup` |
 | `Missing …/build/<C>/xpacks/…` on a release configuration | release has its own build folder: `install` and `link-dependencies` it |
 | a new board test is not in `ctest -N` | not re-prepared, or its folder has no `*.cpp` |

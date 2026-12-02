@@ -684,9 +684,16 @@
       "cmake-actions": {
         "hidden": true,
         "actions": {
-          "prepare": "{{ properties.commandCMakePrepareWithToolchain }}",
-          "setup": "{{ properties.commandCMakePrepareWithToolchain }}",
+          "prepare": [
+            "bash scripts/check-links.sh",
+            "{{ properties.commandCMakePrepareWithToolchain }}"
+          ],
+          "setup": [
+            "bash scripts/check-links.sh",
+            "{{ properties.commandCMakePrepareWithToolchain }}"
+          ],
           "build": [
+            "bash scripts/check-links.sh",
             "{{ properties.commandCMakeReconfigure }}",
             "{{ properties.commandCMakeBuild }}"
           ],
@@ -701,12 +708,14 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-posix-arch",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage"
+            "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch --config {{ configuration.name }}",
+            "xpm link @xpack-3rd-party/libucontext --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-posix-arch",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage"
+            "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch --config {{ configuration.name }}",
+            "xpm link @xpack-3rd-party/libucontext --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}"
           ]
         }
       },
@@ -717,14 +726,16 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rp2xxx",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-stm32f4"
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @xpack-3rd-party/arm-cmsis-core --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-rp2xxx --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-stm32f4 --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rp2xxx",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-stm32f4"
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @xpack-3rd-party/arm-cmsis-core --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-rp2xxx --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-stm32f4 --config {{ configuration.name }}"
           ]
         }
       },
@@ -881,16 +892,16 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch32",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rk3506"
+            "xpm link @micro-os-plus/micro-os-plus-iii-aarch32 --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-bcm283x --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-rk3506 --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch32",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rk3506"
+            "xpm link @micro-os-plus/micro-os-plus-iii-aarch32 --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-bcm283x --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-rk3506 --config {{ configuration.name }}"
           ]
         }
       },
@@ -919,14 +930,14 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch64",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x"
+            "xpm link @micro-os-plus/micro-os-plus-iii-aarch64 --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-bcm283x --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch64",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x"
+            "xpm link @micro-os-plus/micro-os-plus-iii-aarch64 --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-bcm283x --config {{ configuration.name }}"
           ]
         }
       },
@@ -946,10 +957,10 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-riscv"
+            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-riscv"
+            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}"
           ]
         }
       },
@@ -980,8 +991,14 @@
           "platformName": "synthetic-posix"
         },
         "actions": {
-          "prepare": "{{ properties.commandCMakePrepare }}",
-          "setup": "{{ properties.commandCMakePrepare }}"
+          "prepare": [
+            "bash scripts/check-links.sh",
+            "{{ properties.commandCMakePrepare }}"
+          ],
+          "setup": [
+            "bash scripts/check-links.sh",
+            "{{ properties.commandCMakePrepare }}"
+          ]
         }
       },
       "synthetic-posix-cmake-sys-release": {
@@ -1496,11 +1513,11 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
           ]
         }
@@ -1798,11 +1815,11 @@
         },
         "actions": {
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
           ],
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
@@ -1849,10 +1866,10 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
           ]
         }
       },
@@ -1884,10 +1901,10 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
+            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
           ]
         }
       },

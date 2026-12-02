@@ -1680,8 +1680,8 @@ the host and on every board.
 
 The port is an xPack: `xpm run link-dependencies --config
 synthetic-posix-cmake-<toolchain>-<debug|release>` in the kernel's `tests/` links it
-(through `tests/scripts/link-local.sh`, a relative link to the port's folder
-next to the kernel; no `xpm link` is needed) into the build folder
+(with `xpm link`, through the registration that `xpm run xpm-link-submodules`
+makes at the SMP suite's root) into the build folder
 (`build/<config>/xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch`), with
 `micro-os-plus-iii-devices-storage`. The platform names both in
 `cmake/dependencies-folders.cmake`; one that is not linked stops the configure

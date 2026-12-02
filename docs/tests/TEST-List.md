@@ -16,9 +16,9 @@ ports `micro-os-plus-iii-aarch32`, `-aarch64`, `-cortexm`, `-posix-arch`,
 the 32 platforms in `tests/platforms/` was **configured** (CMake only: nothing
 was built and nothing was run) with its `-cmake-gcc-debug` configuration
 (`synthetic-posix-cmake-sys-debug` for the host), in a scratch build folder, with the
-dependencies linked to the sibling folders in `~/Work_SMP` as
-`tests/scripts/link-local.sh` links them and the toolchains from the xPacks
-store. Then, for each configuration:
+dependencies linked to the sibling folders in `~/Work_SMP` (with the
+`tests/scripts/link-local.sh` of that time; the suite's `xpm link` has replaced
+it since) and the toolchains from the xPacks store. Then, for each configuration:
 
 - the tests and their commands are those CTest reports
   (`ctest --show-only=json-v1`);
@@ -1605,7 +1605,7 @@ list.
 
 ```sh
 xpm run install   --config C      # the configuration's toolchain, QEMU, OpenOCD
-xpm run link-dependencies --config C      # the sibling ports and device packages (link-local.sh)
+xpm run link-dependencies --config C      # the ports and device packages (xpm link, from the suite)
 xpm run setup   --config C      # CMake configure: registers the tests
 xpm run build     --config C      # builds every test image
 xpm run test      --config C      # runs the tests that need no board (see the matrix)

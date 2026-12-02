@@ -1700,7 +1700,9 @@ add_library (micro-os-plus::posix-arch ALIAS …)
 add_library (micro-os-plus::iii-posix-arch ALIAS …)   # upstream's name
 ```
 
-An INTERFACE library, so every application compiles its own copy of the port
+The port's `CMakeLists.txt` is generated from its `xcdl-package.jsonc`
+(`xpm run xcdl-export` in the port's folder); edit the manifest, not the
+generated file. An INTERFACE library, so every application compiles its own copy of the port
 with its own `OS_NCPU` — which is what makes per-test CPU counts possible.
 The board (`micro-os-plus::board`) is the platform's.
 
@@ -2412,7 +2414,7 @@ each of the three sanitizers**, and this section is what came back.
 
 ```sh
 cd micro-os-plus-iii/tests/build/native-cmake-sys-debug
-cmake -D UOS_SANITIZE=address .      # the port's cache option
+cmake -D UOS_SANITIZE=address .      # the native platform's cache option
 cmake --build .
 ctest
 cmake -D UOS_SANITIZE= .             # back to a plain build
@@ -2426,6 +2428,9 @@ effect are the same.)
 `address,undefined` and `thread` all work. It is applied to
 `target_compile_options` **and** `target_link_options` on the port's INTERFACE
 target, which is what every test links, so one variable covers the whole build.
+The option is declared by the native test platform
+(`tests/platforms/native/cmake/sanitize.cmake`): the port's `CMakeLists.txt`
+is generated from its `xcdl-package.jsonc`, which cannot hold a cache option.
 `RelWithDebInfo` or `Debug` is wanted with any of them, for the line numbers.
 
 | sanitizer | suite | reports | verdict |

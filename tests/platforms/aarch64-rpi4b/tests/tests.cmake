@@ -19,7 +19,7 @@ list (APPEND UOS_TESTS_STORAGE smp-shapes-test usb_big_test)
 if (NOT TARGET aarch64-rpi4b-usb)
   add_library (aarch64-rpi4b-usb INTERFACE)
   target_sources (aarch64-rpi4b-usb INTERFACE
-                  "${UOS_DEVICES_BCM283X_DRIVERS}/src/usb_dwc2.cpp")
+                  "${UOS_DEVICES_BCM283X_ROOT}/drivers/aarch64/src/usb_dwc2.cpp")
 endif ()
 
 # Per-test -D flags, carried over from the per-test Makefiles.

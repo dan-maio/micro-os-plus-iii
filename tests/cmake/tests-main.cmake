@@ -62,6 +62,10 @@ foreach (_dep IN LISTS xpack_dependencies_folders)
     string (TOUPPER "${_var}" _var)
     string (REPLACE "-" "_" _var "${_var}")
     get_filename_component (UOS_${_var}_DIR "${_dep}" REALPATH)
+    # The package's folder as it is added (through the link), for the
+    # platforms that name files in it (the packages' CMakeLists.txt are
+    # generated from xCDL and set no variables).
+    set (UOS_${_var}_ROOT "${_dep}")
     message (STATUS "µOS++ III ${_port}: ${UOS_${_var}_DIR}")
   endif ()
 endforeach ()

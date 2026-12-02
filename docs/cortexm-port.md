@@ -15,7 +15,8 @@ rather than per board.
 
 ```
 micro-os-plus-iii-cortexm/
-├── CMakeLists.txt
+├── xcdl-package.jsonc                the port's targets (cores, QEMU cores)
+├── CMakeLists.txt, meson.build       generated from it: xpm run xcdl-export
 ├── include/cmsis-plus/rtos/port/     upstream's port contract
 ├── include-m33/…/port/               the generic Cortex-M33 (SSE-200 CPUID/MHU)
 ├── include-rp2350/…/port/            os-c-decls.h, os-inlines.h: the SMP branch

@@ -95,7 +95,7 @@ if (NOT TARGET aarch64-rpi-zero-2w-wifi)
   target_include_directories (aarch64-rpi-zero-2w-wifi INTERFACE
                               "${_wifi_dir}"
                               "${_wifi_lwip_dir}/include"
-                              "${UOS_DEVICES_BCM283X_DRIVERS}/include")
+                              "${UOS_DEVICES_BCM283X_ROOT}/drivers/aarch64/include")
   # fw.S pulls the firmware in with .incbin, relative to this directory.
   set_property (SOURCE "${_wifi_dir}/fw.S" APPEND PROPERTY
                 COMPILE_OPTIONS "-Wa,-I${_wifi_dir}")

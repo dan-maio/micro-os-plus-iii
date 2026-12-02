@@ -15,6 +15,7 @@ message (VERBOSE "Processing 'tests/platforms/${PLATFORM_NAME}'...")
 
 # -----------------------------------------------------------------------------
 include ("cmake/platform-library.cmake")
+include ("cmake/sanitize.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/uos-tests-run.cmake")
 
 # The board facts (BOARD, UOS_BOARD_*) and micro-os-plus::board are set in

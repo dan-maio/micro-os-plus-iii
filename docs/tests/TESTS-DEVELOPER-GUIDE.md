@@ -59,7 +59,7 @@ architecture (both layouts are shown in [`RUNNING-TESTS.md`](RUNNING-TESTS.md)
 §1).
 
 The tests reach the packages the xPack way, not by relative paths in the
-CMake files: `xpm run link-deps --config <configuration>` links the packages a
+CMake files: `xpm run link-dependencies --config <configuration>` links the packages a
 configuration needs into `tests/build/<configuration>/xpacks/@micro-os-plus/`.
 The links are made by `tests/scripts/link-local.sh`, which finds each package
 as `<workspace>/<package>` or `<workspace>/*/<package>` and links it with a
@@ -137,8 +137,8 @@ A configuration with `"hidden": true` is a mixin, inherited by the others:
 
 | mixin | provides |
 |---|---|
-| `cmake-actions` | `prepare`, `build`, `test`, `clean` |
-| `native-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions`, `riscv-actions` | `install` and `link-deps` (the port and device packages that family links, §2) |
+| `cmake-actions` | `setup`, `build`, `test`, `clean` |
+| `native-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions`, `riscv-actions` | `install` and `link-dependencies` (the port and device packages that family links, §2) |
 | `gccNN-dependencies`, `clangNN-dependencies`, `gcc-latest-dependencies`, `clang-latest-dependencies`, `arm-none-eabi-gcc-dependencies`, `aarch32-dependencies`, `aarch32-luckfox-lyra-dependencies`, `aarch64-dependencies`, `riscv-dependencies` | the pinned compilers (and, for RISC-V, `qemu-riscv` and `openocd`) |
 | `native-dependencies` | `libucontext` |
 | `arm-cmsis-dependencies`, `arm-cmsis-core-dependencies` | `@xpacks/arm-cmsis`, `@xpack-3rd-party/arm-cmsis-core` |
@@ -169,7 +169,7 @@ Name pattern: **`<platform>-cmake-<toolchain>-<debug|release>`**.
 
 The release configuration inherits the debug one and changes only
 `buildType` (`MinSizeRel` on the boards, `Release` on native); it has its
-own build folder, so it needs its own `install` and `link-deps`. A local
+own build folder, so it needs its own `install` and `link-dependencies`. A local
 action replaces an inherited one of the same name: that is how `test`
 excludes the hardware tests on the configurations that have them.
 
@@ -177,9 +177,9 @@ excludes the hardware tests on the configurations that have them.
 
 | kind | actions |
 |---|---|
-| per configuration | `install`, `link-deps`, `prepare`, `build`, `test`, `clean`; `test-hwd` on the board configurations |
-| groups (no `--config`) | `test-native-cmake[-<compiler>]`, `test-cortex-cmake`, `test-qemu-cortex-m*-cmake`, `test-smp-cmake`, `test-qemu-riscv-cmake`, `test-<platform>-cmake`, `test-all`, `build-aarch32-luckfox-lyra-cmake`, `build-riscv-<board>-cmake` |
-| housekeeping | `install-all`, `link-deps-all`, `clean-all`, `deep-clean`, `git-*-deps` |
+| per configuration | `install`, `link-dependencies`, `setup`, `build`, `test`, `clean`; `test-hwd` on the board configurations |
+| groups (no `--config`) | `test-synthetic-posix-cmake[-<compiler>]`, `test-cortex-cmake`, `test-qemu-cortex-m*-cmake`, `test-smp-cmake`, `test-qemu-riscv-cmake`, `test-<platform>-cmake`, `test-all`, `build-aarch32-luckfox-lyra-cmake`, `build-riscv-<board>-cmake` |
+| housekeeping | `install-all`, `link-dependencies-all`, `clean-all`, `deep-clean`, `git-*-deps` |
 
 There are no per-test actions: one test is one CTest case, selected with
 `ctest -R` in the build folder (§7). A group action stops at the first
@@ -251,7 +251,7 @@ list does not exist on that platform, and the configure fails.
 ### 5.2 The two shapes of a platform `CMakeLists.txt`
 
 **(a) The board platforms** (`aarch32-*`, `aarch64-*`, `cortexm-*`,
-`native`) say what to build and hand it to the builder, then register every
+`synthetic-posix`) say what to build and hand it to the builder, then register every
 image it built:
 
 ```cmake
@@ -276,7 +276,7 @@ endforeach ()
 ```
 
 Adding a board test therefore needs no edit here: a new folder in
-`tests/` and a re-`prepare` are enough.
+`tests/` and a re-`setup` are enough.
 
 | platform family | `-qemu` | `-host` | `-hwd` |
 |---|---|---|---|
@@ -284,7 +284,7 @@ Adding a board test therefore needs no edit here: a new folder in
 | `aarch32-luckfox-lyra` | — (hardware only) | — | `uos_tests_add_hwd` |
 | `cortexm-pico`, `cortexm-pico2`, `-pico2-rp2350b-psram` | the tests the board can run emulated, on a generic Cortex-M | — | `uos_tests_add_openocd` |
 | `cortexm-pico2-pizero`, `-nucleof411`, `-weactf411`, `-weactf412` | — | — | `uos_tests_add_openocd` |
-| `native` | — | `uos_tests_add_host` | — |
+| `synthetic-posix` | — | `uos_tests_add_host` | — |
 | `riscv-milkv-duo` | — | — | `uos_tests_add_hwd` (OpenOCD, retried attach) |
 | `riscv-pico2`, `-pico2-rp2350b-psram`, `-visionfive2-lite`, `-ch32v307-evt` | — | — | `uos_tests_add_openocd` (vendor OpenOCD forks for the Pico 2 boards and the CH32V307) |
 | `riscv-mangopi-mq-pro` | — | — | its own `add_test`, through `cmake/xfel-run.cmake` |
@@ -474,7 +474,7 @@ been removed.
 2. Add it to `UOS_TESTS_SOURCES` and `UOS_TESTS_PORTABLE` of every platform
    that should run it (and to `UOS_TESTS_STORAGE` if it needs `/sd/`).
 3. If it needs more than 300 s, add it to `uos_tests_timeout()`.
-4. `prepare`, `build`, run it with `ctest -R` (§7.1).
+4. `setup`, `build`, run it with `ctest -R` (§7.1).
 
 ### 8.3 A board test
 
@@ -493,7 +493,7 @@ been removed.
 
 3. If it needs anything special, say so in `tests/tests.cmake` (§6.1). Most
    tests need nothing.
-4. Re-`prepare` (the folder glob runs at configure time) and check:
+4. Re-`setup` (the folder glob runs at configure time) and check:
    `ctest -N | grep <test>`.
 5. Build, run `-qemu` if the board has one, then `-hwd` on the board.
 
@@ -517,7 +517,7 @@ platforms) or an `add_executable` + `add_test` (upstream platforms).
 2. Change the dependency mixin, `toolchainFileName` and a unique
    `shortConfigurationName`; keep the sibling's `test` action.
 3. Add it to the relevant group action.
-4. `xpm run install --config <new>`, `link-deps`, `prepare`, `build`, `test`.
+4. `xpm run install --config <new>`, `link-dependencies`, `setup`, `build`, `test`.
 
 ### 9.2 A new board
 
@@ -532,7 +532,7 @@ platforms) or an `add_executable` + `add_test` (upstream platforms).
    the OpenOCD commands) for the board.
 3. Add its configuration pair to `package.json` (§9.1), with
    `openocd-dependencies` for a board and `qemu-arm-dependencies` for QEMU,
-   and its `link-deps`.
+   and its `link-dependencies`.
 4. Re-run the emulated tests of the other platforms of the same port: a new
    board must not change their results.
 
@@ -544,7 +544,7 @@ on purpose: edit the local copy, do not regenerate it.
 
 ## 10. Checklist before you commit
 
-- [ ] `prepare` done after adding or removing a test folder; `ctest -N` shows
+- [ ] `setup` done after adding or removing a test folder; `ctest -N` shows
       the new case with the name you expect.
 - [ ] `cmake --build build/<C> -- -k 0` builds every target, not only yours.
 - [ ] The test passes alone and in the configuration's full `test` run.
@@ -562,9 +562,9 @@ on purpose: edit the local copy, do not regenerate it.
 
 | symptom | cause and fix |
 |---|---|
-| "`<package>` is not linked into this build folder" | `xpm run link-deps --config <C>`; if `link-local.sh` cannot find the package, put it at `<workspace>/<package>` or `<workspace>/*/<package>` |
-| `found /usr/bin/cc`, or the toolchain guard complains | configured before `install`, or `build` before `prepare`: `install`, then `prepare` |
-| `Missing …/build/<C>/xpacks/…` on a release configuration | release has its own build folder: `install` and `link-deps` it |
+| "`<package>` is not linked into this build folder" | `xpm run link-dependencies --config <C>`; if `link-local.sh` cannot find the package, put it at `<workspace>/<package>` or `<workspace>/*/<package>` |
+| `found /usr/bin/cc`, or the toolchain guard complains | configured before `install`, or `build` before `setup`: `install`, then `setup` |
+| `Missing …/build/<C>/xpacks/…` on a release configuration | release has its own build folder: `install` and `link-dependencies` it |
 | a new board test is not in `ctest -N` | not re-prepared, or its folder has no `*.cpp` |
 | CTest runs an old image after a failed build | delete the image (or `build` successfully) before running again |
 | `undefined reference to test::<suite>` / target not found | the suite is not in the platform's `dependencies-folders.cmake` |

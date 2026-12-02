@@ -17,7 +17,7 @@
     "deep-clean": "del-cli build node_modules xpacks package-json.json"
   },
   "xpack": {
-    "minimumXpmRequired": "0.20.8",
+    "minimumXpmRequired": "0.23.2",
     "dependencies": {},
     "$devDependenciesUrls": [
       "https://github.com/micro-os-plus",
@@ -107,7 +107,7 @@
         "xpm install --config qemu-cortex-m7f-cmake-gcc-debug",
         "xpm install --config qemu-cortex-m7f-cmake-gcc-release"
       ],
-      "link-deps": [
+      "link-dependencies": [
         "xpm link @micro-os-plus/build-helper",
         "xpm link @xpacks/arm-cmsis-rtos-validator",
         "xpm link @xpacks/chan-fatfs"
@@ -117,14 +117,14 @@
       ],
       "install-ci": [
         "xpm install",
-        "{% if os.platform == 'linux' %}xpm install --config native-cmake-gcc-debug{% endif %}",
-        "{% if os.platform == 'linux' or os.platform == 'darwin' %}xpm install --config native-cmake-clang-debug{% endif %}",
+        "{% if os.platform == 'linux' %}xpm install --config synthetic-posix-cmake-gcc-debug{% endif %}",
+        "{% if os.platform == 'linux' or os.platform == 'darwin' %}xpm install --config synthetic-posix-cmake-clang-debug{% endif %}",
         "xpm install --config qemu-cortex-m0-cmake-gcc-debug",
         "xpm install --config qemu-cortex-m3-cmake-gcc-debug",
         "xpm install --config qemu-cortex-m7f-cmake-gcc-debug"
       ],
       "test-ci": [
-        "{% if os.platform == 'linux' %}xpm run test-native-cmake-sys{% endif %}",
+        "{% if os.platform == 'linux' %}xpm run test-synthetic-posix-cmake-sys{% endif %}",
         "xpm run test-qemu-cortex-m0-cmake",
         "xpm run test-qemu-cortex-m3-cmake",
         "xpm run test-qemu-cortex-m7f-cmake"
@@ -160,236 +160,236 @@
         "npm install",
         "xpm install --all-configs"
       ],
-      "link-deps-all": [
-        "xpm run link-deps",
-        "xpm run link-deps --config native-cmake-sys-debug",
-        "xpm run link-deps --config native-cmake-sys-release",
-        "xpm run link-deps --config native-cmake-gcc-debug",
-        "xpm run link-deps --config native-cmake-gcc-release",
-        "xpm run link-deps --config native-cmake-gcc11-debug",
-        "xpm run link-deps --config native-cmake-gcc11-release",
-        "xpm run link-deps --config native-cmake-gcc12-debug",
-        "xpm run link-deps --config native-cmake-gcc12-release",
-        "xpm run link-deps --config native-cmake-gcc13-debug",
-        "xpm run link-deps --config native-cmake-gcc13-release",
-        "xpm run link-deps --config native-cmake-gcc14-debug",
-        "xpm run link-deps --config native-cmake-gcc14-release",
-        "xpm run link-deps --config native-cmake-clang-debug",
-        "xpm run link-deps --config native-cmake-clang-release",
-        "xpm run link-deps --config native-cmake-clang13-debug",
-        "xpm run link-deps --config native-cmake-clang13-release",
-        "xpm run link-deps --config native-cmake-clang14-debug",
-        "xpm run link-deps --config native-cmake-clang14-release",
-        "xpm run link-deps --config native-cmake-clang15-debug",
-        "xpm run link-deps --config native-cmake-clang15-release",
-        "xpm run link-deps --config native-cmake-clang16-debug",
-        "xpm run link-deps --config native-cmake-clang16-release",
-        "xpm run link-deps --config native-cmake-clang17-debug",
-        "xpm run link-deps --config native-cmake-clang17-release",
-        "xpm run link-deps --config native-cmake-clang18-debug",
-        "xpm run link-deps --config native-cmake-clang18-release",
-        "xpm run link-deps --config native-cmake-clang19-debug",
-        "xpm run link-deps --config native-cmake-clang19-release",
-        "xpm run link-deps --config qemu-cortex-m0-cmake-gcc-debug",
-        "xpm run link-deps --config qemu-cortex-m0-cmake-gcc-release",
-        "xpm run link-deps --config qemu-cortex-m3-cmake-gcc-debug",
-        "xpm run link-deps --config qemu-cortex-m3-cmake-gcc-release",
-        "xpm run link-deps --config qemu-cortex-m4f-cmake-gcc-debug",
-        "xpm run link-deps --config qemu-cortex-m4f-cmake-gcc-release",
-        "xpm run link-deps --config qemu-cortex-m7f-cmake-gcc-debug",
-        "xpm run link-deps --config qemu-cortex-m7f-cmake-gcc-release",
-        "xpm run link-deps --config raspberrypi-pico-cmake-gcc-debug",
-        "xpm run link-deps --config raspberrypi-pico-cmake-gcc-release",
-        "xpm run link-deps --config nucleo-f411re-cmake-gcc-debug",
-        "xpm run link-deps --config nucleo-f411re-cmake-gcc-release",
-        "xpm run link-deps --config nucleo-f767zi-cmake-gcc-debug",
-        "xpm run link-deps --config nucleo-f767zi-cmake-gcc-release",
-        "xpm run link-deps --config nucleo-h743zi-cmake-gcc-debug",
-        "xpm run link-deps --config nucleo-h743zi-cmake-gcc-release",
-        "xpm run link-deps --config aarch32-rpi-zero-2w-cmake-gcc-debug",
-        "xpm run link-deps --config aarch32-rpi-zero-2w-cmake-gcc-release",
-        "xpm run link-deps --config aarch32-rpi3b-cmake-gcc-debug",
-        "xpm run link-deps --config aarch32-rpi3b-cmake-gcc-release",
-        "xpm run link-deps --config aarch32-luckfox-lyra-cmake-gcc-debug",
-        "xpm run link-deps --config aarch32-luckfox-lyra-cmake-gcc-release",
-        "xpm run link-deps --config aarch64-rpi-zero-2w-cmake-gcc-debug",
-        "xpm run link-deps --config aarch64-rpi-zero-2w-cmake-gcc-release",
-        "xpm run link-deps --config aarch64-rpi3b-cmake-gcc-debug",
-        "xpm run link-deps --config aarch64-rpi3b-cmake-gcc-release",
-        "xpm run link-deps --config aarch64-rpi4b-cmake-gcc-debug",
-        "xpm run link-deps --config aarch64-rpi4b-cmake-gcc-release",
-        "xpm run link-deps --config 2xcortex-m33-cmake-gcc-debug",
-        "xpm run link-deps --config 2xcortex-m33-cmake-gcc-release",
-        "xpm run link-deps --config pico2-1cpu-cmake-gcc-debug",
-        "xpm run link-deps --config pico2-1cpu-cmake-gcc-release",
-        "xpm run link-deps --config cortexm-pico2-cmake-gcc-debug",
-        "xpm run link-deps --config cortexm-pico2-cmake-gcc-release",
-        "xpm run link-deps --config cortexm-pico-cmake-gcc-debug",
-        "xpm run link-deps --config cortexm-pico-cmake-gcc-release",
-        "xpm run link-deps --config cortexm-pico2-pizero-cmake-gcc-debug",
-        "xpm run link-deps --config cortexm-pico2-pizero-cmake-gcc-release",
-        "xpm run link-deps --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
-        "xpm run link-deps --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
-        "xpm run link-deps --config cortexm-nucleof411-cmake-gcc-debug",
-        "xpm run link-deps --config cortexm-nucleof411-cmake-gcc-release",
-        "xpm run link-deps --config cortexm-weactf411-cmake-gcc-debug",
-        "xpm run link-deps --config cortexm-weactf411-cmake-gcc-release",
-        "xpm run link-deps --config cortexm-weactf412-cmake-gcc-debug",
-        "xpm run link-deps --config cortexm-weactf412-cmake-gcc-release",
-        "xpm run link-deps --config riscv-milkv-duo-cmake-gcc-debug",
-        "xpm run link-deps --config riscv-milkv-duo-cmake-gcc-release",
-        "xpm run link-deps --config qemu-riscv64-cmake-gcc-debug",
-        "xpm run link-deps --config qemu-riscv64-cmake-gcc-release",
-        "xpm run link-deps --config qemu-riscv32-cmake-gcc-debug",
-        "xpm run link-deps --config qemu-riscv32-cmake-gcc-release",
-        "xpm run link-deps --config riscv-pico2-cmake-gcc-debug",
-        "xpm run link-deps --config riscv-pico2-cmake-gcc-release",
-        "xpm run link-deps --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
-        "xpm run link-deps --config riscv-pico2-rp2350b-psram-cmake-gcc-release",
-        "xpm run link-deps --config riscv-visionfive2-lite-cmake-gcc-debug",
-        "xpm run link-deps --config riscv-visionfive2-lite-cmake-gcc-release",
-        "xpm run link-deps --config riscv-mangopi-mq-pro-cmake-gcc-debug",
-        "xpm run link-deps --config riscv-mangopi-mq-pro-cmake-gcc-release",
-        "xpm run link-deps --config riscv-ch32v307-evt-cmake-gcc-debug",
-        "xpm run link-deps --config riscv-ch32v307-evt-cmake-gcc-release"
+      "link-dependencies-all": [
+        "xpm run link-dependencies",
+        "xpm run link-dependencies --config synthetic-posix-cmake-sys-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-sys-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc11-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc11-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc12-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc12-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc13-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc13-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc14-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-gcc14-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang13-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang13-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang14-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang14-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang15-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang15-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang16-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang16-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang17-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang17-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang18-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang18-release",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang19-debug",
+        "xpm run link-dependencies --config synthetic-posix-cmake-clang19-release",
+        "xpm run link-dependencies --config qemu-cortex-m0-cmake-gcc-debug",
+        "xpm run link-dependencies --config qemu-cortex-m0-cmake-gcc-release",
+        "xpm run link-dependencies --config qemu-cortex-m3-cmake-gcc-debug",
+        "xpm run link-dependencies --config qemu-cortex-m3-cmake-gcc-release",
+        "xpm run link-dependencies --config qemu-cortex-m4f-cmake-gcc-debug",
+        "xpm run link-dependencies --config qemu-cortex-m4f-cmake-gcc-release",
+        "xpm run link-dependencies --config qemu-cortex-m7f-cmake-gcc-debug",
+        "xpm run link-dependencies --config qemu-cortex-m7f-cmake-gcc-release",
+        "xpm run link-dependencies --config raspberrypi-pico-cmake-gcc-debug",
+        "xpm run link-dependencies --config raspberrypi-pico-cmake-gcc-release",
+        "xpm run link-dependencies --config nucleo-f411re-cmake-gcc-debug",
+        "xpm run link-dependencies --config nucleo-f411re-cmake-gcc-release",
+        "xpm run link-dependencies --config nucleo-f767zi-cmake-gcc-debug",
+        "xpm run link-dependencies --config nucleo-f767zi-cmake-gcc-release",
+        "xpm run link-dependencies --config nucleo-h743zi-cmake-gcc-debug",
+        "xpm run link-dependencies --config nucleo-h743zi-cmake-gcc-release",
+        "xpm run link-dependencies --config aarch32-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run link-dependencies --config aarch32-rpi-zero-2w-cmake-gcc-release",
+        "xpm run link-dependencies --config aarch32-rpi3b-cmake-gcc-debug",
+        "xpm run link-dependencies --config aarch32-rpi3b-cmake-gcc-release",
+        "xpm run link-dependencies --config aarch32-luckfox-lyra-cmake-gcc-debug",
+        "xpm run link-dependencies --config aarch32-luckfox-lyra-cmake-gcc-release",
+        "xpm run link-dependencies --config aarch64-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run link-dependencies --config aarch64-rpi-zero-2w-cmake-gcc-release",
+        "xpm run link-dependencies --config aarch64-rpi3b-cmake-gcc-debug",
+        "xpm run link-dependencies --config aarch64-rpi3b-cmake-gcc-release",
+        "xpm run link-dependencies --config aarch64-rpi4b-cmake-gcc-debug",
+        "xpm run link-dependencies --config aarch64-rpi4b-cmake-gcc-release",
+        "xpm run link-dependencies --config 2xcortex-m33-cmake-gcc-debug",
+        "xpm run link-dependencies --config 2xcortex-m33-cmake-gcc-release",
+        "xpm run link-dependencies --config pico2-1cpu-cmake-gcc-debug",
+        "xpm run link-dependencies --config pico2-1cpu-cmake-gcc-release",
+        "xpm run link-dependencies --config cortexm-pico2-cmake-gcc-debug",
+        "xpm run link-dependencies --config cortexm-pico2-cmake-gcc-release",
+        "xpm run link-dependencies --config cortexm-pico-cmake-gcc-debug",
+        "xpm run link-dependencies --config cortexm-pico-cmake-gcc-release",
+        "xpm run link-dependencies --config cortexm-pico2-pizero-cmake-gcc-debug",
+        "xpm run link-dependencies --config cortexm-pico2-pizero-cmake-gcc-release",
+        "xpm run link-dependencies --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run link-dependencies --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run link-dependencies --config cortexm-nucleof411-cmake-gcc-debug",
+        "xpm run link-dependencies --config cortexm-nucleof411-cmake-gcc-release",
+        "xpm run link-dependencies --config cortexm-weactf411-cmake-gcc-debug",
+        "xpm run link-dependencies --config cortexm-weactf411-cmake-gcc-release",
+        "xpm run link-dependencies --config cortexm-weactf412-cmake-gcc-debug",
+        "xpm run link-dependencies --config cortexm-weactf412-cmake-gcc-release",
+        "xpm run link-dependencies --config riscv-milkv-duo-cmake-gcc-debug",
+        "xpm run link-dependencies --config riscv-milkv-duo-cmake-gcc-release",
+        "xpm run link-dependencies --config qemu-riscv64-cmake-gcc-debug",
+        "xpm run link-dependencies --config qemu-riscv64-cmake-gcc-release",
+        "xpm run link-dependencies --config qemu-riscv32-cmake-gcc-debug",
+        "xpm run link-dependencies --config qemu-riscv32-cmake-gcc-release",
+        "xpm run link-dependencies --config riscv-pico2-cmake-gcc-debug",
+        "xpm run link-dependencies --config riscv-pico2-cmake-gcc-release",
+        "xpm run link-dependencies --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run link-dependencies --config riscv-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run link-dependencies --config riscv-visionfive2-lite-cmake-gcc-debug",
+        "xpm run link-dependencies --config riscv-visionfive2-lite-cmake-gcc-release",
+        "xpm run link-dependencies --config riscv-mangopi-mq-pro-cmake-gcc-debug",
+        "xpm run link-dependencies --config riscv-mangopi-mq-pro-cmake-gcc-release",
+        "xpm run link-dependencies --config riscv-ch32v307-evt-cmake-gcc-debug",
+        "xpm run link-dependencies --config riscv-ch32v307-evt-cmake-gcc-release"
       ],
       "test-all": [
-        "xpm run test-native-cmake",
+        "xpm run test-synthetic-posix-cmake",
         "xpm run test-cortex-cmake",
         "xpm run test-smp-cmake"
       ],
       "clean-all": [
         "xpm run clean --all-configs --ignore-errors"
       ],
-      "test-native-cmake": [
-        "{% if os.platform == 'darwin' %}xpm run test-native-cmake-sys{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-native-cmake-gcc11{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-native-cmake-gcc12{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-native-cmake-gcc13{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-native-cmake-gcc14{% endif %}",
-        "echo xpm run test-native-cmake-clang13",
-        "echo xpm run test-native-cmake-clang14",
-        "echo xpm run test-native-cmake-clang15",
-        "xpm run test-native-cmake-clang16",
-        "xpm run test-native-cmake-clang17",
-        "xpm run test-native-cmake-clang18",
-        "xpm run test-native-cmake-clang19"
+      "test-synthetic-posix-cmake": [
+        "{% if os.platform == 'darwin' %}xpm run test-synthetic-posix-cmake-sys{% endif %}",
+        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc11{% endif %}",
+        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc12{% endif %}",
+        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc13{% endif %}",
+        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc14{% endif %}",
+        "echo xpm run test-synthetic-posix-cmake-clang13",
+        "echo xpm run test-synthetic-posix-cmake-clang14",
+        "echo xpm run test-synthetic-posix-cmake-clang15",
+        "xpm run test-synthetic-posix-cmake-clang16",
+        "xpm run test-synthetic-posix-cmake-clang17",
+        "xpm run test-synthetic-posix-cmake-clang18",
+        "xpm run test-synthetic-posix-cmake-clang19"
       ],
-      "install-native-cmake-sys": [
-        "xpm install --config native-cmake-sys-debug",
-        "xpm install --config native-cmake-sys-release"
+      "install-synthetic-posix-cmake-sys": [
+        "xpm install --config synthetic-posix-cmake-sys-debug",
+        "xpm install --config synthetic-posix-cmake-sys-release"
       ],
-      "test-native-cmake-sys": [
-        "xpm run prepare --config native-cmake-sys-debug",
-        "xpm run build --config native-cmake-sys-debug",
-        "xpm run test --config native-cmake-sys-debug",
-        "xpm run prepare --config native-cmake-sys-release",
-        "xpm run build --config native-cmake-sys-release",
-        "xpm run test --config native-cmake-sys-release"
+      "test-synthetic-posix-cmake-sys": [
+        "xpm run setup --config synthetic-posix-cmake-sys-debug",
+        "xpm run build --config synthetic-posix-cmake-sys-debug",
+        "xpm run test --config synthetic-posix-cmake-sys-debug",
+        "xpm run setup --config synthetic-posix-cmake-sys-release",
+        "xpm run build --config synthetic-posix-cmake-sys-release",
+        "xpm run test --config synthetic-posix-cmake-sys-release"
       ],
-      "test-native-cmake-gcc": [
-        "xpm run prepare --config native-cmake-gcc-debug",
-        "xpm run build --config native-cmake-gcc-debug",
-        "xpm run test --config native-cmake-gcc-debug",
-        "xpm run prepare --config native-cmake-gcc-release",
-        "xpm run build --config native-cmake-gcc-release",
-        "xpm run test --config native-cmake-gcc-release"
+      "test-synthetic-posix-cmake-gcc": [
+        "xpm run setup --config synthetic-posix-cmake-gcc-debug",
+        "xpm run build --config synthetic-posix-cmake-gcc-debug",
+        "xpm run test --config synthetic-posix-cmake-gcc-debug",
+        "xpm run setup --config synthetic-posix-cmake-gcc-release",
+        "xpm run build --config synthetic-posix-cmake-gcc-release",
+        "xpm run test --config synthetic-posix-cmake-gcc-release"
       ],
-      "test-native-cmake-gcc11": [
-        "xpm run prepare --config native-cmake-gcc11-debug",
-        "xpm run build --config native-cmake-gcc11-debug",
-        "xpm run test --config native-cmake-gcc11-debug",
-        "xpm run prepare --config native-cmake-gcc11-release",
-        "xpm run build --config native-cmake-gcc11-release",
-        "xpm run test --config native-cmake-gcc11-release"
+      "test-synthetic-posix-cmake-gcc11": [
+        "xpm run setup --config synthetic-posix-cmake-gcc11-debug",
+        "xpm run build --config synthetic-posix-cmake-gcc11-debug",
+        "xpm run test --config synthetic-posix-cmake-gcc11-debug",
+        "xpm run setup --config synthetic-posix-cmake-gcc11-release",
+        "xpm run build --config synthetic-posix-cmake-gcc11-release",
+        "xpm run test --config synthetic-posix-cmake-gcc11-release"
       ],
-      "test-native-cmake-gcc12": [
-        "xpm run prepare --config native-cmake-gcc12-debug",
-        "xpm run build --config native-cmake-gcc12-debug",
-        "xpm run test --config native-cmake-gcc12-debug",
-        "xpm run prepare --config native-cmake-gcc12-release",
-        "xpm run build --config native-cmake-gcc12-release",
-        "xpm run test --config native-cmake-gcc12-release"
+      "test-synthetic-posix-cmake-gcc12": [
+        "xpm run setup --config synthetic-posix-cmake-gcc12-debug",
+        "xpm run build --config synthetic-posix-cmake-gcc12-debug",
+        "xpm run test --config synthetic-posix-cmake-gcc12-debug",
+        "xpm run setup --config synthetic-posix-cmake-gcc12-release",
+        "xpm run build --config synthetic-posix-cmake-gcc12-release",
+        "xpm run test --config synthetic-posix-cmake-gcc12-release"
       ],
-      "test-native-cmake-gcc13": [
-        "xpm run prepare --config native-cmake-gcc13-debug",
-        "xpm run build --config native-cmake-gcc13-debug",
-        "xpm run test --config native-cmake-gcc13-debug",
-        "xpm run prepare --config native-cmake-gcc13-release",
-        "xpm run build --config native-cmake-gcc13-release",
-        "xpm run test --config native-cmake-gcc13-release"
+      "test-synthetic-posix-cmake-gcc13": [
+        "xpm run setup --config synthetic-posix-cmake-gcc13-debug",
+        "xpm run build --config synthetic-posix-cmake-gcc13-debug",
+        "xpm run test --config synthetic-posix-cmake-gcc13-debug",
+        "xpm run setup --config synthetic-posix-cmake-gcc13-release",
+        "xpm run build --config synthetic-posix-cmake-gcc13-release",
+        "xpm run test --config synthetic-posix-cmake-gcc13-release"
       ],
-      "test-native-cmake-gcc14": [
-        "xpm run prepare --config native-cmake-gcc14-debug",
-        "xpm run build --config native-cmake-gcc14-debug",
-        "xpm run test --config native-cmake-gcc14-debug",
-        "xpm run prepare --config native-cmake-gcc14-release",
-        "xpm run build --config native-cmake-gcc14-release",
-        "xpm run test --config native-cmake-gcc14-release"
+      "test-synthetic-posix-cmake-gcc14": [
+        "xpm run setup --config synthetic-posix-cmake-gcc14-debug",
+        "xpm run build --config synthetic-posix-cmake-gcc14-debug",
+        "xpm run test --config synthetic-posix-cmake-gcc14-debug",
+        "xpm run setup --config synthetic-posix-cmake-gcc14-release",
+        "xpm run build --config synthetic-posix-cmake-gcc14-release",
+        "xpm run test --config synthetic-posix-cmake-gcc14-release"
       ],
-      "test-native-cmake-clang": [
-        "xpm run prepare --config native-cmake-clang-debug",
-        "xpm run build --config native-cmake-clang-debug",
-        "xpm run test --config native-cmake-clang-debug",
-        "xpm run prepare --config native-cmake-clang-release",
-        "xpm run build --config native-cmake-clang-release",
-        "xpm run test --config native-cmake-clang-release"
+      "test-synthetic-posix-cmake-clang": [
+        "xpm run setup --config synthetic-posix-cmake-clang-debug",
+        "xpm run build --config synthetic-posix-cmake-clang-debug",
+        "xpm run test --config synthetic-posix-cmake-clang-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang-release",
+        "xpm run build --config synthetic-posix-cmake-clang-release",
+        "xpm run test --config synthetic-posix-cmake-clang-release"
       ],
-      "test-native-cmake-clang13": [
-        "xpm run prepare --config native-cmake-clang13-debug",
-        "xpm run build --config native-cmake-clang13-debug",
-        "xpm run test --config native-cmake-clang13-debug",
-        "xpm run prepare --config native-cmake-clang13-release",
-        "xpm run build --config native-cmake-clang13-release",
-        "xpm run test --config native-cmake-clang13-release"
+      "test-synthetic-posix-cmake-clang13": [
+        "xpm run setup --config synthetic-posix-cmake-clang13-debug",
+        "xpm run build --config synthetic-posix-cmake-clang13-debug",
+        "xpm run test --config synthetic-posix-cmake-clang13-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang13-release",
+        "xpm run build --config synthetic-posix-cmake-clang13-release",
+        "xpm run test --config synthetic-posix-cmake-clang13-release"
       ],
-      "test-native-cmake-clang14": [
-        "xpm run prepare --config native-cmake-clang14-debug",
-        "xpm run build --config native-cmake-clang14-debug",
-        "xpm run test --config native-cmake-clang14-debug",
-        "xpm run prepare --config native-cmake-clang14-release",
-        "xpm run build --config native-cmake-clang14-release",
-        "xpm run test --config native-cmake-clang14-release"
+      "test-synthetic-posix-cmake-clang14": [
+        "xpm run setup --config synthetic-posix-cmake-clang14-debug",
+        "xpm run build --config synthetic-posix-cmake-clang14-debug",
+        "xpm run test --config synthetic-posix-cmake-clang14-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang14-release",
+        "xpm run build --config synthetic-posix-cmake-clang14-release",
+        "xpm run test --config synthetic-posix-cmake-clang14-release"
       ],
-      "test-native-cmake-clang15": [
-        "xpm run prepare --config native-cmake-clang15-debug",
-        "xpm run build --config native-cmake-clang15-debug",
-        "xpm run test --config native-cmake-clang15-debug",
-        "xpm run prepare --config native-cmake-clang15-release",
-        "xpm run build --config native-cmake-clang15-release",
-        "xpm run test --config native-cmake-clang15-release"
+      "test-synthetic-posix-cmake-clang15": [
+        "xpm run setup --config synthetic-posix-cmake-clang15-debug",
+        "xpm run build --config synthetic-posix-cmake-clang15-debug",
+        "xpm run test --config synthetic-posix-cmake-clang15-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang15-release",
+        "xpm run build --config synthetic-posix-cmake-clang15-release",
+        "xpm run test --config synthetic-posix-cmake-clang15-release"
       ],
-      "test-native-cmake-clang16": [
-        "xpm run prepare --config native-cmake-clang16-debug",
-        "xpm run build --config native-cmake-clang16-debug",
-        "xpm run test --config native-cmake-clang16-debug",
-        "xpm run prepare --config native-cmake-clang16-release",
-        "xpm run build --config native-cmake-clang16-release",
-        "xpm run test --config native-cmake-clang16-release"
+      "test-synthetic-posix-cmake-clang16": [
+        "xpm run setup --config synthetic-posix-cmake-clang16-debug",
+        "xpm run build --config synthetic-posix-cmake-clang16-debug",
+        "xpm run test --config synthetic-posix-cmake-clang16-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang16-release",
+        "xpm run build --config synthetic-posix-cmake-clang16-release",
+        "xpm run test --config synthetic-posix-cmake-clang16-release"
       ],
-      "test-native-cmake-clang17": [
-        "xpm run prepare --config native-cmake-clang17-debug",
-        "xpm run build --config native-cmake-clang17-debug",
-        "xpm run test --config native-cmake-clang17-debug",
-        "xpm run prepare --config native-cmake-clang17-release",
-        "xpm run build --config native-cmake-clang17-release",
-        "xpm run test --config native-cmake-clang17-release"
+      "test-synthetic-posix-cmake-clang17": [
+        "xpm run setup --config synthetic-posix-cmake-clang17-debug",
+        "xpm run build --config synthetic-posix-cmake-clang17-debug",
+        "xpm run test --config synthetic-posix-cmake-clang17-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang17-release",
+        "xpm run build --config synthetic-posix-cmake-clang17-release",
+        "xpm run test --config synthetic-posix-cmake-clang17-release"
       ],
-      "test-native-cmake-clang18": [
-        "xpm run prepare --config native-cmake-clang18-debug",
-        "xpm run build --config native-cmake-clang18-debug",
-        "xpm run test --config native-cmake-clang18-debug",
-        "xpm run prepare --config native-cmake-clang18-release",
-        "xpm run build --config native-cmake-clang18-release",
-        "xpm run test --config native-cmake-clang18-release"
+      "test-synthetic-posix-cmake-clang18": [
+        "xpm run setup --config synthetic-posix-cmake-clang18-debug",
+        "xpm run build --config synthetic-posix-cmake-clang18-debug",
+        "xpm run test --config synthetic-posix-cmake-clang18-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang18-release",
+        "xpm run build --config synthetic-posix-cmake-clang18-release",
+        "xpm run test --config synthetic-posix-cmake-clang18-release"
       ],
-      "test-native-cmake-clang19": [
-        "xpm run prepare --config native-cmake-clang19-debug",
-        "xpm run build --config native-cmake-clang19-debug",
-        "xpm run test --config native-cmake-clang19-debug",
-        "xpm run prepare --config native-cmake-clang19-release",
-        "xpm run build --config native-cmake-clang19-release",
-        "xpm run test --config native-cmake-clang19-release"
+      "test-synthetic-posix-cmake-clang19": [
+        "xpm run setup --config synthetic-posix-cmake-clang19-debug",
+        "xpm run build --config synthetic-posix-cmake-clang19-debug",
+        "xpm run test --config synthetic-posix-cmake-clang19-debug",
+        "xpm run setup --config synthetic-posix-cmake-clang19-release",
+        "xpm run build --config synthetic-posix-cmake-clang19-release",
+        "xpm run test --config synthetic-posix-cmake-clang19-release"
       ],
       "test-cortex-cmake": [
         "xpm run test-qemu-cortex-m0-cmake",
@@ -398,234 +398,234 @@
         "xpm run test-qemu-cortex-m7f-cmake"
       ],
       "test-qemu-cortex-m0-cmake": [
-        "xpm run prepare --config qemu-cortex-m0-cmake-gcc-debug",
+        "xpm run setup --config qemu-cortex-m0-cmake-gcc-debug",
         "xpm run build --config qemu-cortex-m0-cmake-gcc-debug",
         "xpm run test --config qemu-cortex-m0-cmake-gcc-debug",
-        "xpm run prepare --config qemu-cortex-m0-cmake-gcc-release",
+        "xpm run setup --config qemu-cortex-m0-cmake-gcc-release",
         "xpm run build --config qemu-cortex-m0-cmake-gcc-release",
         "xpm run test --config qemu-cortex-m0-cmake-gcc-release"
       ],
       "test-qemu-cortex-m3-cmake": [
-        "xpm run prepare --config qemu-cortex-m3-cmake-gcc-debug",
+        "xpm run setup --config qemu-cortex-m3-cmake-gcc-debug",
         "xpm run build --config qemu-cortex-m3-cmake-gcc-debug",
         "xpm run test --config qemu-cortex-m3-cmake-gcc-debug",
-        "xpm run prepare --config qemu-cortex-m3-cmake-gcc-release",
+        "xpm run setup --config qemu-cortex-m3-cmake-gcc-release",
         "xpm run build --config qemu-cortex-m3-cmake-gcc-release",
         "xpm run test --config qemu-cortex-m3-cmake-gcc-release"
       ],
       "test-qemu-cortex-m4f-cmake": [
-        "xpm run prepare --config qemu-cortex-m4f-cmake-gcc-debug",
+        "xpm run setup --config qemu-cortex-m4f-cmake-gcc-debug",
         "xpm run build --config qemu-cortex-m4f-cmake-gcc-debug",
         "xpm run test --config qemu-cortex-m4f-cmake-gcc-debug",
-        "xpm run prepare --config qemu-cortex-m4f-cmake-gcc-release",
+        "xpm run setup --config qemu-cortex-m4f-cmake-gcc-release",
         "xpm run build --config qemu-cortex-m4f-cmake-gcc-release",
         "xpm run test --config qemu-cortex-m4f-cmake-gcc-release"
       ],
       "test-qemu-cortex-m7f-cmake": [
-        "xpm run prepare --config qemu-cortex-m7f-cmake-gcc-debug",
+        "xpm run setup --config qemu-cortex-m7f-cmake-gcc-debug",
         "xpm run build --config qemu-cortex-m7f-cmake-gcc-debug",
         "xpm run test --config qemu-cortex-m7f-cmake-gcc-debug",
-        "xpm run prepare --config qemu-cortex-m7f-cmake-gcc-release",
+        "xpm run setup --config qemu-cortex-m7f-cmake-gcc-release",
         "xpm run build --config qemu-cortex-m7f-cmake-gcc-release",
         "xpm run test --config qemu-cortex-m7f-cmake-gcc-release"
       ],
       "test-raspberrypi-pico-cmake": [
-        "xpm run prepare --config raspberrypi-pico-cmake-gcc-debug",
+        "xpm run setup --config raspberrypi-pico-cmake-gcc-debug",
         "xpm run build --config raspberrypi-pico-cmake-gcc-debug",
         "xpm run test --config raspberrypi-pico-cmake-gcc-debug",
-        "xpm run prepare --config raspberrypi-pico-cmake-gcc-release",
+        "xpm run setup --config raspberrypi-pico-cmake-gcc-release",
         "xpm run build --config raspberrypi-pico-cmake-gcc-release",
         "xpm run test --config raspberrypi-pico-cmake-gcc-release"
       ],
       "test-nucleo-f411re-cmake": [
-        "xpm run prepare --config nucleo-f411re-cmake-gcc-debug",
+        "xpm run setup --config nucleo-f411re-cmake-gcc-debug",
         "xpm run build --config nucleo-f411re-cmake-gcc-debug",
         "xpm run test --config nucleo-f411re-cmake-gcc-debug",
-        "xpm run prepare --config nucleo-f411re-cmake-gcc-release",
+        "xpm run setup --config nucleo-f411re-cmake-gcc-release",
         "xpm run build --config nucleo-f411re-cmake-gcc-release",
         "xpm run test --config nucleo-f411re-cmake-gcc-release"
       ],
       "test-nucleo-f767zi-cmake": [
-        "xpm run prepare --config nucleo-f767zi-cmake-gcc-debug",
+        "xpm run setup --config nucleo-f767zi-cmake-gcc-debug",
         "xpm run build --config nucleo-f767zi-cmake-gcc-debug",
         "xpm run test --config nucleo-f767zi-cmake-gcc-debug",
-        "xpm run prepare --config nucleo-f767zi-cmake-gcc-release",
+        "xpm run setup --config nucleo-f767zi-cmake-gcc-release",
         "xpm run build --config nucleo-f767zi-cmake-gcc-release",
         "xpm run test --config nucleo-f767zi-cmake-gcc-release"
       ],
       "test-nucleo-h743zi-cmake": [
-        "xpm run prepare --config nucleo-h743zi-cmake-gcc-debug",
+        "xpm run setup --config nucleo-h743zi-cmake-gcc-debug",
         "xpm run build --config nucleo-h743zi-cmake-gcc-debug",
         "xpm run test --config nucleo-h743zi-cmake-gcc-debug",
-        "xpm run prepare --config nucleo-h743zi-cmake-gcc-release",
+        "xpm run setup --config nucleo-h743zi-cmake-gcc-release",
         "xpm run build --config nucleo-h743zi-cmake-gcc-release",
         "xpm run test --config nucleo-h743zi-cmake-gcc-release"
       ],
       "test-aarch32-rpi-zero-2w-cmake": [
-        "xpm run prepare --config aarch32-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run setup --config aarch32-rpi-zero-2w-cmake-gcc-debug",
         "xpm run build --config aarch32-rpi-zero-2w-cmake-gcc-debug",
         "xpm run test --config aarch32-rpi-zero-2w-cmake-gcc-debug",
-        "xpm run prepare --config aarch32-rpi-zero-2w-cmake-gcc-release",
+        "xpm run setup --config aarch32-rpi-zero-2w-cmake-gcc-release",
         "xpm run build --config aarch32-rpi-zero-2w-cmake-gcc-release",
         "xpm run test --config aarch32-rpi-zero-2w-cmake-gcc-release"
       ],
       "test-aarch64-rpi-zero-2w-cmake": [
-        "xpm run prepare --config aarch64-rpi-zero-2w-cmake-gcc-debug",
+        "xpm run setup --config aarch64-rpi-zero-2w-cmake-gcc-debug",
         "xpm run build --config aarch64-rpi-zero-2w-cmake-gcc-debug",
         "xpm run test --config aarch64-rpi-zero-2w-cmake-gcc-debug",
-        "xpm run prepare --config aarch64-rpi-zero-2w-cmake-gcc-release",
+        "xpm run setup --config aarch64-rpi-zero-2w-cmake-gcc-release",
         "xpm run build --config aarch64-rpi-zero-2w-cmake-gcc-release",
         "xpm run test --config aarch64-rpi-zero-2w-cmake-gcc-release"
       ],
       "test-aarch32-rpi3b-cmake": [
-        "xpm run prepare --config aarch32-rpi3b-cmake-gcc-debug",
+        "xpm run setup --config aarch32-rpi3b-cmake-gcc-debug",
         "xpm run build --config aarch32-rpi3b-cmake-gcc-debug",
         "xpm run test --config aarch32-rpi3b-cmake-gcc-debug",
-        "xpm run prepare --config aarch32-rpi3b-cmake-gcc-release",
+        "xpm run setup --config aarch32-rpi3b-cmake-gcc-release",
         "xpm run build --config aarch32-rpi3b-cmake-gcc-release",
         "xpm run test --config aarch32-rpi3b-cmake-gcc-release"
       ],
       "test-aarch64-rpi3b-cmake": [
-        "xpm run prepare --config aarch64-rpi3b-cmake-gcc-debug",
+        "xpm run setup --config aarch64-rpi3b-cmake-gcc-debug",
         "xpm run build --config aarch64-rpi3b-cmake-gcc-debug",
         "xpm run test --config aarch64-rpi3b-cmake-gcc-debug",
-        "xpm run prepare --config aarch64-rpi3b-cmake-gcc-release",
+        "xpm run setup --config aarch64-rpi3b-cmake-gcc-release",
         "xpm run build --config aarch64-rpi3b-cmake-gcc-release",
         "xpm run test --config aarch64-rpi3b-cmake-gcc-release"
       ],
       "test-aarch64-rpi4b-cmake": [
-        "xpm run prepare --config aarch64-rpi4b-cmake-gcc-debug",
+        "xpm run setup --config aarch64-rpi4b-cmake-gcc-debug",
         "xpm run build --config aarch64-rpi4b-cmake-gcc-debug",
         "xpm run test --config aarch64-rpi4b-cmake-gcc-debug",
-        "xpm run prepare --config aarch64-rpi4b-cmake-gcc-release",
+        "xpm run setup --config aarch64-rpi4b-cmake-gcc-release",
         "xpm run build --config aarch64-rpi4b-cmake-gcc-release",
         "xpm run test --config aarch64-rpi4b-cmake-gcc-release"
       ],
       "test-2xcortex-m33-cmake": [
-        "xpm run prepare --config 2xcortex-m33-cmake-gcc-debug",
+        "xpm run setup --config 2xcortex-m33-cmake-gcc-debug",
         "xpm run build --config 2xcortex-m33-cmake-gcc-debug",
         "xpm run test --config 2xcortex-m33-cmake-gcc-debug",
-        "xpm run prepare --config 2xcortex-m33-cmake-gcc-release",
+        "xpm run setup --config 2xcortex-m33-cmake-gcc-release",
         "xpm run build --config 2xcortex-m33-cmake-gcc-release",
         "xpm run test --config 2xcortex-m33-cmake-gcc-release"
       ],
       "test-pico2-1cpu-cmake": [
-        "xpm run prepare --config pico2-1cpu-cmake-gcc-debug",
+        "xpm run setup --config pico2-1cpu-cmake-gcc-debug",
         "xpm run build --config pico2-1cpu-cmake-gcc-debug",
         "xpm run test --config pico2-1cpu-cmake-gcc-debug",
-        "xpm run prepare --config pico2-1cpu-cmake-gcc-release",
+        "xpm run setup --config pico2-1cpu-cmake-gcc-release",
         "xpm run build --config pico2-1cpu-cmake-gcc-release",
         "xpm run test --config pico2-1cpu-cmake-gcc-release"
       ],
       "test-cortexm-pico2-cmake": [
-        "xpm run prepare --config cortexm-pico2-cmake-gcc-debug",
+        "xpm run setup --config cortexm-pico2-cmake-gcc-debug",
         "xpm run build --config cortexm-pico2-cmake-gcc-debug",
         "xpm run test --config cortexm-pico2-cmake-gcc-debug",
-        "xpm run prepare --config cortexm-pico2-cmake-gcc-release",
+        "xpm run setup --config cortexm-pico2-cmake-gcc-release",
         "xpm run build --config cortexm-pico2-cmake-gcc-release",
         "xpm run test --config cortexm-pico2-cmake-gcc-release"
       ],
       "test-cortexm-pico-cmake": [
-        "xpm run prepare --config cortexm-pico-cmake-gcc-debug",
+        "xpm run setup --config cortexm-pico-cmake-gcc-debug",
         "xpm run build --config cortexm-pico-cmake-gcc-debug",
         "xpm run test --config cortexm-pico-cmake-gcc-debug",
-        "xpm run prepare --config cortexm-pico-cmake-gcc-release",
+        "xpm run setup --config cortexm-pico-cmake-gcc-release",
         "xpm run build --config cortexm-pico-cmake-gcc-release",
         "xpm run test --config cortexm-pico-cmake-gcc-release"
       ],
       "test-cortexm-pico2-rp2350b-psram-cmake": [
-        "xpm run prepare --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run setup --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
         "xpm run build --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
         "xpm run test --config cortexm-pico2-rp2350b-psram-cmake-gcc-debug",
-        "xpm run prepare --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run setup --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
         "xpm run build --config cortexm-pico2-rp2350b-psram-cmake-gcc-release",
         "xpm run test --config cortexm-pico2-rp2350b-psram-cmake-gcc-release"
       ],
       "test-qemu-riscv-cmake": [
-        "xpm run prepare --config qemu-riscv64-cmake-gcc-debug",
+        "xpm run setup --config qemu-riscv64-cmake-gcc-debug",
         "xpm run build --config qemu-riscv64-cmake-gcc-debug",
         "xpm run test --config qemu-riscv64-cmake-gcc-debug",
-        "xpm run prepare --config qemu-riscv64-cmake-gcc-release",
+        "xpm run setup --config qemu-riscv64-cmake-gcc-release",
         "xpm run build --config qemu-riscv64-cmake-gcc-release",
         "xpm run test --config qemu-riscv64-cmake-gcc-release",
-        "xpm run prepare --config qemu-riscv32-cmake-gcc-debug",
+        "xpm run setup --config qemu-riscv32-cmake-gcc-debug",
         "xpm run build --config qemu-riscv32-cmake-gcc-debug",
         "xpm run test --config qemu-riscv32-cmake-gcc-debug",
-        "xpm run prepare --config qemu-riscv32-cmake-gcc-release",
+        "xpm run setup --config qemu-riscv32-cmake-gcc-release",
         "xpm run build --config qemu-riscv32-cmake-gcc-release",
         "xpm run test --config qemu-riscv32-cmake-gcc-release"
       ],
       "build-riscv-milkv-duo-cmake": [
-        "xpm run prepare --config riscv-milkv-duo-cmake-gcc-debug",
+        "xpm run setup --config riscv-milkv-duo-cmake-gcc-debug",
         "xpm run build --config riscv-milkv-duo-cmake-gcc-debug",
-        "xpm run prepare --config riscv-milkv-duo-cmake-gcc-release",
+        "xpm run setup --config riscv-milkv-duo-cmake-gcc-release",
         "xpm run build --config riscv-milkv-duo-cmake-gcc-release"
       ],
       "build-riscv-pico2-cmake": [
-        "xpm run prepare --config riscv-pico2-cmake-gcc-debug",
+        "xpm run setup --config riscv-pico2-cmake-gcc-debug",
         "xpm run build --config riscv-pico2-cmake-gcc-debug",
-        "xpm run prepare --config riscv-pico2-cmake-gcc-release",
+        "xpm run setup --config riscv-pico2-cmake-gcc-release",
         "xpm run build --config riscv-pico2-cmake-gcc-release"
       ],
       "build-riscv-pico2-rp2350b-psram-cmake": [
-        "xpm run prepare --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
+        "xpm run setup --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
         "xpm run build --config riscv-pico2-rp2350b-psram-cmake-gcc-debug",
-        "xpm run prepare --config riscv-pico2-rp2350b-psram-cmake-gcc-release",
+        "xpm run setup --config riscv-pico2-rp2350b-psram-cmake-gcc-release",
         "xpm run build --config riscv-pico2-rp2350b-psram-cmake-gcc-release"
       ],
       "build-riscv-visionfive2-lite-cmake": [
-        "xpm run prepare --config riscv-visionfive2-lite-cmake-gcc-debug",
+        "xpm run setup --config riscv-visionfive2-lite-cmake-gcc-debug",
         "xpm run build --config riscv-visionfive2-lite-cmake-gcc-debug",
-        "xpm run prepare --config riscv-visionfive2-lite-cmake-gcc-release",
+        "xpm run setup --config riscv-visionfive2-lite-cmake-gcc-release",
         "xpm run build --config riscv-visionfive2-lite-cmake-gcc-release"
       ],
       "build-riscv-mangopi-mq-pro-cmake": [
-        "xpm run prepare --config riscv-mangopi-mq-pro-cmake-gcc-debug",
+        "xpm run setup --config riscv-mangopi-mq-pro-cmake-gcc-debug",
         "xpm run build --config riscv-mangopi-mq-pro-cmake-gcc-debug",
-        "xpm run prepare --config riscv-mangopi-mq-pro-cmake-gcc-release",
+        "xpm run setup --config riscv-mangopi-mq-pro-cmake-gcc-release",
         "xpm run build --config riscv-mangopi-mq-pro-cmake-gcc-release"
       ],
       "build-riscv-ch32v307-evt-cmake": [
-        "xpm run prepare --config riscv-ch32v307-evt-cmake-gcc-debug",
+        "xpm run setup --config riscv-ch32v307-evt-cmake-gcc-debug",
         "xpm run build --config riscv-ch32v307-evt-cmake-gcc-debug",
-        "xpm run prepare --config riscv-ch32v307-evt-cmake-gcc-release",
+        "xpm run setup --config riscv-ch32v307-evt-cmake-gcc-release",
         "xpm run build --config riscv-ch32v307-evt-cmake-gcc-release"
       ],
       "build-aarch32-luckfox-lyra-cmake": [
-        "xpm run prepare --config aarch32-luckfox-lyra-cmake-gcc-debug",
+        "xpm run setup --config aarch32-luckfox-lyra-cmake-gcc-debug",
         "xpm run build --config aarch32-luckfox-lyra-cmake-gcc-debug",
-        "xpm run prepare --config aarch32-luckfox-lyra-cmake-gcc-release",
+        "xpm run setup --config aarch32-luckfox-lyra-cmake-gcc-release",
         "xpm run build --config aarch32-luckfox-lyra-cmake-gcc-release"
       ],
-      "clean-native-cmake": [
-        "xpm run clean --config native-cmake-sys-debug --ignore-errors",
-        "xpm run clean --config native-cmake-sys-release --ignore-errors",
-        "xpm run clean --config native-cmake-gcc-debug --ignore-errors",
-        "xpm run clean --config native-cmake-gcc-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang-release --ignore-errors",
-        "xpm run clean --config native-cmake-gcc11-debug --ignore-errors",
-        "xpm run clean --config native-cmake-gcc11-release --ignore-errors",
-        "xpm run clean --config native-cmake-gcc12-debug --ignore-errors",
-        "xpm run clean --config native-cmake-gcc12-release --ignore-errors",
-        "xpm run clean --config native-cmake-gcc13-debug --ignore-errors",
-        "xpm run clean --config native-cmake-gcc13-release --ignore-errors",
-        "xpm run clean --config native-cmake-gcc14-debug --ignore-errors",
-        "xpm run clean --config native-cmake-gcc14-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang13-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang13-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang14-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang14-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang15-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang15-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang16-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang16-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang17-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang17-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang18-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang18-release --ignore-errors",
-        "xpm run clean --config native-cmake-clang19-debug --ignore-errors",
-        "xpm run clean --config native-cmake-clang19-release --ignore-errors"
+      "clean-synthetic-posix-cmake": [
+        "xpm run clean --config synthetic-posix-cmake-sys-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-sys-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc11-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc11-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc12-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc12-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc13-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc13-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc14-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-gcc14-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang13-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang13-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang14-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang14-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang15-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang15-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang16-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang16-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang17-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang17-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang18-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang18-release --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang19-debug --ignore-errors",
+        "xpm run clean --config synthetic-posix-cmake-clang19-release --ignore-errors"
       ],
       "clean-cortex-cmake": [
         "xpm run clean --config qemu-cortex-m0-cmake-gcc-debug --ignore-errors",
@@ -640,6 +640,63 @@
         "xpm run clean --config raspberrypi-pico-cmake-gcc-release --ignore-errors",
         "xpm run clean --config nucleo-f767zi-cmake-gcc-debug --ignore-errors",
         "xpm run clean --config nucleo-f767zi-cmake-gcc-release --ignore-errors"
+      ],
+      "link-deps": [
+        "xpm run link-dependencies"
+      ],
+      "link-deps-all": [
+        "xpm run link-dependencies-all"
+      ],
+      "test-native-cmake": [
+        "xpm run test-synthetic-posix-cmake"
+      ],
+      "install-native-cmake-sys": [
+        "xpm run install-synthetic-posix-cmake-sys"
+      ],
+      "test-native-cmake-sys": [
+        "xpm run test-synthetic-posix-cmake-sys"
+      ],
+      "test-native-cmake-gcc": [
+        "xpm run test-synthetic-posix-cmake-gcc"
+      ],
+      "test-native-cmake-gcc11": [
+        "xpm run test-synthetic-posix-cmake-gcc11"
+      ],
+      "test-native-cmake-gcc12": [
+        "xpm run test-synthetic-posix-cmake-gcc12"
+      ],
+      "test-native-cmake-gcc13": [
+        "xpm run test-synthetic-posix-cmake-gcc13"
+      ],
+      "test-native-cmake-gcc14": [
+        "xpm run test-synthetic-posix-cmake-gcc14"
+      ],
+      "test-native-cmake-clang": [
+        "xpm run test-synthetic-posix-cmake-clang"
+      ],
+      "test-native-cmake-clang13": [
+        "xpm run test-synthetic-posix-cmake-clang13"
+      ],
+      "test-native-cmake-clang14": [
+        "xpm run test-synthetic-posix-cmake-clang14"
+      ],
+      "test-native-cmake-clang15": [
+        "xpm run test-synthetic-posix-cmake-clang15"
+      ],
+      "test-native-cmake-clang16": [
+        "xpm run test-synthetic-posix-cmake-clang16"
+      ],
+      "test-native-cmake-clang17": [
+        "xpm run test-synthetic-posix-cmake-clang17"
+      ],
+      "test-native-cmake-clang18": [
+        "xpm run test-synthetic-posix-cmake-clang18"
+      ],
+      "test-native-cmake-clang19": [
+        "xpm run test-synthetic-posix-cmake-clang19"
+      ],
+      "clean-native-cmake": [
+        "xpm run clean-synthetic-posix-cmake"
       ]
     },
     "buildConfigurations": {
@@ -647,6 +704,7 @@
         "hidden": true,
         "actions": {
           "prepare": "{{ properties.commandCMakePrepareWithToolchain }}",
+          "setup": "{{ properties.commandCMakePrepareWithToolchain }}",
           "build": [
             "{{ properties.commandCMakeReconfigure }}",
             "{{ properties.commandCMakeBuild }}"
@@ -655,13 +713,17 @@
           "clean": "{{ properties.commandCMakeClean }}"
         }
       },
-      "native-actions": {
+      "synthetic-posix-actions": {
         "hidden": true,
         "actions": {
           "install": [
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-posix-arch",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage"
+          ],
+          "link-dependencies": [
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-posix-arch",
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage"
           ]
@@ -677,10 +739,15 @@
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rp2xxx",
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-stm32f4"
+          ],
+          "link-dependencies": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rp2xxx",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-stm32f4"
           ]
         }
       },
-      "native-dependencies": {
+      "synthetic-posix-dependencies": {
         "hidden": true,
         "devDependencies": {
           "@xpack-3rd-party/libucontext": {
@@ -851,6 +918,12 @@
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x",
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rk3506"
+          ],
+          "link-dependencies": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch32",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-rk3506"
           ]
         }
       },
@@ -882,6 +955,11 @@
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch64",
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x"
+          ],
+          "link-dependencies": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-aarch64",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-storage",
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-devices-bcm283x"
           ]
         }
       },
@@ -902,6 +980,9 @@
           ],
           "link-deps": [
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-riscv"
+          ],
+          "link-dependencies": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-riscv"
           ]
         }
       },
@@ -921,305 +1002,306 @@
           "buildFolderRelativePathPosix": "{% if os.platform != 'win32' %}{{ 'build' | path_posix_join: configuration.name | downcase }}{% else %}{{ 'build' | path_posix_join: properties.shortConfigurationName | downcase }}{% endif %}"
         }
       },
-      "native-cmake-sys-debug": {
+      "synthetic-posix-cmake-sys-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies"
+          "synthetic-posix-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native"
+          "platformName": "synthetic-posix"
         },
         "actions": {
-          "prepare": "{{ properties.commandCMakePrepare }}"
+          "prepare": "{{ properties.commandCMakePrepare }}",
+          "setup": "{{ properties.commandCMakePrepare }}"
         }
       },
-      "native-cmake-sys-release": {
+      "synthetic-posix-cmake-sys-release": {
         "inherit": [
-          "native-cmake-sys-debug"
+          "synthetic-posix-cmake-sys-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-gcc-debug": {
+      "synthetic-posix-cmake-gcc-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "gcc-latest-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "gcc.cmake"
         },
         "actions": {
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\""
         }
       },
-      "native-cmake-gcc-release": {
+      "synthetic-posix-cmake-gcc-release": {
         "inherit": [
-          "native-cmake-gcc-debug"
+          "synthetic-posix-cmake-gcc-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-gcc11-debug": {
+      "synthetic-posix-cmake-gcc11-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "gcc11-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "gcc.cmake"
         }
       },
-      "native-cmake-gcc11-release": {
+      "synthetic-posix-cmake-gcc11-release": {
         "inherit": [
-          "native-cmake-gcc11-debug"
+          "synthetic-posix-cmake-gcc11-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-gcc12-debug": {
+      "synthetic-posix-cmake-gcc12-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "gcc12-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "gcc.cmake"
         }
       },
-      "native-cmake-gcc12-release": {
+      "synthetic-posix-cmake-gcc12-release": {
         "inherit": [
-          "native-cmake-gcc12-debug"
+          "synthetic-posix-cmake-gcc12-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-gcc13-debug": {
+      "synthetic-posix-cmake-gcc13-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "gcc13-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "gcc.cmake"
         }
       },
-      "native-cmake-gcc13-release": {
+      "synthetic-posix-cmake-gcc13-release": {
         "inherit": [
-          "native-cmake-gcc13-debug"
+          "synthetic-posix-cmake-gcc13-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-gcc14-debug": {
+      "synthetic-posix-cmake-gcc14-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "gcc14-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "gcc.cmake"
         }
       },
-      "native-cmake-gcc14-release": {
+      "synthetic-posix-cmake-gcc14-release": {
         "inherit": [
-          "native-cmake-gcc14-debug"
+          "synthetic-posix-cmake-gcc14-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang-debug": {
+      "synthetic-posix-cmake-clang-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang-latest-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang-release": {
+      "synthetic-posix-cmake-clang-release": {
         "inherit": [
-          "native-cmake-clang-debug"
+          "synthetic-posix-cmake-clang-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang13-debug": {
+      "synthetic-posix-cmake-clang13-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang13-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang13-release": {
+      "synthetic-posix-cmake-clang13-release": {
         "inherit": [
-          "native-cmake-clang13-debug"
+          "synthetic-posix-cmake-clang13-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang14-debug": {
+      "synthetic-posix-cmake-clang14-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang14-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang14-release": {
+      "synthetic-posix-cmake-clang14-release": {
         "inherit": [
-          "native-cmake-clang14-debug"
+          "synthetic-posix-cmake-clang14-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang15-debug": {
+      "synthetic-posix-cmake-clang15-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang15-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang15-release": {
+      "synthetic-posix-cmake-clang15-release": {
         "inherit": [
-          "native-cmake-clang15-debug"
+          "synthetic-posix-cmake-clang15-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang16-debug": {
+      "synthetic-posix-cmake-clang16-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang16-dependencies",
           "gcc14-dependencies",
           "clang-gcc14-properties"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang16-release": {
+      "synthetic-posix-cmake-clang16-release": {
         "inherit": [
-          "native-cmake-clang16-debug"
+          "synthetic-posix-cmake-clang16-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang17-debug": {
+      "synthetic-posix-cmake-clang17-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang17-dependencies",
           "gcc14-dependencies",
           "clang-gcc14-properties"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang17-release": {
+      "synthetic-posix-cmake-clang17-release": {
         "inherit": [
-          "native-cmake-clang17-debug"
+          "synthetic-posix-cmake-clang17-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang18-debug": {
+      "synthetic-posix-cmake-clang18-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang18-dependencies",
           "gcc14-dependencies",
           "clang-gcc14-properties"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang18-release": {
+      "synthetic-posix-cmake-clang18-release": {
         "inherit": [
-          "native-cmake-clang18-debug"
+          "synthetic-posix-cmake-clang18-debug"
         ],
         "properties": {
           "buildType": "Release"
         }
       },
-      "native-cmake-clang19-debug": {
+      "synthetic-posix-cmake-clang19-debug": {
         "inherit": [
-          "native-actions",
+          "synthetic-posix-actions",
           "cmake-actions",
-          "native-dependencies",
+          "synthetic-posix-dependencies",
           "clang19-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "native",
+          "platformName": "synthetic-posix",
           "toolchainFileName": "clang.cmake"
         }
       },
-      "native-cmake-clang19-release": {
+      "synthetic-posix-cmake-clang19-release": {
         "inherit": [
-          "native-cmake-clang19-debug"
+          "synthetic-posix-cmake-clang19-debug"
         ],
         "properties": {
           "buildType": "Release"
@@ -1451,6 +1533,10 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
+          ],
+          "link-dependencies": [
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
             "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
           ]
@@ -1755,7 +1841,12 @@
         },
         "actions": {
           "link-deps": [
-            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm", "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
+          ],
+          "link-dependencies": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm",
+            "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
           ],
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
@@ -1802,6 +1893,9 @@
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
+          ],
+          "link-dependencies": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
           ]
         }
       },
@@ -1833,6 +1927,9 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
+            "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
+          ],
+          "link-dependencies": [
             "sh scripts/link-local.sh {{ configuration.name }} micro-os-plus-iii-cortexm"
           ]
         }
@@ -2221,6 +2318,174 @@
           "buildType": "MinSizeRel",
           "shortConfigurationName": "rchr"
         }
+      },
+      "native-cmake-sys-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-sys-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-sys-debug"
+        ]
+      },
+      "native-cmake-sys-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-sys-release.",
+        "inherit": [
+          "synthetic-posix-cmake-sys-release"
+        ]
+      },
+      "native-cmake-gcc-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc-debug"
+        ]
+      },
+      "native-cmake-gcc-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc-release.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc-release"
+        ]
+      },
+      "native-cmake-gcc11-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc11-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc11-debug"
+        ]
+      },
+      "native-cmake-gcc11-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc11-release.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc11-release"
+        ]
+      },
+      "native-cmake-gcc12-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc12-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc12-debug"
+        ]
+      },
+      "native-cmake-gcc12-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc12-release.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc12-release"
+        ]
+      },
+      "native-cmake-gcc13-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc13-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc13-debug"
+        ]
+      },
+      "native-cmake-gcc13-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc13-release.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc13-release"
+        ]
+      },
+      "native-cmake-gcc14-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc14-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc14-debug"
+        ]
+      },
+      "native-cmake-gcc14-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-gcc14-release.",
+        "inherit": [
+          "synthetic-posix-cmake-gcc14-release"
+        ]
+      },
+      "native-cmake-clang-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang-debug"
+        ]
+      },
+      "native-cmake-clang-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang-release"
+        ]
+      },
+      "native-cmake-clang13-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang13-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang13-debug"
+        ]
+      },
+      "native-cmake-clang13-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang13-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang13-release"
+        ]
+      },
+      "native-cmake-clang14-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang14-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang14-debug"
+        ]
+      },
+      "native-cmake-clang14-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang14-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang14-release"
+        ]
+      },
+      "native-cmake-clang15-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang15-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang15-debug"
+        ]
+      },
+      "native-cmake-clang15-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang15-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang15-release"
+        ]
+      },
+      "native-cmake-clang16-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang16-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang16-debug"
+        ]
+      },
+      "native-cmake-clang16-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang16-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang16-release"
+        ]
+      },
+      "native-cmake-clang17-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang17-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang17-debug"
+        ]
+      },
+      "native-cmake-clang17-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang17-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang17-release"
+        ]
+      },
+      "native-cmake-clang18-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang18-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang18-debug"
+        ]
+      },
+      "native-cmake-clang18-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang18-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang18-release"
+        ]
+      },
+      "native-cmake-clang19-debug": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang19-debug.",
+        "inherit": [
+          "synthetic-posix-cmake-clang19-debug"
+        ]
+      },
+      "native-cmake-clang19-release": {
+        "$comment": "Former name, kept for one release: use synthetic-posix-cmake-clang19-release.",
+        "inherit": [
+          "synthetic-posix-cmake-clang19-release"
+        ]
       }
     }
   }

@@ -66,8 +66,8 @@ OPENOCD=$(ls -d $HOME/.local/xPacks/@xpack-dev-tools/openocd/*/.content/bin/open
 ```bash
 cd $K/tests
 xpm install       --config aarch32-rpi-zero-2w-cmake-gcc-debug
-xpm run link-deps --config aarch32-rpi-zero-2w-cmake-gcc-debug
-xpm run prepare   --config aarch32-rpi-zero-2w-cmake-gcc-debug
+xpm run link-dependencies --config aarch32-rpi-zero-2w-cmake-gcc-debug
+xpm run setup   --config aarch32-rpi-zero-2w-cmake-gcc-debug
 xpm run build   --config aarch32-rpi-zero-2w-cmake-gcc-debug
 ```
 

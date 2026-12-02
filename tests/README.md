@@ -32,7 +32,7 @@ There are 24 platforms under `platforms/`, grouped by the port they exercise:
 - `riscv-milkv-duo`, `riscv-pico2`, `riscv-pico2-rp2350b-psram`,
   `riscv-visionfive2-lite`, `riscv-mangopi-mq-pro`, `riscv-ch32v307-evt` —
   the RISC-V port on its boards; hardware images only
-- `native` — the POSIX-arch port, as a host process (gcc or clang)
+- `synthetic-posix` — the POSIX-arch port, as a host process (gcc or clang)
 - `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi`, `raspberrypi-pico` —
   the upstream plain-kernel platforms
 
@@ -47,7 +47,7 @@ Exactly the same source files are used on all platforms, without changes.
 
 For native tests, the toolchains used are:
 
-- GCC 11, 12, 13, 14 and the latest (`native-cmake-gcc`)
+- GCC 11, 12, 13, 14 and the latest (`synthetic-posix-cmake-gcc`)
 - clang 13, 14, 15, 16, 17, 18, 19
 
 For Cortex-M tests, the toolchain is arm-none-eabi-gcc 15.2; for RISC-V,

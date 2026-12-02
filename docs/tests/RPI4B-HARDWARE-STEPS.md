@@ -66,8 +66,8 @@ ELF_DIR=$TESTS/build/$C/platform-bin/port-tests/test
 ```sh
 cd $TESTS
 xpm run install   --config $C   # first time only
-xpm run link-deps --config $C   # first time only
-xpm run prepare --config $C
+xpm run link-dependencies --config $C   # first time only
+xpm run setup --config $C
 xpm run build   --config $C
 ```
 

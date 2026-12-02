@@ -148,8 +148,8 @@ xpm run install -C tests
 xpm run test -C tests
 
 # Native (synthetic POSIX) tests with the system compiler
-xpm run install-native-cmake-sys -C tests
-xpm run test-native-cmake-sys -C tests
+xpm run install-synthetic-posix-cmake-sys -C tests
+xpm run test-synthetic-posix-cmake-sys -C tests
 
 # QEMU Cortex-M tests with the latest toolchain
 xpm run install-qemu-cortex-latest -C tests
@@ -170,18 +170,18 @@ xpm run deep-clean -C tests
 A single configuration can be driven step by step:
 
 ```sh
-xpm run prepare --config native-cmake-gcc-debug -C tests
-xpm run build   --config native-cmake-gcc-debug -C tests
-xpm run test    --config native-cmake-gcc-debug -C tests
+xpm run setup --config synthetic-posix-cmake-gcc-debug -C tests
+xpm run build   --config synthetic-posix-cmake-gcc-debug -C tests
+xpm run test    --config synthetic-posix-cmake-gcc-debug -C tests
 ```
 
 Configuration names follow `<platform>-cmake-<toolchain>-<debug|release>`,
-for example `native-cmake-clang17-release` or
+for example `synthetic-posix-cmake-clang17-release` or
 `qemu-cortex-m3-cmake-gcc-debug`.
 
 ### Test platforms (`tests/platforms/`)
 
-- `native` - runs on the host using the POSIX port and `libucontext`
+- `synthetic-posix` - runs on the host using the POSIX port and `libucontext`
 - `qemu-cortex-m0`, `qemu-cortex-m3`, `qemu-cortex-m4f`,
   `qemu-cortex-m7f` - Cortex-M port on QEMU (MPS2 boards, see
   `tests/device-qemu-cortexm/`)
@@ -198,7 +198,7 @@ for example `native-cmake-clang17-release` or
   `cortexm-pico2-rp2350b-psram`, `cortexm-nucleof411`, `cortexm-weactf411`,
   `cortexm-weactf412`, `riscv-milkv-duo`, `riscv-pico2`,
   `riscv-pico2-rp2350b-psram`, `riscv-visionfive2-lite`,
-  `riscv-mangopi-mq-pro`, `riscv-ch32v307-evt` (and `native`): each holds the
+  `riscv-mangopi-mq-pro`, `riscv-ch32v307-evt` (and `synthetic-posix`): each holds the
   board facts
   (`cmake/board.cmake`), the board code (`include/`, `src/`) and its own tests
   (`tests/`); `tests/board-tests/CMakeLists.txt` builds them (`-qemu`,
@@ -237,9 +237,9 @@ xpm link -C ../cortexm/micro-os-plus-iii-cortexm
 # (and the other ports and the micro-os-plus-iii-devices-* packages)
 
 # Link them into the per-configuration xpacks folders
-xpm run link-deps-all -C tests
+xpm run link-dependencies-all -C tests
 # or, for one configuration
-xpm run link-deps --config native-cmake-sys-debug -C tests
+xpm run link-dependencies --config synthetic-posix-cmake-sys-debug -C tests
 ```
 
 `xpm run git-clone-deps -C tests` does the same, but clones fresh

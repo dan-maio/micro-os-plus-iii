@@ -73,7 +73,7 @@ with OpenOCD only (no GDB). Before each AArch hardware test CTest adds
 | `riscv-ch32v307-evt` | riscv | WCH CH32V307V-EVT | 1× QingKe V4F, RV32IMAFC | 1 | 10 hwd | WCH-LinkE, the WCH OpenOCD |
 | `qemu-riscv64` | riscv | QEMU `virt` | RV64GC | 1 | 17 QEMU | — |
 | `qemu-riscv32` | riscv | QEMU `virt` | RV32IMAC, no FPU (the Hazard3 code) | 1 | 17 QEMU (`mmu-test` SKIP) | — |
-| `native` | posix-arch | the Linux host | host threads as CPUs | 4 (`-DNCPU`) | 16 host, plus 4 SD-image fixtures | — |
+| `synthetic-posix` | posix-arch | the Linux host | host threads as CPUs | 4 (`-DNCPU`) | 16 host, plus 4 SD-image fixtures | — |
 | `2xcortex-m33` | cortexm | QEMU `mps2-an521` | 2× Cortex-M33 | 2 | 4 QEMU | — |
 | `pico2-1cpu` | cortexm | QEMU `mps2-an505` | 1× Cortex-M33 | 1 | 4 QEMU | — |
 | `qemu-cortex-m0` | cortexm | QEMU `mps2-an385` | Cortex-M3 (the platform passes `--cpu cortex-m3`, not an M0) | 1 | 3 QEMU | — |
@@ -83,7 +83,7 @@ with OpenOCD only (no GDB). Before each AArch hardware test CTest adds
 | `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi`, `raspberrypi-pico` | upstream | the upstream boards | | 1 | 3–4 (configure status, §10) | ST-Link / CMSIS-DAP |
 
 Every platform has a `-cmake-gcc-debug` and a `-cmake-gcc-release`
-configuration; `native` also has `-cmake-sys-*`, `-cmake-gccNN-*` and
+configuration; `synthetic-posix` also has `-cmake-sys-*`, `-cmake-gccNN-*` and
 `-cmake-clangNN-*`.
 
 The QEMU machine for the Zero 2 W and Pi 3 B is `raspi3b -smp 4`, for the Pi 4 B `raspi4b -smp 4`; the AArch32 images are
@@ -162,7 +162,7 @@ Where each suite runs:
 | `cortexm-pico2` | qemu, hwd, ram | qemu, hwd, ram | qemu, hwd, ram | SMP 2 on hwd; single on qemu & ram (SRAM load) |
 | `cortexm-pico` | qemu, hwd, ram | qemu, hwd, ram | qemu, hwd, ram | as `cortexm-pico2` |
 | `cortexm-nucleof411`, `cortexm-weactf411`, `cortexm-weactf412` | hwd | hwd | hwd | SMP ×1 |
-| `native` | host (`rtos-apis`, single; `smp-rtos-apis`, SMP 4) | host (`mutex-stress`, single; `smp-mutex-stress`, SMP 4) | host | see §8 |
+| `synthetic-posix` | host (`rtos-apis`, single; `smp-rtos-apis`, SMP 4) | host (`mutex-stress`, single; `smp-mutex-stress`, SMP 4) | host | see §8 |
 | `2xcortex-m33` | QEMU | QEMU | QEMU | SMP 2 |
 | `pico2-1cpu` | QEMU | QEMU | QEMU | single |
 | `qemu-cortex-m0/m3/m4f/m7f` | QEMU | QEMU | QEMU | single (local cortexm port's generic QEMU cores, `OS_NCPU=1`) |
@@ -184,7 +184,7 @@ boards the validator's main thread keeps the default affinity while every
 thread it creates is on core 0. On the BCM2837 (both Pi ports) its NVIC IRQ 0 is emulated with
 the local Mailbox 1 interrupt, and the Cortex-M DWT cycle counter it probes is
 answered by a RAM page that says "no cycle counter". Both exist only in the
-validator's image (`UOS_CMSIS_OS_VALIDATOR`, `board_test_defines`). On `native`, the validator
+validator's image (`UOS_CMSIS_OS_VALIDATOR`, `board_test_defines`). On `synthetic-posix`, the validator
 xpack's own `SIGUSR1`/`SIGALRM` shims stand in for the NVIC.
 
 ## 5. AArch32 and AArch64 — Raspberry Pi Zero 2 W and Pi 3 B
@@ -447,7 +447,7 @@ the Duo and the VF2 retried; the VF2's per-image facts from the ELF,
 
 ## 8. POSIX — native host
 
-`tests/platforms/native/`. Host threads stand in for
+`tests/platforms/synthetic-posix/`. Host threads stand in for
 CPUs: `NCPU` defaults to 4 (`-DNCPU=1` builds everything single-core). All
 cases are `-host`.
 
@@ -471,8 +471,8 @@ In the kernel's `tests/`, for a configuration `C` such as
 `aarch64-rpi3b-cmake-gcc-debug` (the full list: [`RUNNING-TESTS.md`](RUNNING-TESTS.md)):
 
 ```sh
-xpm run install --config C && xpm run link-deps --config C
-xpm run prepare --config C && xpm run build --config C
+xpm run install --config C && xpm run link-dependencies --config C
+xpm run setup --config C && xpm run build --config C
 xpm run test --config C                       # every qemu/host case
 cd build/C
 ctest -N                                      # list the cases
@@ -572,7 +572,7 @@ automatic, plus the CDC-ACM and HID cases driven from the PC host).
 The upstream `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi` and
 `raspberrypi-pico` platforms did not configure on the reference `smp` branch
 (the Cortex-M port did not find the kernel through their xpacks path). On
-2026-11-30 they configured, with the ports linked by `link-deps` and
+2026-11-30 they configured, with the ports linked by `link-dependencies` and
 `arm-cmsis-core` 5.4.0-6 (5.4.0-7 lacks the `arm-cmsis-core-m` target these
 platforms link), and register 4 / 3 / 3 / 3 cases
 ([`TEST-List.md`](TEST-List.md) §8). They were not built.

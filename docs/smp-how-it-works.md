@@ -1492,7 +1492,7 @@ is enough, and it avoids two cores racing to destroy the same thread.
 | | AArch32 | AArch64 | Cortex-M (RP2040/RP2350/SSE-200) | POSIX host |
 |---|---|---|---|---|
 | ISA | ARMv7-A | ARMv8-A (EL1) | ARMv6-M / ARMv8-M | x86-64 / AArch64 host |
-| Example boards | Pi 3B, Zero 2 W, Luckfox Lyra | Pi 3B, Zero 2 W, Pi 4B | Pico, Pico 2, QEMU M33 | `native` |
+| Example boards | Pi 3B, Zero 2 W, Luckfox Lyra | Pi 3B, Zero 2 W, Pi 4B | Pico, Pico 2, QEMU M33 | `synthetic-posix` |
 | Core id | `MPIDR` via CP15 | `MPIDR_EL1` | SIO `CPUID` / SSE-200 CPUID | `thread_local _this_cpu` |
 | IRQ mask | `cpsid i` / `cpsie i` | `msr daifset/daifclr, #2` | `cpsid i` / PRIMASK | block tick/IPI signals |
 | Kernel lock | `LDREX/STREX` word | `LDAXR/STLXR` word | SIO hardware spinlock / `LDREX/STREX` | `__atomic_exchange_n` |
@@ -1607,7 +1607,7 @@ xpm run test-cortexm-pico2-cmake   # RP2350 board/QEMU group
 One configuration, step by step:
 
 ```bash
-xpm run prepare --config aarch64-rpi4b-cmake-gcc-debug
+xpm run setup --config aarch64-rpi4b-cmake-gcc-debug
 xpm run build   --config aarch64-rpi4b-cmake-gcc-debug
 xpm run test    --config aarch64-rpi4b-cmake-gcc-debug
 

@@ -68,7 +68,7 @@ micro-os-plus-iii-posix-arch/                the port
 ├── drivers/include/sd.hpp, soc/native/     the SD card as a host file
 └── test/trace-stderr, test/trace-stdout    upstream's two trace tests
 
-micro-os-plus-iii/tests/platforms/native/   the board, in the kernel's tests
+micro-os-plus-iii/tests/platforms/synthetic-posix/   the board, in the kernel's tests
 ├── CMakeLists.txt                          the tests this board runs
 ├── cmake/platform-library.cmake            the board facts, micro-os-plus::board
 ├── include/{uart,led,timer_arm,smp,reference-clock}.hpp, cmsis-plus/platform.h
@@ -92,7 +92,7 @@ Roughly 2,300 lines of port and board code. One board.
 
 | board | "silicon" | CPUs | tests | verdict |
 |---|---|---|---|---|
-| `native` | the host kernel | 4, `-DNCPU=` | 16 | 16 passed / 0 skipped / 0 failed (`native-cmake-sys-{debug,release}`, 2026-11-18) |
+| `synthetic-posix` | the host kernel | 4, `-DNCPU=` | 16 | 16 passed / 0 skipped / 0 failed (`synthetic-posix-cmake-sys-{debug,release}`, 2026-11-18) |
 
 The measurements further down ("11 passed", the sanitizer runs) were taken
 with the first eleven applications, before `smp-mutex-stress` and
@@ -101,7 +101,7 @@ with the first eleven applications, before `smp-mutex-stress` and
 The port depends on the kernel (`micro-os-plus-iii`), holds no copy of it,
 and the kernel's sources do not know the port exists; only the kernel's
 `tests/` name it, as an xPack dependency linked into the build folder
-(`xpm run link-deps`). The host-file SD back-end is in the port's
+(`xpm run link-dependencies`). The host-file SD back-end is in the port's
 `soc/native/`; the card as a posix-io block device, under Chan FatFs, comes
 from `micro-os-plus-iii-devices-storage`.
 
@@ -250,7 +250,7 @@ acquire and only bumps the depth, so two CPUs run inside the lock at once. The
 depth count then leaves it held with nobody to release it: `_smp_klock =
 {1, owner 0, depth 1}` with CPU 0 idle in `sigsuspend()` and the other three
 spinning in `xchg`. It showed as `smp_test3` and `smp-pipeline-test` hanging on
-every run under `native-cmake-clang{16,17}-release`. clang 18 compiled the
+every run under `synthetic-posix-cmake-clang{16,17}-release`. clang 18 compiled the
 same 62 functions and passed by timing alone.
 
 So nothing inlines the read. `port_cpu_id_inline()` calls the out-of-line
@@ -1580,7 +1580,7 @@ resolved nothing. It costs one `dladdr()` at startup.
 
 ## 13. The board
 
-`tests/platforms/native/` is thin, and honestly so. On the BCM2837 the
+`tests/platforms/synthetic-posix/` is thin, and honestly so. On the BCM2837 the
 equivalent files own the spin table, the mailbox doorbell and the cache
 maintenance around them, because releasing a core is a silicon act. Here the
 silicon *is* the host kernel, so the act belongs to the port (`host_cpu`) and
@@ -1598,7 +1598,7 @@ set (UOS_BOARD_NCPU ${NCPU})
 set (UOS_BOARD_CAPS smp sdcard led)                  # NOT usb-device
 set (UOS_BOARD_SD_POSIX micro-os-plus::devices-hostfile-sd
                         micro-os-plus::devices-storage-posix)
-set (UOS_BOARD_SRC_DIR "${CMAKE_SOURCE_DIR}/platforms/native")
+set (UOS_BOARD_SRC_DIR "${CMAKE_SOURCE_DIR}/platforms/synthetic-posix")
 # micro-os-plus::board: include/, src/*.cpp (not *support.cpp), PORT_GREETING
 ```
 
@@ -1678,8 +1678,8 @@ the host and on every board.
 
 ### Where things come from
 
-The port is an xPack: `xpm run link-deps --config
-native-cmake-<toolchain>-<debug|release>` in the kernel's `tests/` links it
+The port is an xPack: `xpm run link-dependencies --config
+synthetic-posix-cmake-<toolchain>-<debug|release>` in the kernel's `tests/` links it
 (through `tests/scripts/link-local.sh`, a relative link to the port's folder
 next to the kernel; no `xpm link` is needed) into the build folder
 (`build/<config>/xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch`), with
@@ -1739,7 +1739,7 @@ changing meaning:
 | `BOARD_TEST_SELF_CONTAINED` | do **not** add the board's `tests/src/*.cpp` |
 | `BOARD_TEST_NO_KERNEL` | (unused here) |
 
-`tests/platforms/native/tests/tests.cmake` runs upstream's two suites at one CPU,
+`tests/platforms/synthetic-posix/tests/tests.cmake` runs upstream's two suites at one CPU,
 with their own start-up, and gives `rtos-apis` a bigger heap and
 `smp-mat-test` a bigger matrix:
 
@@ -1763,16 +1763,16 @@ and single-CPU tests, each with its own copy of the kernel and the port.
 
 ```sh
 cd micro-os-plus-iii/tests
-xpm run test-native-cmake-sys        # debug and release, the system compiler
+xpm run test-synthetic-posix-cmake-sys        # debug and release, the system compiler
 # or one configuration:
-xpm run prepare --config native-cmake-sys-debug
-xpm run build   --config native-cmake-sys-debug
-xpm run test    --config native-cmake-sys-debug
+xpm run setup --config synthetic-posix-cmake-sys-debug
+xpm run build   --config synthetic-posix-cmake-sys-debug
+xpm run test    --config synthetic-posix-cmake-sys-debug
 ```
 
 No toolchain file for `-sys`: the host compiler targets the host. The
-`native-cmake-gccNN-*` and `-clangNN-*` configurations use the pinned xPack
-compilers. `-D NCPU=<n>` on `prepare` changes the board's CPU count.
+`synthetic-posix-cmake-gccNN-*` and `-clangNN-*` configurations use the pinned xPack
+compilers. `-D NCPU=<n>` on `setup` changes the board's CPU count.
 
 ---
 
@@ -1927,9 +1927,9 @@ rather than the kernel:
 ## 16. Running them
 
 ```sh
-cd micro-os-plus-iii/tests/build/native-cmake-sys-debug
+cd micro-os-plus-iii/tests/build/synthetic-posix-cmake-sys-debug
 ctest                                          # the whole suite
-ctest -R '^native-smp_test2-host$' -V          # one test, its output shown
+ctest -R '^synthetic-posix-smp_test2-host$' -V          # one test, its output shown
 ctest -N                                       # the names
 ```
 
@@ -2203,7 +2203,7 @@ on the first day the port ran four CPUs.
 The recipes below work in a configuration's build folder; with
 
 ```sh
-B=micro-os-plus-iii/tests/build/native-cmake-sys-release   # after prepare + build
+B=micro-os-plus-iii/tests/build/synthetic-posix-cmake-sys-release   # after prepare + build
 ```
 
 the test programs are `$B/platform-bin/port-tests/<test>-host`. A `-D` given
@@ -2350,7 +2350,7 @@ QEMU suite runs starves both. One suite at a time.
 
 **A new test**: a portable one goes in `tests/sources/<name>/` and in the
 platform's `UOS_TESTS_SOURCES` / `UOS_TESTS_PORTABLE`; a host-only one is a
-folder `tests/platforms/native/tests/<name>/` with at least one `.cpp`, found
+folder `tests/platforms/synthetic-posix/tests/<name>/` with at least one `.cpp`, found
 by the builder's glob. Add a line to `tests.cmake` only if it needs a knob.
 
 **A new board** (say, macOS): a new platform `tests/platforms/<id>/` next to
@@ -2413,7 +2413,7 @@ measurement rather than an intention: **the whole suite was built and run under
 each of the three sanitizers**, and this section is what came back.
 
 ```sh
-cd micro-os-plus-iii/tests/build/native-cmake-sys-debug
+cd micro-os-plus-iii/tests/build/synthetic-posix-cmake-sys-debug
 cmake -D UOS_SANITIZE=address .      # the native platform's cache option
 cmake --build .
 ctest
@@ -2429,7 +2429,7 @@ effect are the same.)
 `target_compile_options` **and** `target_link_options` on the port's INTERFACE
 target, which is what every test links, so one variable covers the whole build.
 The option is declared by the native test platform
-(`tests/platforms/native/cmake/sanitize.cmake`): the port's `CMakeLists.txt`
+(`tests/platforms/synthetic-posix/cmake/sanitize.cmake`): the port's `CMakeLists.txt`
 is generated from its `xcdl-package.jsonc`, which cannot hold a cache option.
 `RelWithDebInfo` or `Debug` is wanted with any of them, for the line numbers.
 
@@ -2809,8 +2809,8 @@ async-signal-safe, and this lock is taken from signal handlers.
 | `src/free-store.cpp` | 133 | `os_startup_initialize_free_store()` and the weak hooks |
 | `src/board-contract.cpp` | 43 | `#error`s only |
 | `src/diag/trace-posix.cpp` | 80 | upstream, unchanged |
-| `tests/platforms/native/src/heap.cpp` (kernel) | 58 | 32 MiB `.bss` block, two ELF labels |
-| `tests/platforms/native/src/smp.cpp` (kernel) | 32 | `g_core_stage[]`, `start_secondary_cores()` |
+| `tests/platforms/synthetic-posix/src/heap.cpp` (kernel) | 58 | 32 MiB `.bss` block, two ELF labels |
+| `tests/platforms/synthetic-posix/src/smp.cpp` (kernel) | 32 | `g_core_stage[]`, `start_secondary_cores()` |
 
 ### Environment variables
 
@@ -2823,7 +2823,7 @@ async-signal-safe, and this lock is taken from signal handlers.
 
 | option | default | |
 |---|---|---|
-| `-D NCPU=` | `4` | host threads acting as CPUs (on `prepare`) |
+| `-D NCPU=` | `4` | host threads acting as CPUs (on `setup`) |
 | `-D UOS_SANITIZE=` | — | `address`, `undefined`, `address,undefined`, `thread` |
 | `CMAKE_BUILD_TYPE` | per configuration | `Release` for `-release`; `Debug` shifts the windows |
 
@@ -2841,11 +2841,11 @@ async-signal-safe, and this lock is taken from signal handlers.
 |---|---|
 | port | `micro-os-plus-iii-posix-arch` |
 | kernel | `micro-os-plus-iii` |
-| the board and its tests | `micro-os-plus-iii/tests/platforms/native/` |
+| the board and its tests | `micro-os-plus-iii/tests/platforms/synthetic-posix/` |
 | drivers | `micro-os-plus-iii-posix-arch/drivers/` |
 | the SD back-end | `micro-os-plus-iii-posix-arch/soc/native/` |
 | how CTest runs a test | `micro-os-plus-iii/tests/cmake/uos-tests-run.cmake` |
-| the xpm gate | `xpm run test-native-cmake` in `micro-os-plus-iii/tests` |
+| the xpm gate | `xpm run test-synthetic-posix-cmake` in `micro-os-plus-iii/tests` |
 | the design decision | `docs/specs/2026-09-20-…-unification-design.md` §7.6, D12 |
 | the sibling ports | [`cortexm-port.md`](cortexm-port.md), [`history/tests-in-aarch32-aarch64.md`](history/tests-in-aarch32-aarch64.md) |
 
@@ -2854,7 +2854,7 @@ async-signal-safe, and this lock is taken from signal handlers.
 ## 24. Worked examples
 
 Everything below is complete and compiles as written, against this port at
-`OS_NCPU=4`. Paths are relative to the kernel's `tests/platforms/native/`.
+`OS_NCPU=4`. Paths are relative to the kernel's `tests/platforms/synthetic-posix/`.
 
 ### 24.1 The smallest application that runs
 
@@ -2951,9 +2951,9 @@ Build and run it — no CMake edit at all, because the builder globs folders:
 
 ```console
 $ cd micro-os-plus-iii/tests
-$ xpm run prepare --config native-cmake-sys-debug
-$ xpm run build --config native-cmake-sys-debug
-$ cd build/native-cmake-sys-debug && ctest -R '^native-hello-host$' -V
+$ xpm run setup --config synthetic-posix-cmake-sys-debug
+$ xpm run build --config synthetic-posix-cmake-sys-debug
+$ cd build/synthetic-posix-cmake-sys-debug && ctest -R '^synthetic-posix-hello-host$' -V
 hello
 rtos::memory::init_once_default_resource()
 malloc_memory_resource() @0x562f7c069b00 malloc
@@ -3213,7 +3213,7 @@ the program by hand with your own image:
 
 ```console
 $ python3 ../../board-tests/sd-image.py /tmp/card.img
-$ UOS_SD_IMAGE=/tmp/card.img build/native-cmake-sys-debug/platform-bin/port-tests/mytest-host
+$ UOS_SD_IMAGE=/tmp/card.img build/synthetic-posix-cmake-sys-debug/platform-bin/port-tests/mytest-host
 $ mdir -i /tmp/card.img@@1M ::tests          # mtools; the FAT partition starts at 1 MiB
 ```
 
@@ -3386,7 +3386,7 @@ Three things to remember:
 ### 24.9 A second host board
 
 The layout is ready; the work is in `host_cpu.cpp`. A macOS board would be a
-new platform beside `native`, in the kernel's `tests/platforms/`:
+new platform beside `synthetic-posix`, in the kernel's `tests/platforms/`:
 
 ```
 tests/platforms/macos/

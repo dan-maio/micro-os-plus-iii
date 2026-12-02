@@ -46,7 +46,7 @@ architecture:
 ```
 
 The ports and the device packages are linked into each build folder by
-`xpm run link-deps --config <C>`. That action runs `tests/scripts/link-local.sh`,
+`xpm run link-dependencies --config <C>`. That action runs `tests/scripts/link-local.sh`,
 which looks for each package as `<workspace>/<package>` or
 `<workspace>/*/<package>` and makes a **relative** symbolic link to it in
 `build/<C>/xpacks/@micro-os-plus/`. It does not use the machine-wide
@@ -62,10 +62,10 @@ The AArch and Cortex-M ports carry no tests (their `test/` folder holds only
 ```bash
 cd <workspace>/micro-os-plus-iii/tests
 xpm run install-all          # npm install; xpm install --all-configs
-xpm run link-deps-all        # link the ports and device packages into every configuration
+xpm run link-dependencies-all        # link the ports and device packages into every configuration
 ```
 
-`link-deps-all` also runs the project-level `link-deps`, which links
+`link-dependencies-all` also runs the project-level `link-dependencies`, which links
 `@micro-os-plus/build-helper`, `@xpacks/arm-cmsis-rtos-validator` and
 `@xpacks/chan-fatfs` with `xpm link`; those three are the only machine-wide
 links the tests use.
@@ -74,23 +74,23 @@ A single configuration can be prepared instead:
 
 ```bash
 xpm run install   --config <configuration>
-xpm run link-deps --config <configuration>
+xpm run link-dependencies --config <configuration>
 ```
 
 A configuration is named `<platform>-cmake-<toolchain>-<debug|release>`, for
-example `aarch64-rpi4b-cmake-gcc-debug` or `native-cmake-sys-release`; its
+example `aarch64-rpi4b-cmake-gcc-debug` or `synthetic-posix-cmake-sys-release`; its
 build folder is `tests/build/<configuration>/`, which also holds the
 configuration's pinned xPack tools and the CMake cache with your `-D` settings
 (the Wi-Fi credentials, for example). **Do not delete a build folder** to
-"clean" it; if it was deleted, run `install` and `link-deps` again.
+"clean" it; if it was deleted, run `install` and `link-dependencies` again.
 
 ## 3. The commands of one configuration
 
 | Command | What it does |
 | --- | --- |
 | `xpm run install --config <C>` | installs the configuration's pinned xPack tools |
-| `xpm run link-deps --config <C>` | links the ports and device packages into `build/<C>/xpacks/` |
-| `xpm run prepare --config <C>` | CMake configure (`cmake -S . -B build/<C> -G Ninja …`) |
+| `xpm run link-dependencies --config <C>` | links the ports and device packages into `build/<C>/xpacks/` |
+| `xpm run setup --config <C>` | CMake configure (`cmake -S . -B build/<C> -G Ninja …`) |
 | `xpm run build --config <C>` | reconfigure, then `cmake --build build/<C>` |
 | `xpm run test --config <C>` | `ctest` in `build/<C>`, without the board cases; does **not** build |
 | `xpm run test-hwd --config <C>` | the board cases (`ctest -V -L hwd`), on the board configurations |
@@ -102,27 +102,35 @@ Typical flow:
 cd micro-os-plus-iii/tests
 C=aarch64-rpi4b-cmake-gcc-debug
 xpm run install   --config $C
-xpm run link-deps --config $C
-xpm run prepare   --config $C
+xpm run link-dependencies --config $C
+xpm run setup   --config $C
 xpm run build     --config $C
 xpm run test      --config $C
 ```
 
-`install` and `link-deps` are needed once per configuration, or after the
+The former names still work for one release, as aliases of the new ones:
+`xpm run prepare` (now `setup`), `xpm run link-deps` and `link-deps-all` (now
+`link-dependencies` and `link-dependencies-all`), the `native-cmake-*`
+configurations (now `synthetic-posix-cmake-*`, the platform folder
+`platforms/synthetic-posix/`, as in the upstream suite) and the
+`test-native-cmake*` actions. An old configuration name has its own build
+folder (`build/native-cmake-sys-debug/`).
+
+`install` and `link-dependencies` are needed once per configuration, or after the
 build folder was deleted. After a change that failed to build, delete the
 test's image before running it again: CTest otherwise runs the previous image.
 
 ## 4. Run everything, automatically
 
-From `micro-os-plus-iii/tests`. Every group action runs `prepare`, `build` and
+From `micro-os-plus-iii/tests`. Every group action runs `setup`, `build` and
 `test` for the `-debug` and then the `-release` configuration of each member,
 and stops at the first failure.
 
 | Command | Scope |
 | --- | --- |
-| `xpm run test-all` | `test-native-cmake`, `test-cortex-cmake`, `test-smp-cmake` |
-| `xpm run test-native-cmake-sys` | POSIX host, system compiler |
-| `xpm run test-native-cmake` | POSIX host, xPack GCC 11–14 and clang 16–19 (clang 13–15 are listed but only echoed); on macOS the system compiler |
+| `xpm run test-all` | `test-synthetic-posix-cmake`, `test-cortex-cmake`, `test-smp-cmake` |
+| `xpm run test-synthetic-posix-cmake-sys` | POSIX host, system compiler |
+| `xpm run test-synthetic-posix-cmake` | POSIX host, xPack GCC 11–14 and clang 16–19 (clang 13–15 are listed but only echoed); on macOS the system compiler |
 | `xpm run test-cortex-cmake` | QEMU Cortex-M0, M3, M4F, M7F |
 | `xpm run test-smp-cmake` | AArch32 and AArch64 Pi Zero 2 W and Pi 3 B, `2xcortex-m33`, `pico2-1cpu`, `cortexm-pico2`, `cortexm-pico2-rp2350b-psram` |
 | `xpm run test-qemu-riscv-cmake` | QEMU RISC-V `virt`: `qemu-riscv64` and `qemu-riscv32` |
@@ -146,7 +154,7 @@ omits the Pi 4 B, the hardware-only boards and RISC-V, so run their own
 | Cortex-M upstream | `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi`, `raspberrypi-pico` | upstream's platforms (see the catalogue, §10) |
 | RISC-V QEMU | `qemu-riscv64`, `qemu-riscv32` | QEMU `virt` (RV64GC; RV32IMAC without an FPU) |
 | RISC-V boards | `riscv-milkv-duo`, `riscv-pico2`, `riscv-pico2-rp2350b-psram`, `riscv-visionfive2-lite`, `riscv-mangopi-mq-pro`, `riscv-ch32v307-evt` | the board: OpenOCD (vendor forks for the Pico 2 boards and the CH32V307) or `xfel` (MangoPi) |
-| POSIX host | `native-cmake-sys`, `native-cmake-gcc*`, `native-cmake-clang*` | the PC, as a process |
+| POSIX host | `synthetic-posix-cmake-sys`, `synthetic-posix-cmake-gcc*`, `synthetic-posix-cmake-clang*` | the PC, as a process |
 
 Each platform has a debug and a release configuration. The board and QEMU
 releases use `MinSizeRel`; the native releases use `Release`.
@@ -335,7 +343,7 @@ same two variables serve the RISC-V Wi-Fi tests.
 | Symptom | Cause / fix |
 | --- | --- |
 | `No tests were found!!!` | the action used `-LE hwd` on a hardware-only board: use its `test` or `test-hwd`, or `ctest -L hwd` |
-| `… is not linked into this build folder` | run `xpm run link-deps --config <C>` (after a build folder was deleted, `install` first) |
+| `… is not linked into this build folder` | run `xpm run link-dependencies --config <C>` (after a build folder was deleted, `install` first) |
 | `link-local: <package> not found` | the package is neither `<workspace>/<package>` nor `<workspace>/*/<package>` |
 | a board test waits for ever | check the UART; some tests are PC-driven or need `y`; see the folder's README |
 | a host script with `--serial` never sees the board | a terminal holds the port (7.1): close it, or give the address |
@@ -359,8 +367,8 @@ cd micro-os-plus-iii/tests
 
 # one configuration
 xpm run install   --config C
-xpm run link-deps --config C
-xpm run prepare   --config C
+xpm run link-dependencies --config C
+xpm run setup   --config C
 xpm run build     --config C
 xpm run test      --config C        # no board
 xpm run test-hwd  --config C        # the board

@@ -88,7 +88,7 @@ set (UOS_BOARD_CAPS smp sdcard led)
 # portable storage tests (UOS_TESTS_STORAGE) link, under @xpacks/chan-fatfs.
 set (UOS_BOARD_SD_POSIX micro-os-plus::devices-hostfile-sd
                         micro-os-plus::devices-storage-posix)
-set (UOS_BOARD_SRC_DIR "${CMAKE_SOURCE_DIR}/platforms/native")
+set (UOS_BOARD_SRC_DIR "${CMAKE_SOURCE_DIR}/platforms/${PLATFORM_NAME}")
 
 add_library (board-native-interface INTERFACE EXCLUDE_FROM_ALL)
 target_include_directories (board-native-interface INTERFACE

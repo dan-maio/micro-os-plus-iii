@@ -26,7 +26,7 @@ target_link_libraries (
     # The generic Cortex-M4F port (brings the kernel, micro-os-plus::iii).
     micro-os-plus::cortexm-qemu-m4f
     # CMSIS Cortex-M core headers (core_cm4.h).
-    xpack-3rd-party::arm-cmsis-core-m
+    xpack-3rd-party::arm-cmsis-core-cortex-m
     # The generic QEMU device: vector table + CMSIS.
     micro-os-plus::device
     # The kernel's optional groups the startup and the C library need.

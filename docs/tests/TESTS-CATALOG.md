@@ -572,7 +572,8 @@ automatic, plus the CDC-ACM and HID cases driven from the PC host).
 The upstream `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi` and
 `raspberrypi-pico` platforms did not configure on the reference `smp` branch
 (the Cortex-M port did not find the kernel through their xpacks path). On
-2026-11-30 they configured, with the ports linked by `link-dependencies` and
-`arm-cmsis-core` 5.4.0-6 (5.4.0-7 lacks the `arm-cmsis-core-m` target these
-platforms link), and register 4 / 3 / 3 / 3 cases
-([`TEST-List.md`](TEST-List.md) §8). They were not built.
+2026-11-30 they configured, with the ports linked by `link-dependencies`, and
+register 4 / 3 / 3 / 3 cases ([`TEST-List.md`](TEST-List.md) §8). On
+2026-12-02, with the suite's third-party packages (`arm-cmsis-core` 5.4.0-7,
+whose Cortex-M target is `xpack-3rd-party::arm-cmsis-core-cortex-m`), all four
+build; they were not run (no board here).

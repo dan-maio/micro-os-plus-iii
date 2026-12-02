@@ -23,9 +23,9 @@ set (
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-storage"
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-bcm283x"
   # The CMSIS-OS validator, needed only when cmsis-os-validator is built.
-  "${CMAKE_SOURCE_DIR}/xpacks/@xpacks/arm-cmsis-rtos-validator"
+  "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/arm-cmsis-rtos-validator"
   # The Chan FatFs POSIX integration rtos-apis' test-chan-fatfs.cpp needs.
-  "${CMAKE_SOURCE_DIR}/xpacks/@xpacks/chan-fatfs"
+  "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/chan-fatfs"
 )
 
 # -----------------------------------------------------------------------------

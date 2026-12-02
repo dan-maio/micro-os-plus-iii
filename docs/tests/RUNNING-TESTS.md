@@ -66,8 +66,8 @@ xpm run link-dependencies-all        # link the ports and device packages into e
 ```
 
 `link-dependencies-all` also runs the project-level `link-dependencies`, which links
-`@micro-os-plus/build-helper`, `@xpacks/arm-cmsis-rtos-validator` and
-`@xpacks/chan-fatfs` with `xpm link`; those three are the only machine-wide
+`@micro-os-plus/build-helper`, `@xpack-3rd-party/arm-cmsis-rtos-validator` and
+`@xpack-3rd-party/chan-fatfs` with `xpm link`; those three are the only machine-wide
 links the tests use.
 
 A single configuration can be prepared instead:

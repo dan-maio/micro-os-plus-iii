@@ -141,7 +141,7 @@ A configuration with `"hidden": true` is a mixin, inherited by the others:
 | `native-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions`, `riscv-actions` | `install` and `link-dependencies` (the port and device packages that family links, §2) |
 | `gccNN-dependencies`, `clangNN-dependencies`, `gcc-latest-dependencies`, `clang-latest-dependencies`, `arm-none-eabi-gcc-dependencies`, `aarch32-dependencies`, `aarch32-luckfox-lyra-dependencies`, `aarch64-dependencies`, `riscv-dependencies` | the pinned compilers (and, for RISC-V, `qemu-riscv` and `openocd`) |
 | `native-dependencies` | `libucontext` |
-| `arm-cmsis-dependencies`, `arm-cmsis-core-dependencies` | `@xpacks/arm-cmsis`, `@xpack-3rd-party/arm-cmsis-core` |
+| `arm-cmsis-core-dependencies` | `@xpack-3rd-party/arm-cmsis-core` 5.4.0-7 (target `xpack-3rd-party::arm-cmsis-core-cortex-m`) |
 | `cortexm-dependencies` | nothing today (an empty mixin) |
 | `qemu-arm-dependencies`, `openocd-dependencies` | emulator and probe tools |
 | `clang-gcc14-properties` | clang 16–18 against the xPack GCC 14 libstdc++ |

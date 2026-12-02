@@ -24,7 +24,7 @@ set (
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-storage"
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-rk3506"
   # The Chan FatFs POSIX I/O integration (the portable storage tests).
-  "${CMAKE_SOURCE_DIR}/xpacks/@xpacks/chan-fatfs"
+  "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/chan-fatfs"
 )
 
 # -----------------------------------------------------------------------------

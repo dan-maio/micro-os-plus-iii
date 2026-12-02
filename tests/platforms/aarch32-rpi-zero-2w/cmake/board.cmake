@@ -28,7 +28,7 @@ set (UOS_BOARD_LIBS  micro-os-plus::soc-bcm2837)
 
 # The card as a µOS++ POSIX I/O block device (sd::block_device), with no file
 # system of its own: what the portable storage tests (UOS_TESTS_STORAGE) link,
-# under @xpacks/chan-fatfs.
+# under @xpack-3rd-party/chan-fatfs.
 set (UOS_BOARD_SD_POSIX  micro-os-plus::devices-sd-posix)
 
 # The onboard green ACT LED is a plain SoC GPIO, number 29. led.hpp's own

@@ -32,16 +32,8 @@
         "local": "link",
         "platforms": "all"
       },
-      "@xpacks/arm-cmsis-rtos-validator": {
-        "specifier": "github:xpacks/arm-cmsis-rtos-validator#v1.0.0-4",
-        "local": "link",
-        "platforms": "all"
-      },
-      "@xpacks/chan-fatfs": {
-        "specifier": "github:xpacks/chan-fatfs#v0.13.1-5",
-        "local": "link",
-        "platforms": "all"
-      }
+      "@xpack-3rd-party/arm-cmsis-rtos-validator": "github:xpack-3rd-party/arm-cmsis-rtos-validator-xpack#v1.0.0-5",
+      "@xpack-3rd-party/chan-fatfs": "github:xpack-3rd-party/chan-fatfs-xpack#v0.13.1-6"
     },
     "properties": {
       "buildFolderRelativePath": "{{ 'build' | path_join: configuration.name | to_filename | downcase }}",
@@ -109,8 +101,8 @@
       ],
       "link-dependencies": [
         "xpm link @micro-os-plus/build-helper",
-        "xpm link @xpacks/arm-cmsis-rtos-validator",
-        "xpm link @xpacks/chan-fatfs"
+        "xpm link @xpack-3rd-party/arm-cmsis-rtos-validator",
+        "xpm link @xpack-3rd-party/chan-fatfs"
       ],
       "test": [
         "xpm run test-qemu-cortex-m7f-cmake"
@@ -750,31 +742,17 @@
       "synthetic-posix-dependencies": {
         "hidden": true,
         "devDependencies": {
-          "@xpack-3rd-party/libucontext": {
-            "specifier": "github:xpack-3rd-party/libucontext-xpack#v1.2.0-5",
-            "local": "link",
-            "platforms": "all"
-          }
+          "@xpack-3rd-party/libucontext": "github:xpack-3rd-party/libucontext-xpack#v1.2.0-7"
         }
       },
       "cortexm-dependencies": {
         "hidden": true,
         "devDependencies": {}
       },
-      "arm-cmsis-dependencies": {
-        "hidden": true,
-        "devDependencies": {
-          "@xpacks/arm-cmsis": {
-            "specifier": "github:xpacks/arm-cmsis#v4.5.0-7",
-            "local": "link",
-            "platforms": "all"
-          }
-        }
-      },
       "arm-cmsis-core-dependencies": {
         "hidden": true,
         "devDependencies": {
-          "@xpack-3rd-party/arm-cmsis-core": "5.4.0-6"
+          "@xpack-3rd-party/arm-cmsis-core": "5.4.0-7"
         }
       },
       "arm-none-eabi-gcc-dependencies": {
@@ -1312,7 +1290,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
@@ -1342,7 +1319,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
@@ -1372,7 +1348,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
@@ -1402,7 +1377,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
@@ -1556,11 +1530,11 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
           "openocd-dependencies",
-          "short-win-paths-properties"
+          "short-win-paths-properties",
+          "arm-cmsis-core-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
@@ -1587,11 +1561,11 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
           "openocd-dependencies",
-          "short-win-paths-properties"
+          "short-win-paths-properties",
+          "arm-cmsis-core-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
@@ -1618,7 +1592,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
@@ -1648,7 +1621,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-cmsis-core-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
@@ -1678,7 +1650,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "openocd-dependencies",
           "short-win-paths-properties"
@@ -1708,11 +1679,11 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "qemu-arm-dependencies",
           "openocd-dependencies",
-          "short-win-paths-properties"
+          "short-win-paths-properties",
+          "arm-cmsis-core-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
@@ -1739,7 +1710,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "openocd-dependencies",
           "short-win-paths-properties"
@@ -1769,7 +1739,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "openocd-dependencies",
           "short-win-paths-properties"
@@ -1799,7 +1768,6 @@
           "cortexm-actions",
           "cmake-actions",
           "cortexm-dependencies",
-          "arm-cmsis-dependencies",
           "arm-none-eabi-gcc-dependencies",
           "openocd-dependencies",
           "short-win-paths-properties"

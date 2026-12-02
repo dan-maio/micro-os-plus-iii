@@ -85,7 +85,7 @@ set (UOS_BOARD_NCPU ${NCPU})
 set (UOS_BOARD_CAPS smp sdcard led)
 # The host-file card as a µOS++ POSIX I/O block device (sd::block_device of
 # micro-os-plus-iii-devices-storage), with no file system of its own: what the
-# portable storage tests (UOS_TESTS_STORAGE) link, under @xpacks/chan-fatfs.
+# portable storage tests (UOS_TESTS_STORAGE) link, under @xpack-3rd-party/chan-fatfs.
 set (UOS_BOARD_SD_POSIX micro-os-plus::devices-hostfile-sd
                         micro-os-plus::devices-storage-posix)
 set (UOS_BOARD_SRC_DIR "${CMAKE_SOURCE_DIR}/platforms/${PLATFORM_NAME}")

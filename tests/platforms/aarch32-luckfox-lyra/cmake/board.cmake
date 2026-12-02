@@ -49,7 +49,7 @@ set (UOS_BOARD_LIBS  "")
 
 # The card as a µOS++ POSIX I/O block device (sd::block_device), with no file
 # system of its own: what the portable storage tests (UOS_TESTS_STORAGE) link,
-# under @xpacks/chan-fatfs.
+# under @xpack-3rd-party/chan-fatfs.
 set (UOS_BOARD_SD_POSIX  micro-os-plus::devices-rk3506-sd-posix)
 
 # These Cortex-A7 are real OpenOCD `cortex_a` targets, which expect the

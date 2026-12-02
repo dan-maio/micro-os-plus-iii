@@ -27,7 +27,7 @@ target_link_libraries (
     # The generic Cortex-M33 port (brings the kernel, micro-os-plus::iii).
     micro-os-plus::cortexm-qemu-m33
     # CMSIS Cortex-M33 core headers (core_cm33.h).
-    xpack-3rd-party::arm-cmsis-core-m
+    xpack-3rd-party::arm-cmsis-core-cortex-m
     # The generic QEMU device: vector table + CMSIS.
     micro-os-plus::device
     # The kernel's optional groups the startup and the C library need.

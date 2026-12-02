@@ -29,7 +29,7 @@
 #   set (UOS_TESTS_STORAGE  <the tests that use the SD card: they get the card
 #                             as the posix-io block device /dev/sd (the
 #                             board's UOS_BOARD_SD_POSIX), the
-#                             @xpacks/chan-fatfs file system, and
+#                             @xpack-3rd-party/chan-fatfs file system, and
 #                             portable-test-storage.cpp, which mounts it at
 #                             /sd/. A portable test gets the mount before
 #                             os_main(); a board test (its tests.cmake adds

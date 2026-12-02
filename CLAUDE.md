@@ -139,29 +139,32 @@ application (or the test platform) must provide them on the include path:
 ## Build and test
 
 There is no standalone build at the top level; everything is driven
-from the `tests` folder with xpm (Node.js >= 20, xpm >= 0.20.8).
+from the `tests` folder with xpm (Node.js >= 20, xpm >= 0.23.2), inside the
+SMP suite (`micro-os-plus-iii-smp-suite`, where this repository is `rtos/`;
+run `xpm run xpm-link-submodules` at the suite's root first).
 Build folders are `tests/build/<configuration>`.
 
 ```sh
-# Top dependencies and default tests (QEMU Cortex-M7F)
+# Default group: native (synthetic POSIX) tests with the system compiler
 xpm run install -C tests
+xpm run link-dependencies -C tests
 xpm run test -C tests
 
-# Native (synthetic POSIX) tests with the system compiler
-xpm run install-synthetic-posix-cmake-sys -C tests
-xpm run test-synthetic-posix-cmake-sys -C tests
+# One pair (debug and release), for example QEMU Cortex-M3
+xpm run install-qemu-cortex-m3-cmake-gcc -C tests
+xpm run link-dependencies-qemu-cortex-m3-cmake-gcc -C tests
+xpm run test-qemu-cortex-m3-cmake-gcc -C tests
 
-# QEMU Cortex-M tests with the latest toolchain
-xpm run install-qemu-cortex-latest -C tests
-xpm run test-qemu-cortex-latest -C tests
-
-# Everything (all GCC/clang versions, all platforms)
+# Groups: -selected, -ci (as GitHub Actions), -latest, -all (all GCC/clang
+# versions and every emulated platform); the boards are only built
 xpm run install-all -C tests
+xpm run link-dependencies-all -C tests
 xpm run test-all -C tests
+xpm run build-boards -C tests
 
-# Same set as the GitHub Actions CI
-xpm run install-ci -C tests
-xpm run test-ci -C tests
+# Checks: every group names defined configurations; links into this suite
+xpm run check-groups -C tests
+xpm run check-links -C tests
 
 # Clean
 xpm run deep-clean -C tests
@@ -224,27 +227,27 @@ The board tests' guide is `docs/tests/TESTS-DEVELOPER-GUIDE.md`.
 
 `tests/deprecated/` is old material and is not built.
 
-### Working with local (writable) port repositories
+### Working with the ports (the suite's links)
 
-By default xpm installs the ports as read-only packages from the
-central xPacks store. To develop the core and a port together, link the
-sibling repositories:
+The ports, the device packages and the third-party packages are submodules of
+the SMP suite (`targets/architectures/*`, `targets/devices/*`, `3rd-party/*`),
+and the tests use them the suite's way:
 
 ```sh
-# Register the local repos as linkable packages (once), e.g.
-xpm link -C ../posix-arch/micro-os-plus-iii-posix-arch
-xpm link -C ../cortexm/micro-os-plus-iii-cortexm
-# (and the other ports and the micro-os-plus-iii-devices-* packages)
+# At the suite's root: register every submodule with xpm link
+# (machine-wide; one suite is active on a machine at a time)
+xpm run xpm-link-submodules
 
-# Link them into the per-configuration xpacks folders
+# In rtos/tests: link them into the per-configuration xpacks folders
 xpm run link-dependencies-all -C tests
 # or, for one configuration
 xpm run link-dependencies --config synthetic-posix-cmake-sys-debug -C tests
 ```
 
-`xpm run git-clone-deps -C tests` does the same, but clones fresh
-copies under `~/Work/...`; prefer the existing siblings when they are
-already present.
+`xpm run check-links -C tests` (also run first by every `setup` and `build`)
+fails when a link points into another checkout. A change to a port is
+committed inside its submodule (on its `smp` branch), then the new pointer in
+the suite.
 
 ## Formatting
 

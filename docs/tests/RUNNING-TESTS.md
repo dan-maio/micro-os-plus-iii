@@ -63,11 +63,13 @@ The AArch and Cortex-M ports carry no tests (their `test/` folder holds only
 cd micro-os-plus-iii-smp-suite
 xpm run xpm-link-submodules  # once, and whenever this suite becomes the active one
 cd rtos/tests
-xpm run install-all          # npm install; xpm install --all-configs
-xpm run link-dependencies-all        # link the ports and device packages into every configuration
+xpm run install-all          # the "all" group (§4): host and emulated platforms
+xpm run link-dependencies-all        # link their ports and device packages
+xpm run install-boards       # the hardware-only boards, when you use them
+xpm run link-dependencies-boards
 ```
 
-`link-dependencies-all` also runs the project-level `link-dependencies`, which links
+Every group action also runs the project-level `link-dependencies`, which links
 `@xpack-3rd-party/arm-cmsis-rtos-validator` and `@xpack-3rd-party/chan-fatfs`. The
 CMake helpers and toolchain files are the project's own (`tests/cmake/`), as in the
 suite.
@@ -115,8 +117,10 @@ The former names still work for one release, as aliases of the new ones:
 `link-dependencies` and `link-dependencies-all`), the `native-cmake-*`
 configurations (now `synthetic-posix-cmake-*`, the platform folder
 `platforms/synthetic-posix/`, as in the upstream suite) and the
-`test-native-cmake*` actions. An old configuration name has its own build
-folder (`build/native-cmake-sys-debug/`).
+`test-native-cmake*` actions, and the former group names (`test-cortex-cmake`,
+`test-smp-cmake`, `test-qemu-riscv-cmake`, `test-<platform>-cmake`,
+`build-riscv-<board>-cmake`, …), which now run the actions of §4. An old
+configuration name has its own build folder (`build/native-cmake-sys-debug/`).
 
 `install` and `link-dependencies` are needed once per configuration, or after the
 build folder was deleted. After a change that failed to build, delete the
@@ -124,24 +128,44 @@ test's image before running it again: CTest otherwise runs the previous image.
 
 ## 4. Run everything, automatically
 
-From `micro-os-plus-iii/tests`. Every group action runs `setup`, `build` and
-`test` for the `-debug` and then the `-release` configuration of each member,
-and stops at the first failure.
+From `rtos/tests`. The groups are the suite's: `install-<group>`,
+`link-dependencies-<group>`, `test-<group>`, `clean-<group>` and
+`clear-<group>`, for the groups below. They are made from the lists in
+`package.json` (`properties.configs-*`), so a group cannot name a configuration
+that does not exist: `xpm run check-groups` verifies it.
 
-| Command | Scope |
+| Group | Configurations (each with `-debug` and `-release`) |
 | --- | --- |
-| `xpm run test-all` | `test-synthetic-posix-cmake`, `test-cortex-cmake`, `test-smp-cmake` |
-| `xpm run test-synthetic-posix-cmake-sys` | POSIX host, system compiler |
-| `xpm run test-synthetic-posix-cmake` | POSIX host, xPack GCC 11–14 and clang 16–19 (clang 13–15 are listed but only echoed); on macOS the system compiler |
-| `xpm run test-cortex-cmake` | QEMU Cortex-M0, M3, M4F, M7F |
-| `xpm run test-smp-cmake` | AArch32 and AArch64 Pi Zero 2 W and Pi 3 B, `2xcortex-m33`, `pico2-1cpu`, `cortexm-pico2`, `cortexm-pico2-rp2350b-psram` |
-| `xpm run test-qemu-riscv-cmake` | QEMU RISC-V `virt`: `qemu-riscv64` and `qemu-riscv32` |
-| `xpm run test-<platform>-cmake` | one platform, debug and release |
-| `xpm run build-riscv-<board>-cmake` | builds one RISC-V board's hardware images (no test is run) |
+| *(none)*: `install`, `test`, … | `synthetic-posix-cmake-sys` (`-gcc` on Windows), as in the suite |
+| `-selected` | `synthetic-posix-cmake-gcc` (not on macOS), `-clang`, `qemu-cortex-m0`, `qemu-cortex-m7f`, `2xcortex-m33` |
+| `-ci` | `synthetic-posix-cmake-gcc` (not on macOS), `-clang`, `qemu-cortex-m0`, `m3`, `m7f`, `2xcortex-m33` (the GitHub Actions set) |
+| `-latest` | `synthetic-posix-cmake-gcc` (not on macOS), `-clang`, and every emulated platform (below) |
+| `-all` | `synthetic-posix-cmake-sys`, GCC 11–14 (not on macOS), clang 16–19, and every emulated platform |
+| `-boards` | the hardware-only boards (below); the groups only **build** them: `build-boards` |
 
-These groups run no hardware case. `test-all` is the upstream CI subset: it
-omits the Pi 4 B, the hardware-only boards and RISC-V, so run their own
-`test-<platform>-cmake` or `test-hwd` for those.
+The emulated platforms (`configs-emulated`) run their tests in QEMU without a
+board: `qemu-cortex-m0`, `m3`, `m4f`, `m7f`, `2xcortex-m33`, `pico2-1cpu`,
+`cortexm-pico`, `cortexm-pico2`, `cortexm-pico2-rp2350b-psram`, the AArch32 and
+AArch64 Pi Zero 2 W and Pi 3 B, `aarch64-rpi4b`, `qemu-riscv32`, `qemu-riscv64`.
+The hardware-only boards (`configs-boards`) are `aarch32-luckfox-lyra`, the
+Cortex-M `cortexm-nucleof411`, `cortexm-pico2-pizero`, `cortexm-weactf411`,
+`cortexm-weactf412`, `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi`,
+`raspberrypi-pico`, and the RISC-V boards `riscv-ch32v307-evt`,
+`riscv-mangopi-mq-pro`, `riscv-milkv-duo`, `riscv-pico2`,
+`riscv-pico2-rp2350b-psram`, `riscv-visionfive2-lite`.
+
+`test-<group>` runs `setup`, `build` and `test` for the `-debug` and then the
+`-release` configuration of each member, and stops at the first failure. The
+same actions exist for one pair: `install-<pair>`, `link-dependencies-<pair>`,
+`build-<pair>` (`setup` and `build`), `test-<pair>`, `clean-<pair>`,
+`clear-<pair>`, where `<pair>` is `<platform>-cmake-<toolchain>`, for example
+`xpm run test-aarch64-rpi4b-cmake-gcc` or `xpm run build-riscv-milkv-duo-cmake-gcc`.
+
+The groups run no hardware case: the `test` of a configuration excludes the
+`hwd` tests, and the boards are only built. Run a board with its `test-hwd`
+(§6). `clear` empties a build folder but keeps its `xpacks/`; it also drops
+the CMake cache, with the `-D` settings you gave (the Wi-Fi credentials, for
+example).
 
 ## 5. All architectures and platforms
 
@@ -380,7 +404,7 @@ xpm run test-hwd  --config C        # the board
 xpm run test-all
 
 # one platform, debug + release
-xpm run test-<platform>-cmake
+xpm run test-<platform>-cmake-gcc
 
 # one CTest case
 ctest --test-dir build/C -R '^<case>$' -V

@@ -178,9 +178,19 @@ excludes the hardware tests on the configurations that have them.
 
 | kind | actions |
 |---|---|
-| per configuration | `install`, `link-dependencies`, `setup`, `build`, `test`, `clean`; `test-hwd` on the board configurations |
-| groups (no `--config`) | `test-synthetic-posix-cmake[-<compiler>]`, `test-cortex-cmake`, `test-qemu-cortex-m*-cmake`, `test-smp-cmake`, `test-qemu-riscv-cmake`, `test-<platform>-cmake`, `test-all`, `build-aarch32-luckfox-lyra-cmake`, `build-riscv-<board>-cmake` |
-| housekeeping | `install-all`, `link-dependencies-all`, `clean-all`, `deep-clean`, `git-*-deps` |
+| per configuration | `install`, `link-dependencies`, `setup`, `build`, `test`, `clean`, `clear`; `test-hwd` on the board configurations |
+| per pair (no `--config`) | `install-`, `link-dependencies-`, `build-`, `test-`, `clean-`, `clear-<platform>-cmake-<toolchain>`: one matrix action each, over `properties.configs-pairs` |
+| groups (no `--config`) | `install`, `link-dependencies`, `test`, `clean`, `clear`, each alone (the default group) and with `-selected`, `-ci`, `-latest`, `-all`; `install-boards`, `link-dependencies-boards`, `build-boards`, `clean-boards`, `clear-boards` |
+| checks | `check-groups` (every name a group uses is defined), `check-links` (§2) |
+| housekeeping | `deep-clean`; the former names (`test-cortex-cmake`, `test-smp-cmake`, `test-<platform>-cmake`, …), kept for one release |
+
+The groups are the suite's: lists of pairs in `properties` (`configs-selected`,
+`configs-ci`, `configs-emulated`, `configs-boards`, `native-gcc-versions`,
+`native-clang-versions`, and their `-non-darwin` variants), expanded by the
+`compute-<group>-configs` and `actions-*-for-configs` templates. To add a
+platform, add its pair to `configs-emulated` or `configs-boards`; the per-pair
+actions and the groups follow, and `xpm run check-groups` must report 0
+undefined names.
 
 There are no per-test actions: one test is one CTest case, selected with
 `ctest -R` in the build folder (§7). A group action stops at the first

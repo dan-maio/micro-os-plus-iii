@@ -71,9 +71,9 @@ xpm run build   --config aarch32-rpi3b-cmake-gcc-debug
 ```
 
 or a whole board, debug and release, prepared, built and tested under QEMU:
-`xpm run test-aarch32-rpi3b-cmake` (and `test-aarch64-rpi4b-cmake`, … ;
-`xpm run test-smp-cmake` for all the emulated SMP boards). The Lyra has
-`xpm run build-aarch32-luckfox-lyra-cmake`.
+`xpm run test-aarch32-rpi3b-cmake-gcc` (and `test-aarch64-rpi4b-cmake-gcc`, … ;
+`xpm run test-latest` for every emulated platform). The Lyra, a hardware-only
+board, has `xpm run build-aarch32-luckfox-lyra-cmake-gcc`.
 
 The Pi 3 B platforms use the Zero 2 W's board code with `BOARD_RPI3B` and
 their own linker script. The board facts (flags, CPU count, linker scripts,

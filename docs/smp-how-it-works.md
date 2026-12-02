@@ -1595,13 +1595,13 @@ machine it takes through the port headers (`port_cpu_id`,
 
 ## 15.2 Running them
 
-From `micro-os-plus-iii/tests`:
+From `rtos/tests` in the SMP suite:
 
 ```bash
-xpm run test-smp-cmake             # the eight QEMU-capable SMP configurations
-xpm run test-aarch64-rpi4b-cmake   # one board's group
-xpm run test-2xcortex-m33-cmake    # QEMU dual Cortex-M33
-xpm run test-cortexm-pico2-cmake   # RP2350 board/QEMU group
+xpm run test-latest                    # the host and every emulated platform
+xpm run test-aarch64-rpi4b-cmake-gcc   # one board, debug and release, in QEMU
+xpm run test-2xcortex-m33-cmake-gcc    # QEMU dual Cortex-M33
+xpm run test-cortexm-pico2-cmake-gcc   # RP2350, in QEMU
 ```
 
 One configuration, step by step:

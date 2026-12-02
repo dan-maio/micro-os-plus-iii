@@ -1762,7 +1762,7 @@ and single-CPU tests, each with its own copy of the kernel and the port.
 ### Commands
 
 ```sh
-cd micro-os-plus-iii/tests
+cd micro-os-plus-iii-smp-suite/rtos/tests
 xpm run test-synthetic-posix-cmake-sys        # debug and release, the system compiler
 # or one configuration:
 xpm run setup --config synthetic-posix-cmake-sys-debug
@@ -2845,7 +2845,7 @@ async-signal-safe, and this lock is taken from signal handlers.
 | drivers | `micro-os-plus-iii-posix-arch/drivers/` |
 | the SD back-end | `micro-os-plus-iii-posix-arch/soc/native/` |
 | how CTest runs a test | `micro-os-plus-iii/tests/cmake/uos-tests-run.cmake` |
-| the xpm gate | `xpm run test-synthetic-posix-cmake` in `micro-os-plus-iii/tests` |
+| the xpm gate | `xpm run test-all` (the host with every compiler version) in `rtos/tests` |
 | the design decision | `docs/specs/2026-09-20-…-unification-design.md` §7.6, D12 |
 | the sibling ports | [`cortexm-port.md`](cortexm-port.md), [`history/tests-in-aarch32-aarch64.md`](history/tests-in-aarch32-aarch64.md) |
 

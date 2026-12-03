@@ -16,28 +16,63 @@
 #
 #   cmake -D OPENOCD=<openocd> -D ARGS=<openocd arguments, joined with '|'>
 #         -D EXPECT=<regex the session's output must match>
-#         -D WAIT=<seconds> -D LOG=<log file> -P uos-hwd-reset.cmake
+#         -D WAIT=<seconds> -D LOG=<log file>
+#         [-D REJECT=<regex>] [-D TRIES=<n>] -P uos-hwd-reset.cmake
 #
-# Fails when the session's output does not match EXPECT: OpenOCD did not reach
-# the board (off, not booted, the wrong probe), and the test then is not run.
+# A session fails when its output does not match EXPECT (OpenOCD did not reach
+# the board: off, not booted, the wrong probe), or when it matches REJECT: it
+# reached the board but could not drive it, so the reset may not have happened,
+# and the test would be loaded over the previous one, still running. REJECT
+# (the default below) names what only a failed session prints: a core not
+# examined, the probe's USB link losing commands, the probe held by another
+# OpenOCD, a dead scan chain. Not "Invalid ACK (7)" or "JTAG-DP STICKY ERROR":
+# a good reset of the Pi boards prints them too, once the watchdog has dropped
+# the debug link. A failed session is started again, up to TRIES times
+# (default 3), 3 s apart; the log keeps every attempt. When none succeeds the
+# fixture fails, and the test is not run.
 
 foreach (_v OPENOCD ARGS EXPECT WAIT LOG)
   if (NOT DEFINED ${_v})
     message (FATAL_ERROR "uos-hwd-reset.cmake: ${_v} is not set.")
   endif ()
 endforeach ()
+if (NOT DEFINED REJECT)
+  set (
+    REJECT
+    "Examination failed|Could not initialize the APB-AP|Could not read DSCR|error (reading|writing|submitting) USB|CMSIS-DAP command [A-Z_]+ failed|Resource busy|could not claim interface|scan chain interrogation failed"
+  )
+endif ()
+if (NOT DEFINED TRIES OR TRIES LESS 1)
+  set (TRIES 3)
+endif ()
 
 string (REPLACE "|" ";" _args "${ARGS}")
-execute_process (
-  COMMAND "${OPENOCD}" ${_args}
-  OUTPUT_VARIABLE _out ERROR_VARIABLE _out
-  TIMEOUT 60)
-file (WRITE "${LOG}" "${_out}")
+file (WRITE "${LOG}" "")
+foreach (_try RANGE 1 ${TRIES})
+  execute_process (
+    COMMAND "${OPENOCD}" ${_args}
+    OUTPUT_VARIABLE _out ERROR_VARIABLE _out
+    TIMEOUT 60)
+  file (APPEND "${LOG}" "===== attempt ${_try} of ${TRIES}\n${_out}\n")
 
-if (NOT _out MATCHES "${EXPECT}")
+  if (NOT _out MATCHES "${EXPECT}")
+    set (_why "did not reach the board")
+  elseif (_out MATCHES "${REJECT}")
+    set (_why "reached the board but could not drive it (${CMAKE_MATCH_0})")
+  else ()
+    set (_why "")
+    break ()
+  endif ()
+  message (STATUS "reset attempt ${_try} of ${TRIES} ${_why}")
+  if (_try LESS TRIES)
+    execute_process (COMMAND "${CMAKE_COMMAND}" -E sleep 3)
+  endif ()
+endforeach ()
+
+if (_why)
   message (FATAL_ERROR
-    "The reset session did not reach the board (see ${LOG}): power-cycle the "
-    "board, check its probe and wiring.")
+    "The reset session ${_why}, ${TRIES} times (see ${LOG}): power-cycle the "
+    "board, check its probe, its USB connection and its wiring.")
 endif ()
 
 message (STATUS "reset done; waiting ${WAIT} s for the board")

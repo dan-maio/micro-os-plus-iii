@@ -213,7 +213,9 @@ endfunction ()
 # default). RESET_*: a reset that drops the debug link, run in its own OpenOCD
 # session as a CTest fixture of the test, then RESET_WAIT seconds for the
 # board to come back; the test is not run if the session's output does not
-# match RESET_EXPECT. RETRY_*: a probe whose attach sometimes fails (a
+# match RESET_EXPECT, or shows that OpenOCD could not drive the board (a core
+# not examined, the probe's USB link losing commands: uos-hwd-reset.cmake's
+# REJECT), three sessions in a row. RETRY_*: a probe whose attach sometimes fails (a
 # garbage scan chain): OpenOCD runs through uos-hwd-retry.cmake, which starts
 # it again, up to RETRY_TRIES times, while its output matches RETRY_IF and not
 # RETRY_UNLESS. HOST_*: the test needs the PC's side (a host script):

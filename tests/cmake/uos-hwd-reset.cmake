@@ -25,9 +25,9 @@
 # and the test would be loaded over the previous one, still running. REJECT
 # (the default below) names what only a failed session prints: a core not
 # examined, the probe's USB link losing commands, the probe held by another
-# OpenOCD, a dead scan chain. Not "Invalid ACK (7)" or "JTAG-DP STICKY ERROR":
-# a good reset of the Pi boards prints them too, once the watchdog has dropped
-# the debug link. A failed session is started again, up to TRIES times
+# OpenOCD, a dead scan chain. Not what a good reset prints once it has dropped
+# the debug link: "Invalid ACK (7)" and "JTAG-DP STICKY ERROR" (the Pi boards'
+# watchdog), "Could not read DSCR register" (the Lyra's global reset). A failed session is started again, up to TRIES times
 # (default 3), 3 s apart; the log keeps every attempt. When none succeeds the
 # fixture fails, and the test is not run.
 
@@ -39,7 +39,7 @@ endforeach ()
 if (NOT DEFINED REJECT)
   set (
     REJECT
-    "Examination failed|Could not initialize the APB-AP|Could not read DSCR|error (reading|writing|submitting) USB|CMSIS-DAP command [A-Z_]+ failed|Resource busy|could not claim interface|scan chain interrogation failed"
+    "Examination failed|Could not initialize the APB-AP|error (reading|writing|submitting) USB|CMSIS-DAP command [A-Z_]+ failed|Resource busy|could not claim interface|scan chain interrogation failed"
   )
 endif ()
 if (NOT DEFINED TRIES OR TRIES LESS 1)

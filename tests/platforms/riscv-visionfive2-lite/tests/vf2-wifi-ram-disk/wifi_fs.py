@@ -33,6 +33,7 @@ Copyright (c) 2026 Dan. MIT license.
 """
 
 import argparse
+import errno
 import os
 import socket
 import sys
@@ -49,8 +50,27 @@ class BoardError(RuntimeError):
 class Board:
     """One TCP connection to the board's RAM-disk file server."""
 
-    def __init__(self, host, port=DEFAULT_TCP_PORT, timeout=30.0):
-        self.sock = socket.create_connection((host, port), timeout=timeout)
+    # Errors of a connection attempt that a weak radio link explains (a lost
+    # ARP exchange gives EHOSTUNREACH): the attempt is made again.
+    RETRY_ERRNOS = (errno.EHOSTUNREACH, errno.ENETUNREACH, errno.ETIMEDOUT,
+                    errno.ECONNREFUSED)
+
+    def __init__(self, host, port=DEFAULT_TCP_PORT, timeout=30.0,
+                 tries=5, pause=2.0):
+        for attempt in range(1, tries + 1):
+            try:
+                self.sock = socket.create_connection((host, port),
+                                                     timeout=timeout)
+                break
+            except OSError as error:
+                retryable = (isinstance(error, socket.timeout)
+                             or error.errno in self.RETRY_ERRNOS)
+                if not retryable or attempt == tries:
+                    raise
+                print(f"  connect to {host}:{port} failed ({error}), "
+                      f"attempt {attempt} of {tries}; again in {pause:g} s",
+                      file=sys.stderr, flush=True)
+                time.sleep(pause)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.buffer = bytearray()
 

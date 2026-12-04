@@ -48,6 +48,12 @@
 
 extern "C"
 {
+#if defined(__APPLE__)
+  // The common end of the portable tests (board-tests/portable-test-end.cpp),
+  // called directly on macOS, whose linker has no --wrap.
+  int
+  __wrap_os_main (int argc, char* argv[]);
+#endif
   extern char __heap_start[];
   extern char __heap_end[];
   extern char __fiq_stack_top[];
@@ -108,7 +114,13 @@ extern "C"
     // threads are still alive, which has been observed to block instead of
     // ending. The std::exit() below is only the fallback for a build without
     // SEMIHOST.
+#if defined(__APPLE__)
+    // The Mach-O linker has no --wrap: a portable test (one that links the
+    // wrapper) is entered through the wrapper explicitly.
+    int code = __wrap_os_main (0, nullptr);
+#else
     int code = os_main (0, nullptr);
+#endif
     std::exit (code);
   }
 

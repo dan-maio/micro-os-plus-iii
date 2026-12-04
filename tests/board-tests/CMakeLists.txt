@@ -176,7 +176,12 @@ if ((UOS_TESTS_PORTABLE OR UOS_TESTS_SUITES)
     target_sources (${PLATFORM_NAME}-test-startup INTERFACE
       "${CMAKE_CURRENT_SOURCE_DIR}/portable-test-end.cpp")
   endif ()
-  target_link_options (${PLATFORM_NAME}-test-startup INTERFACE "-Wl,--wrap=os_main")
+  # The Mach-O linker (macOS, the native platform) has no --wrap: there the
+  # platform's main() calls __wrap_os_main() itself, and the wrapper defines
+  # __real_os_main() as a call to os_main() (portable-test-end.cpp).
+  if (NOT APPLE)
+    target_link_options (${PLATFORM_NAME}-test-startup INTERFACE "-Wl,--wrap=os_main")
+  endif ()
   # The platform's own headers (include/), as upstream's portable tests see
   # them (blinky's blink-led.h): clock-test's reference-clock.h; then the
   # common ones a platform may override there (blink-led.h).

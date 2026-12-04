@@ -37,8 +37,21 @@
 #include <semihosting.hpp>
 #endif
 
+#if defined(__APPLE__)
+// No --wrap on Mach-O: the native platform's main() calls __wrap_os_main()
+// directly, and the test's own os_main() is reached from here.
 extern "C" int
 __real_os_main (int argc, char* argv[]);
+
+extern "C" int
+__real_os_main (int argc, char* argv[])
+{
+  return os_main (argc, argv);
+}
+#else
+extern "C" int
+__real_os_main (int argc, char* argv[]);
+#endif
 
 extern "C" int
 __wrap_os_main (int argc, char* argv[]);

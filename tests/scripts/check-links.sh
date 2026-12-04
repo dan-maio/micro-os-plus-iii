@@ -35,7 +35,16 @@ else
   suite_path="$(cd "${suite_path}" && pwd -P)"
 fi
 tests_path="${suite_path}/rtos/tests"
-store="${XPACKS_STORE:-${HOME}/.local/xPacks}"
+# The store, as xpm chooses it: XPACKS_STORE_FOLDER (or the former
+# XPACKS_REPO_FOLDER), else the platform's default (macOS ~/Library/xPacks,
+# Windows %APPDATA%\xPacks, the others ~/.local/xPacks). XPACKS_STORE, this
+# script's own name, still overrides them.
+case "$(uname -s)" in
+  Darwin) default_store="${HOME}/Library/xPacks" ;;
+  MINGW* | MSYS* | CYGWIN*) default_store="${APPDATA:-${HOME}}/xPacks" ;;
+  *) default_store="${HOME}/.local/xPacks" ;;
+esac
+store="${XPACKS_STORE:-${XPACKS_STORE_FOLDER:-${XPACKS_REPO_FOLDER:-${default_store}}}}"
 store="$(cd "${store}" 2>/dev/null && pwd -P || echo "${store}")"
 status=0
 

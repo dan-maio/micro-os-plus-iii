@@ -75,6 +75,27 @@ uos_platform_prologue (void) __attribute__ ((weak));
 extern "C" void
 uos_test_prologue (void) __attribute__ ((weak));
 
+#if defined(__APPLE__)
+// A static Mach-O link does not resolve an undefined weak reference to null,
+// as ELF does: on macOS the three hooks get empty weak definitions, which a
+// definition elsewhere replaces. Calling an empty one is the same as not
+// calling it.
+extern "C" void
+uos_test_storage_start (void)
+{
+}
+
+extern "C" void
+uos_platform_prologue (void)
+{
+}
+
+extern "C" void
+uos_test_prologue (void)
+{
+}
+#endif
+
 extern "C" int
 __wrap_os_main (int argc, char* argv[])
 {

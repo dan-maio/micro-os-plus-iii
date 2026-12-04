@@ -58,10 +58,30 @@ endfunction ()
 # file system allows it) for each run, deleted when the run ends: a boot card's
 # layout, MBR + FAT32 (board-tests/sd-image.py; sd_test's with a host-written
 # seed.bin).
+# uos_tests_skipped_on_host (<app> <out>)
+#
+# On a macOS host the tests that use the SD card or the network are not
+# registered: the card image is made with sfdisk and mkfs.fat
+# (board-tests/sd-image.py), GNU/Linux tools, and the network tests need a
+# link. The images are still built.
+function (uos_tests_skipped_on_host _app _out)
+  set (_skip FALSE)
+  if (CMAKE_HOST_APPLE AND _app MATCHES
+      "^(sd_test|smp-mat-sdcard-test|smp-num-test|smp-pipeline-test|smp-shapes-test|wifi-net|wifi-tcp-server|eth-net|eth-tcp-server)$")
+    set (_skip TRUE)
+  endif ()
+  set (${_out} ${_skip} PARENT_SCOPE)
+endfunction ()
+
 function (uos_tests_add_qemu)
   cmake_parse_arguments (
     _a "" "NAME;APP;IMAGE;QEMU;SHIM;LOAD_ADDRESS" "MACHINE" ${ARGN}
   )
+
+  uos_tests_skipped_on_host ("${_a_APP}" _skip)
+  if (_skip)
+    return ()
+  endif ()
 
   if (_a_SHIM)
     set (_boot -kernel "${_a_SHIM}" -device "loader,file=${_a_IMAGE},addr=${_a_LOAD_ADDRESS}")
@@ -109,6 +129,10 @@ endfunction ()
 # sd-image.py, sd_test's with seed.bin), deleted when the run ends.
 function (uos_tests_add_host)
   cmake_parse_arguments (_a "" "NAME;APP;PROGRAM" "" ${ARGN})
+  uos_tests_skipped_on_host ("${_a_APP}" _skip)
+  if (_skip)
+    return ()
+  endif ()
   add_test (NAME "${_a_NAME}" COMMAND "${_a_PROGRAM}")
   uos_tests_timeout ("${_a_APP}" _timeout)
   set_tests_properties ("${_a_NAME}" PROPERTIES

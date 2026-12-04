@@ -104,6 +104,20 @@ target_compile_definitions (board-native-interface INTERFACE
   # OS_NCPU, which is per test.
   "PORT_GREETING=\"µOS++ POSIX synthetic host (host threads as CPUs)\""
 )
+# macOS: every test on libucontext (OS_INCLUDE_LIBUCONTEXT), as upstream's
+# native tests are. With the system ucontext, the SMP tests fail on Apple
+# Silicon (the stack check fails at the first switch), and only the suites
+# that already used libucontext passed there. Set on the board, which every
+# native test links, so the test, the kernel and the port see the same
+# definition.
+if (APPLE OR UOS_TEST_FORCE_LIBUCONTEXT)
+  target_compile_definitions (board-native-interface INTERFACE
+    "OS_INCLUDE_LIBUCONTEXT="
+  )
+  target_link_libraries (board-native-interface INTERFACE
+    xpack-3rd-party::libucontext
+  )
+endif ()
 add_library (micro-os-plus::board ALIAS board-native-interface)
 
 # -----------------------------------------------------------------------------

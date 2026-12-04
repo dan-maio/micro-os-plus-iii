@@ -99,6 +99,18 @@ endforeach ()
 # TC_ThreadInterrupts fails; * the message queue's send()/receive() must
 # reschedule after their critical section, or a receiver resumed by a send()
 # waits for the next tick and TC_MsgQWait's immediate assert fails.
+# Where the validator links libucontext (macOS: platform-library.cmake), the
+# package's own C sources must not see _GNU_SOURCE, as for the tests'
+# builder (tests/tests.cmake): glibc's REG_* collide with libucontext's. Set
+# here because the validator is built in this folder.
+if (TARGET xpack-3rd-party-libucontext-interface)
+  get_target_property (_ucontext_sources xpack-3rd-party-libucontext-interface
+                       INTERFACE_SOURCES)
+  if (_ucontext_sources)
+    set_source_files_properties (${_ucontext_sources} PROPERTIES
+                                 COMPILE_OPTIONS "-U_GNU_SOURCE")
+  endif ()
+endif ()
 add_executable (cmsis-os-validator-test)
 target_compile_definitions (
   cmsis-os-validator-test PRIVATE TRACE OS_USE_TRACE_POSIX_STDOUT

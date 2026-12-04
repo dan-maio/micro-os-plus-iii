@@ -106,12 +106,15 @@ static std::aligned_storage<sizeof (main_thread), alignof (main_thread)>::type
 
 /**
  * @brief Default implementation of `main()`.
+ *
+ * @details
+ * Weak, so that an application (or a test) may define its own `main()`.
+ * It used to be strong on macOS (the reason was not recorded); the linker
+ * of the macOS builds (ld64.lld) takes a strong `main()` over this one,
+ * and starts a program whose only `main()` is weak.
  */
-int
-#if !defined(__APPLE__)
-    __attribute__ ((weak))
-#endif
-    main (int argc, char* argv[])
+int __attribute__ ((weak))
+main (int argc, char* argv[])
 {
   using namespace os::rtos;
 

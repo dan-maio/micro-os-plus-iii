@@ -61,6 +61,14 @@ set (
 # Of those, the ones that use the SD card (here a host file): the card as the
 # posix-io block device /dev/sd, under the Chan FatFs file system.
 set (UOS_TESTS_STORAGE smp-num-test smp-pipeline-test)
+# Not on macOS: the card image is made with sfdisk and mkfs.fat
+# (board-tests/sd-image.py), GNU/Linux tools. (This platform has no network
+# tests.)
+if (APPLE)
+  list (REMOVE_ITEM UOS_TESTS_SOURCES ${UOS_TESTS_STORAGE})
+  list (REMOVE_ITEM UOS_TESTS_PORTABLE ${UOS_TESTS_STORAGE})
+  set (UOS_TESTS_STORAGE "")
+endif ()
 # Upstream's suites (tests/sources/<suite>/), on the platform's start-up. The
 # board builds them single-core (tests/tests.cmake): the port's OS_NCPU=1 leg.
 # The validator is registered below, as upstream's native platform does.

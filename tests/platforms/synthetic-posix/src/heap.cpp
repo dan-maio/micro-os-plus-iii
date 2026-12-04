@@ -53,6 +53,22 @@ __asm__ (".section .bss.uos_heap,\"aw\",@nobits\n"
          ".size __heap_start, __heap_end - __heap_start\n"
          ".previous\n");
 
+#elif defined(__APPLE__)
+
+// Mach-O: the same two labels, in a zero-fill section (no bytes in the file),
+// with the leading underscore that Mach-O adds to C names; .private_extern is
+// Mach-O's .hidden.
+__asm__ (".section __DATA,__uos_heap,zerofill\n"
+         ".p2align 4\n"
+         ".globl ___heap_start\n"
+         ".private_extern ___heap_start\n"
+         "___heap_start:\n"
+         ".space " UOS_STR (UOS_BOARD_HEAP_BYTES) "\n"
+         ".globl ___heap_end\n"
+         ".private_extern ___heap_end\n"
+         "___heap_end:\n"
+         ".text\n");
+
 #else
-#error "The native board defines its heap with ELF assembly; port it for this object format."
+#error "The native board defines its heap in assembly for ELF and Mach-O; port it for this object format."
 #endif

@@ -2353,13 +2353,11 @@ platform's `UOS_TESTS_SOURCES` / `UOS_TESTS_PORTABLE`; a host-only one is a
 folder `tests/platforms/synthetic-posix/tests/<name>/` with at least one `.cpp`, found
 by the builder's glob. Add a line to `tests.cmake` only if it needs a knob.
 
-**A new board** (say, macOS): a new platform `tests/platforms/<id>/` next to
+**A new board**: a new platform `tests/platforms/<id>/` next to
 `native/` (its facts, the headers, `src/{heap,smp,platform-support}.cpp`,
 `tests/`) and a configuration pair in `tests/package.json`. Nothing in the
-port's `CMakeLists.txt` changes. The work is in
-`host_cpu.cpp`: `SIGEV_THREAD_ID` does not exist on macOS, so the tick has to
-become a `kqueue` timer or a dispatch source, and `swapcontext` is deprecated
-there.
+port's `CMakeLists.txt` changes. macOS did not need a new board: it is
+handled inside the `synthetic-posix` platform and the port (see 24.9).
 
 **A new SD back-end**: a new file under the port's `soc/<id>/`,
 a new target, a new `#elif` in `sd.hpp`. Nothing existing changes — that is the
@@ -3385,6 +3383,16 @@ Three things to remember:
 
 ### 24.9 A second host board
 
+**Update, 2026-12-04.** macOS was finally handled inside the existing
+`synthetic-posix` platform, not as a second board: without per-thread timers
+a tick thread sends the tick (`SIGUSR2`) and the IPI (`SIGVTALRM`) to each
+CPU with `pthread_kill()`; every native test uses libucontext on Apple; the
+heap uses a Mach-O section; and the link avoids `--wrap` and undefined weak
+symbols. The tests build and start on macOS, but the secondary CPUs never
+receive their signals, so the SMP tests fail; the macOS CI runners are
+commented out. The full account is the suite's `MACOS-NATIVE-TESTS.md`. The
+rest of this section is the original plan, kept for reference.
+
 The layout is ready; the work is in `host_cpu.cpp`. A macOS board would be a
 new platform beside `synthetic-posix`, in the kernel's `tests/platforms/`:
 
@@ -3474,8 +3482,8 @@ void my_isr_work () { uart::uart1 << "tick " << n << "\n"; }   // write(2)
 - **chan-FatFs in `rtos-apis`.** The section is `#if 0`-ed because the kernel
   in this workspace carries no chan-fatfs at all, not because the host cannot
   do it.
-- **A second board.** It would be a different *host* — macOS, where
-  `SIGEV_THREAD_ID` does not exist. The directory structure is ready for it;
-  `host_cpu.cpp` is where the work is.
+- **macOS.** Handled inside `synthetic-posix` (a tick thread instead of
+  `SIGEV_THREAD_ID`; see 24.9), but the SMP tests fail there: the secondary
+  CPUs never receive their signals (the suite's `MACOS-NATIVE-TESTS.md`).
 - **`OS_NCPU=1` for the SMP tests.** Not possible without editing them
   (`cpu_affinity()`), and not worth it.

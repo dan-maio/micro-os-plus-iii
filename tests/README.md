@@ -39,7 +39,10 @@ There are 24 platforms under `platforms/`, grouped by the port they exercise:
 See [`docs/tests/TESTS-CATALOG.md`](../docs/tests/TESTS-CATALOG.md) for the
 full table with QEMU machines, CPU counts and probes.
 
-The tests are performed on GNU/Linux, macOS and Windows.
+In this SMP fork, the CI runs the tests on GNU/Linux (x64 and Arm). On macOS
+the native SMP tests fail (the secondary CPUs never receive their signals; see
+the suite's `MACOS-NATIVE-TESTS.md`), and the macOS runners are commented out;
+Windows is not verified.
 
 Exactly the same source files are used on all platforms, without changes.
 

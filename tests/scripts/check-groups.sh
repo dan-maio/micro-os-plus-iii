@@ -14,8 +14,8 @@
 
 # For every group action, check that each configuration it names is defined
 # (BUILD-AND-TEST.md, Appendix B.9), and that each action it calls exists;
-# the same for the per-pair actions and the former names. Nothing is run:
-# xpm only expands the actions (--dry-run).
+# the same for the family actions (test-<family>-cmake-all, upstream's
+# names). Nothing is run: xpm only expands the actions (--dry-run).
 #
 # Usage: check-groups.sh   (from rtos/tests; `xpm run check-groups`)
 
@@ -60,26 +60,22 @@ for group in ${groups}; do
   printf '%-18s %3d names, %d undefined\n' "${group}" "${count}" "${missing}"
 done
 
-# The former names: every action they call must exist.
-aliases="$(node -e '
-const a = require("./package.json").xpack.actions
-const names = Object.keys(a)
-const i = names.indexOf("clean-boards")
-for (const n of names.slice(i + 1)) if (!n.includes("{{")) console.log(n)
-')"
+# The family actions, as upstream names them: every action they call must
+# exist.
+aliases="test-synthetic-posix-cmake-all test-qemu-cortex-cmake-all"
 count=0
 missing=0
 for alias in ${aliases}; do
   for action in $(xpm run --dry-run "${alias}" 2>/dev/null |
-    sed -n 's/^> xpm run \([^ ]*\)$/\1/p' | sort -u); do
+    sed -n 's/^> xpm run \([^ ]*\)\( --ignore-errors\)\{0,1\}$/\1/p' | sort -u); do
     count=$((count + 1))
     if ! xpm run --dry-run "${action}" > /dev/null 2>&1; then
-      echo "error: former name ${alias}: action '${action}' is not defined"
+      echo "error: family action ${alias}: action '${action}' is not defined"
       missing=$((missing + 1))
       status=1
     fi
   done
 done
-printf '%-18s %3d names, %d undefined\n' "former names" "${count}" "${missing}"
+printf '%-18s %3d names, %d undefined\n' "family actions" "${count}" "${missing}"
 
 exit ${status}

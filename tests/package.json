@@ -74,6 +74,16 @@
         "19"
       ],
       "$comment-native-clang-versions": "clang 13, 14 and 15 have configurations but are left out of the groups, as before (they were echoed, not run).",
+      "builders": [
+        "cmake"
+      ],
+      "qemu-cortex-variants": [
+        "m0",
+        "m3",
+        "m4f",
+        "m7f"
+      ],
+      "$comment-qemu-cortex-variants": "As upstream's qemu-cortex-variants, without m33: the SMP suite has no single-core QEMU Cortex-M33 configuration (its 2xcortex-m33 is SMP).",
       "configs-selected-non-darwin": [
         "synthetic-posix-cmake-gcc"
       ],
@@ -382,6 +392,28 @@
           "{% assign config = matrix.pair %}{{ properties.actions-setup-build-test-for-config }}"
         ]
       },
+      "test-synthetic-posix-{{ matrix.builder }}-all": {
+        "matrix": {
+          "builder": [
+            "{{ properties.builders | join_lines }}"
+          ]
+        },
+        "template": [
+          "xpm run test-synthetic-posix-{{ matrix.builder }}-sys{% if os.platform != 'darwin' %} --ignore-errors{% endif %}",
+          "{% for version in properties.native-gcc-versions %}{% if os.platform == 'darwin' %}echo {% endif %}xpm run test-synthetic-posix-{{ matrix.builder }}-gcc{{ version }}{{ os.EOL }}{% endfor %}",
+          "{% for version in properties.native-clang-versions %}xpm run test-synthetic-posix-{{ matrix.builder }}-clang{{ version }}{{ os.EOL }}{% endfor %}"
+        ]
+      },
+      "test-qemu-cortex-{{ matrix.builder }}-all": {
+        "matrix": {
+          "builder": [
+            "{{ properties.builders | join_lines }}"
+          ]
+        },
+        "template": [
+          "{% for qemu-cortex-variant in properties.qemu-cortex-variants %}xpm run test-qemu-cortex-{{ qemu-cortex-variant }}-{{ matrix.builder }}-gcc{{ os.EOL }}{% endfor %}"
+        ]
+      },
       "clean-{{ matrix.pair }}": {
         "matrix": {
           "pair": [
@@ -391,205 +423,7 @@
         "template": [
           "{% assign configs = '' | split: '' | push: matrix.pair %}{{ properties.actions-clean-for-configs }}"
         ]
-      },
-      "test-qemu-cortex-m0-cmake": [
-        "xpm run test-qemu-cortex-m0-cmake-gcc"
-      ],
-      "test-qemu-cortex-m3-cmake": [
-        "xpm run test-qemu-cortex-m3-cmake-gcc"
-      ],
-      "test-qemu-cortex-m4f-cmake": [
-        "xpm run test-qemu-cortex-m4f-cmake-gcc"
-      ],
-      "test-qemu-cortex-m7f-cmake": [
-        "xpm run test-qemu-cortex-m7f-cmake-gcc"
-      ],
-      "test-raspberrypi-pico-cmake": [
-        "xpm run test-raspberrypi-pico-cmake-gcc"
-      ],
-      "test-nucleo-f411re-cmake": [
-        "xpm run test-nucleo-f411re-cmake-gcc"
-      ],
-      "test-nucleo-f767zi-cmake": [
-        "xpm run test-nucleo-f767zi-cmake-gcc"
-      ],
-      "test-nucleo-h743zi-cmake": [
-        "xpm run test-nucleo-h743zi-cmake-gcc"
-      ],
-      "test-aarch32-rpi-zero-2w-cmake": [
-        "xpm run test-aarch32-rpi-zero-2w-cmake-gcc"
-      ],
-      "test-aarch64-rpi-zero-2w-cmake": [
-        "xpm run test-aarch64-rpi-zero-2w-cmake-gcc"
-      ],
-      "test-aarch32-rpi3b-cmake": [
-        "xpm run test-aarch32-rpi3b-cmake-gcc"
-      ],
-      "test-aarch64-rpi3b-cmake": [
-        "xpm run test-aarch64-rpi3b-cmake-gcc"
-      ],
-      "test-aarch64-rpi4b-cmake": [
-        "xpm run test-aarch64-rpi4b-cmake-gcc"
-      ],
-      "test-2xcortex-m33-cmake": [
-        "xpm run test-2xcortex-m33-cmake-gcc"
-      ],
-      "test-pico2-1cpu-cmake": [
-        "xpm run test-pico2-1cpu-cmake-gcc"
-      ],
-      "test-cortexm-pico2-cmake": [
-        "xpm run test-cortexm-pico2-cmake-gcc"
-      ],
-      "test-cortexm-pico-cmake": [
-        "xpm run test-cortexm-pico-cmake-gcc"
-      ],
-      "test-cortexm-pico2-rp2350b-psram-cmake": [
-        "xpm run test-cortexm-pico2-rp2350b-psram-cmake-gcc"
-      ],
-      "build-riscv-milkv-duo-cmake": [
-        "xpm run build-riscv-milkv-duo-cmake-gcc"
-      ],
-      "build-riscv-pico2-cmake": [
-        "xpm run build-riscv-pico2-cmake-gcc"
-      ],
-      "build-riscv-pico2-rp2350b-psram-cmake": [
-        "xpm run build-riscv-pico2-rp2350b-psram-cmake-gcc"
-      ],
-      "build-riscv-visionfive2-lite-cmake": [
-        "xpm run build-riscv-visionfive2-lite-cmake-gcc"
-      ],
-      "build-riscv-mangopi-mq-pro-cmake": [
-        "xpm run build-riscv-mangopi-mq-pro-cmake-gcc"
-      ],
-      "build-riscv-ch32v307-evt-cmake": [
-        "xpm run build-riscv-ch32v307-evt-cmake-gcc"
-      ],
-      "build-aarch32-luckfox-lyra-cmake": [
-        "xpm run build-aarch32-luckfox-lyra-cmake-gcc"
-      ],
-      "test-qemu-riscv-cmake": [
-        "xpm run test-qemu-riscv64-cmake-gcc",
-        "xpm run test-qemu-riscv32-cmake-gcc"
-      ],
-      "test-cortex-cmake": [
-        "xpm run test-qemu-cortex-m0-cmake-gcc",
-        "xpm run test-qemu-cortex-m3-cmake-gcc",
-        "xpm run test-qemu-cortex-m4f-cmake-gcc",
-        "xpm run test-qemu-cortex-m7f-cmake-gcc"
-      ],
-      "clean-cortex-cmake": [
-        "xpm run clean-qemu-cortex-m0-cmake-gcc",
-        "xpm run clean-qemu-cortex-m3-cmake-gcc",
-        "xpm run clean-qemu-cortex-m4f-cmake-gcc",
-        "xpm run clean-qemu-cortex-m7f-cmake-gcc"
-      ],
-      "test-smp-cmake": [
-        "xpm run test-aarch32-rpi-zero-2w-cmake-gcc",
-        "xpm run test-aarch32-rpi3b-cmake-gcc",
-        "xpm run test-aarch64-rpi-zero-2w-cmake-gcc",
-        "xpm run test-aarch64-rpi3b-cmake-gcc",
-        "xpm run test-2xcortex-m33-cmake-gcc",
-        "xpm run test-pico2-1cpu-cmake-gcc",
-        "xpm run test-cortexm-pico2-cmake-gcc",
-        "xpm run test-cortexm-pico2-rp2350b-psram-cmake-gcc"
-      ],
-      "install-qemu-cortex-latest": [
-        "xpm install",
-        "xpm run install-qemu-cortex-m0-cmake-gcc",
-        "xpm run install-qemu-cortex-m3-cmake-gcc",
-        "xpm run install-qemu-cortex-m4f-cmake-gcc",
-        "xpm run install-qemu-cortex-m7f-cmake-gcc"
-      ],
-      "test-qemu-cortex-latest": [
-        "xpm run test-cortex-cmake"
-      ],
-      "run-qemu-cortex-latest": [
-        "xpm run test-cortex-cmake"
-      ],
-      "test-synthetic-posix-cmake": [
-        "{% if os.platform == 'darwin' %}xpm run test-synthetic-posix-cmake-sys{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc11{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc12{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc13{% endif %}",
-        "{% if os.platform != 'darwin' %}xpm run test-synthetic-posix-cmake-gcc14{% endif %}",
-        "xpm run test-synthetic-posix-cmake-clang16",
-        "xpm run test-synthetic-posix-cmake-clang17",
-        "xpm run test-synthetic-posix-cmake-clang18",
-        "xpm run test-synthetic-posix-cmake-clang19"
-      ],
-      "clean-synthetic-posix-cmake": [
-        "xpm run clean-synthetic-posix-cmake-sys",
-        "xpm run clean-synthetic-posix-cmake-gcc",
-        "xpm run clean-synthetic-posix-cmake-gcc11",
-        "xpm run clean-synthetic-posix-cmake-gcc12",
-        "xpm run clean-synthetic-posix-cmake-gcc13",
-        "xpm run clean-synthetic-posix-cmake-gcc14",
-        "xpm run clean-synthetic-posix-cmake-clang",
-        "xpm run clean-synthetic-posix-cmake-clang13",
-        "xpm run clean-synthetic-posix-cmake-clang14",
-        "xpm run clean-synthetic-posix-cmake-clang15",
-        "xpm run clean-synthetic-posix-cmake-clang16",
-        "xpm run clean-synthetic-posix-cmake-clang17",
-        "xpm run clean-synthetic-posix-cmake-clang18",
-        "xpm run clean-synthetic-posix-cmake-clang19"
-      ],
-      "link-deps": [
-        "xpm run link-dependencies"
-      ],
-      "link-deps-all": [
-        "xpm run link-dependencies-all"
-      ],
-      "test-native-cmake": [
-        "xpm run test-synthetic-posix-cmake"
-      ],
-      "install-native-cmake-sys": [
-        "xpm run install-synthetic-posix-cmake-sys"
-      ],
-      "test-native-cmake-sys": [
-        "xpm run test-synthetic-posix-cmake-sys"
-      ],
-      "test-native-cmake-gcc": [
-        "xpm run test-synthetic-posix-cmake-gcc"
-      ],
-      "test-native-cmake-gcc11": [
-        "xpm run test-synthetic-posix-cmake-gcc11"
-      ],
-      "test-native-cmake-gcc12": [
-        "xpm run test-synthetic-posix-cmake-gcc12"
-      ],
-      "test-native-cmake-gcc13": [
-        "xpm run test-synthetic-posix-cmake-gcc13"
-      ],
-      "test-native-cmake-gcc14": [
-        "xpm run test-synthetic-posix-cmake-gcc14"
-      ],
-      "test-native-cmake-clang": [
-        "xpm run test-synthetic-posix-cmake-clang"
-      ],
-      "test-native-cmake-clang13": [
-        "xpm run test-synthetic-posix-cmake-clang13"
-      ],
-      "test-native-cmake-clang14": [
-        "xpm run test-synthetic-posix-cmake-clang14"
-      ],
-      "test-native-cmake-clang15": [
-        "xpm run test-synthetic-posix-cmake-clang15"
-      ],
-      "test-native-cmake-clang16": [
-        "xpm run test-synthetic-posix-cmake-clang16"
-      ],
-      "test-native-cmake-clang17": [
-        "xpm run test-synthetic-posix-cmake-clang17"
-      ],
-      "test-native-cmake-clang18": [
-        "xpm run test-synthetic-posix-cmake-clang18"
-      ],
-      "test-native-cmake-clang19": [
-        "xpm run test-synthetic-posix-cmake-clang19"
-      ],
-      "clean-native-cmake": [
-        "xpm run clean-synthetic-posix-cmake"
-      ]
+      }
     },
     "buildConfigurations": {
       "cmake-actions": {

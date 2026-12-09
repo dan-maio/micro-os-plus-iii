@@ -112,15 +112,20 @@ xpm run build     --config $C
 xpm run test      --config $C
 ```
 
-The former names still work for one release, as aliases of the new ones:
-`xpm run prepare` (now `setup`), `xpm run link-deps` and `link-deps-all` (now
-`link-dependencies` and `link-dependencies-all`), the `native-cmake-*`
-configurations (now `synthetic-posix-cmake-*`, the platform folder
-`platforms/synthetic-posix/`, as in the upstream suite) and the
-`test-native-cmake*` actions, and the former group names (`test-cortex-cmake`,
-`test-smp-cmake`, `test-qemu-riscv-cmake`, `test-<platform>-cmake`,
-`build-riscv-<board>-cmake`, …), which now run the actions of §4. An old
-configuration name has its own build folder (`build/native-cmake-sys-debug/`).
+Some former names still work, as aliases of the new ones: `xpm run prepare`
+(now `setup`) and the `native-cmake-*` configurations (now
+`synthetic-posix-cmake-*`, the platform folder `platforms/synthetic-posix/`, as
+in the upstream suite); an old configuration name has its own build folder
+(`build/native-cmake-sys-debug/`). The former action names were removed on
+2026-12-09, as upstream has no such aliases: use `link-dependencies` and
+`link-dependencies-all` for `link-deps` and `link-deps-all`, the per-pair
+actions of §4 (`test-<platform>-cmake-gcc`, `build-<board>-cmake-gcc`,
+`test-synthetic-posix-cmake-<compiler>`) for `test-<platform>-cmake`,
+`build-<board>-cmake` and `test-native-cmake-*`, `test-qemu-cortex-cmake-all`
+for `test-cortex-cmake` and `test-qemu-cortex-latest`,
+`test-synthetic-posix-cmake-all` for `test-synthetic-posix-cmake`, and the
+groups of §4 for the other group names (`test-smp-cmake`,
+`test-qemu-riscv-cmake`, …).
 
 `install` and `link-dependencies` are needed once per configuration, or after the
 build folder was deleted. After a change that failed to build, delete the
@@ -160,6 +165,12 @@ same actions exist for one pair: `install-<pair>`, `link-dependencies-<pair>`,
 `build-<pair>` (`setup` and `build`), `test-<pair>`, `clean-<pair>`,
 `clear-<pair>`, where `<pair>` is `<platform>-cmake-<toolchain>`, for example
 `xpm run test-aarch64-rpi4b-cmake-gcc` or `xpm run build-riscv-milkv-duo-cmake-gcc`.
+
+Two family actions, with the names and the matrix form of the upstream suite,
+run one family in turn: `test-qemu-cortex-cmake-all` (QEMU Cortex-M0, M3, M4F
+and M7F) and `test-synthetic-posix-cmake-all` (the native `-sys` configuration,
+errors ignored except on macOS, then GCC 11 to 14, not on macOS, and clang 16 to
+19).
 
 The groups run no hardware case: the `test` of a configuration excludes the
 `hwd` tests, and the boards are only built. Run a board with its `test-hwd`

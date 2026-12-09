@@ -62,19 +62,20 @@ All commands run from this `tests/` folder. To build and run the emulated
 Cortex-M sets, debug and release:
 
 ```sh
-xpm run test-cortex-cmake
+xpm run test-qemu-cortex-cmake-all
 ```
 
 The emulated RISC-V sets (RV64 and RV32), debug and release:
 
 ```sh
-xpm run test-qemu-riscv-cmake
+xpm run test-qemu-riscv64-cmake-gcc
+xpm run test-qemu-riscv32-cmake-gcc
 ```
 
 To build and run one platform, debug and release:
 
 ```sh
-xpm run test-<platform>-cmake      # e.g. test-aarch32-rpi-zero-2w-cmake
+xpm run test-<platform>-cmake-gcc  # e.g. test-aarch32-rpi-zero-2w-cmake-gcc
 ```
 
 To run the CI set plus the native suites:
@@ -87,7 +88,7 @@ To run the tests in a forever loop:
 
 ```sh
 set -e
-while (true); do xpm run test-cortex-cmake -C "${HOME}/Work/micro-os-plus-iii-smp.git/tests"; done
+while (true); do xpm run test-qemu-cortex-cmake-all -C "${HOME}/Work/micro-os-plus-iii-smp.git/tests"; done
 ```
 
 ```sh

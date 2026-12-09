@@ -182,7 +182,8 @@ excludes the hardware tests on the configurations that have them.
 | per pair (no `--config`) | `install-`, `link-dependencies-`, `build-`, `test-`, `clean-`, `clear-<platform>-cmake-<toolchain>`: one matrix action each, over `properties.configs-pairs` |
 | groups (no `--config`) | `install`, `link-dependencies`, `test`, `clean`, `clear`, each alone (the default group) and with `-selected`, `-ci`, `-latest`, `-all`; `install-boards`, `link-dependencies-boards`, `build-boards`, `clean-boards`, `clear-boards` |
 | checks | `check-groups` (every name a group uses is defined), `check-links` (§2) |
-| housekeeping | `deep-clean`; the former names (`test-cortex-cmake`, `test-smp-cmake`, `test-<platform>-cmake`, …), kept for one release |
+| per family (no `--config`) | `test-qemu-cortex-cmake-all`, `test-synthetic-posix-cmake-all`: upstream's names and matrix form |
+| housekeeping | `deep-clean` |
 
 The groups are the suite's: lists of pairs in `properties` (`configs-selected`,
 `configs-ci`, `configs-emulated`, `configs-boards`, `native-gcc-versions`,

@@ -137,7 +137,7 @@ endif ()
 # -----------------------------------------------------------------------------
 # Every test on this platform drives the real board through OpenOCD and a probe,
 # so label them all `hwd`: the generic `test` action (`ctest -LE hwd`) skips
-# them, and `test-raspberrypi-pico-cmake` is what runs them on a bench.
+# them, and `test-raspberrypi-pico-cmake-gcc` is what runs them on a bench.
 get_property (
   _board_tests
   DIRECTORY

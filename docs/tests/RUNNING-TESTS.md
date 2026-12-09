@@ -7,10 +7,11 @@ of tests, folders and probes in [`TEST-List.md`](TEST-List.md), and how the
 framework is built in [`TESTS-DEVELOPER-GUIDE.md`](TESTS-DEVELOPER-GUIDE.md).
 
 Everything is driven from the kernel's test project, inside the SMP suite (the
-superproject `micro-os-plus-iii-smp-suite`, §1):
+superproject `micro-os-plus-iii-suite`, branch `smp` of
+`dan-maio/micro-os-plus-iii-suite`, §1):
 
 ```text
-micro-os-plus-iii-smp-suite/rtos/tests/
+micro-os-plus-iii-suite/rtos/tests/
 ```
 
 Every test lives there: the portable ones in `tests/sources/`, the board code
@@ -31,19 +32,28 @@ The kernel, the ports, the device packages and the third-party packages are
 separate git repositories and xPacks, gathered as submodules of the SMP suite:
 
 ```text
-micro-os-plus-iii-smp-suite/
+micro-os-plus-iii-suite/           (branch smp)
 ├── rtos/                          micro-os-plus-iii (the kernel; tests/ inside)
 ├── targets/
 │   ├── architectures/             cortexm, synthetic-posix (posix-arch),
 │   │                              aarch32, aarch64, riscv
-│   └── devices/                   bcm283x, rk3506, rp2xxx, stm32f4, storage
+│   └── devices/                   bcm283x, rk3506, rp2xxx, stm32f4, storage;
+│                                  upstream's qemu-cortexm and four
+│                                  stm32*-cubemx (not used by these tests)
+├── tests/sources/                 upstream's test sources (not used here)
+├── helpers/                       upstream's maintenance helpers
 └── 3rd-party/                     arm-cmsis-core, arm-cmsis-rtos-validator,
                                    chan-fatfs, libucontext, segger-rtt,
                                    segger-system-view, lwip
 ```
 
+To get it:
+`git clone -b smp --recurse-submodules https://github.com/dan-maio/micro-os-plus-iii-suite.git`.
+
 The packages reach the build folders the suite's way. At the suite's root,
-`xpm run xpm-link-submodules` registers every submodule with `xpm link` (a
+`xpm run xpm-link-submodules` registers every submodule that is an xPack
+(upstream's one-line action, `foreach-submodule.mjs --has-property=xpack -- xpm
+link`) with `xpm link` (a
 machine-wide entry in `~/.local/xPacks/<package>/.link`); in `rtos/tests`,
 `xpm run link-dependencies --config <C>` links the packages a configuration
 needs into `build/<C>/xpacks/` through those entries. The entries are global,
@@ -60,7 +70,7 @@ The AArch and Cortex-M ports carry no tests (their `test/` folder holds only
 ## 2. One-time setup
 
 ```bash
-cd micro-os-plus-iii-smp-suite
+cd micro-os-plus-iii-suite
 xpm run xpm-link-submodules  # once, and whenever this suite becomes the active one
 cd rtos/tests
 xpm run install-all          # the "all" group (§4): host and emulated platforms

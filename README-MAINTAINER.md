@@ -45,8 +45,9 @@ A recent [xpm](https://xpack.github.io/xpm/), which is a portable
 ## The SMP work
 
 The SMP fork of this repository is developed and tested inside the SMP suite,
-`micro-os-plus-iii-smp-suite`, a superproject on the model of the upstream
-`micro-os-plus-iii-suite`: this repository is its `rtos/` submodule, the five
+`micro-os-plus-iii-suite`, branch `smp` of `dan-maio/micro-os-plus-iii-suite`,
+a fork of the upstream `micro-os-plus-iii-suite` that follows its `development`
+branch: this repository is its `rtos/` submodule, the five
 ports and the five device packages are under `targets/`, the third-party
 packages under `3rd-party/`.
 

@@ -140,7 +140,8 @@ application (or the test platform) must provide them on the include path:
 
 There is no standalone build at the top level; everything is driven
 from the `tests` folder with xpm (Node.js >= 20, xpm >= 0.23.2), inside the
-SMP suite (`micro-os-plus-iii-smp-suite`, where this repository is `rtos/`;
+SMP suite (`micro-os-plus-iii-suite`, branch `smp` of
+`dan-maio/micro-os-plus-iii-suite`, where this repository is `rtos/`;
 run `xpm run xpm-link-submodules` at the suite's root first).
 Build folders are `tests/build/<configuration>`.
 

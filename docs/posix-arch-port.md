@@ -1762,7 +1762,7 @@ and single-CPU tests, each with its own copy of the kernel and the port.
 ### Commands
 
 ```sh
-cd micro-os-plus-iii-smp-suite/rtos/tests
+cd micro-os-plus-iii-suite/rtos/tests
 xpm run test-synthetic-posix-cmake-sys        # debug and release, the system compiler
 # or one configuration:
 xpm run setup --config synthetic-posix-cmake-sys-debug

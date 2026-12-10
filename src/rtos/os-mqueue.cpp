@@ -16,6 +16,8 @@
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/diag/instrumentation.h>
 
+#include <cstdint>
+
 // ----------------------------------------------------------------------------
 
 #if defined(__clang__)
@@ -539,9 +541,15 @@ namespace os
 #if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
       clock_ = attr.clock != nullptr ? attr.clock : &sysclock;
 #endif
-      msg_size_bytes_
-          = static_cast<message_queue::msg_size_t> (msg_size_bytes);
-      assert (msg_size_bytes_ == msg_size_bytes);
+      // Each message slot starts with the pointer of the free list, which is
+      // read and written as a word: round the slot size up to a multiple of
+      // the pointer size, so that every slot is aligned (ARMv6-M, i.e.
+      // Cortex-M0/M0+, faults on unaligned word accesses). The storage size
+      // (compute_allocated_size_bytes()) and the layout below already assume
+      // this rounding.
+      msg_size_bytes_ = static_cast<message_queue::msg_size_t> (
+          (msg_size_bytes + (sizeof (void*) - 1)) & ~(sizeof (void*) - 1));
+      assert (msg_size_bytes_ >= msg_size_bytes);
       assert (msg_size_bytes_ > 0);
 
       // in order for the list of free messages to not consume additional
@@ -581,6 +589,14 @@ namespace os
         {
           // The queue must be real, and have a non zero size.
           os_assert_throw (queue_size_bytes_ > 0, EINVAL);
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+          // The free list stores pointers in the storage: it must be aligned
+          // as a pointer.
+          os_assert_throw ((reinterpret_cast<std::uintptr_t> (queue_addr_)
+                            & (sizeof (void*) - 1))
+                               == 0,
+                           EINVAL);
+#endif
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
           os_assert_throw (queue_size_bytes_
                                >= (std::size_t)(msgs * msg_size_bytes),

@@ -26,6 +26,9 @@
 #include <cmsis-plus/estd/mutex>
 
 #include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <cstring>
 
 #include <test-cpp-api.h>
 
@@ -455,6 +458,28 @@ test_cpp_api (void)
   }
 
   // --------------------------------------------------------------------------
+
+  // A message size that is not a multiple of the pointer size: the slots must
+  // still be aligned. On ARMv6-M (Cortex-M0/M0+) unaligned word accesses
+  // fault; set CCR.UNALIGN_TRP so that a Cortex-M3 core (QEMU runs the
+  // qemu-cortex-m0 images on one) traps them too (on a real ARMv6-M the bit
+  // reads as one and the write is ignored).
+  {
+#if defined(__ARM_ARCH_6M__)
+    *reinterpret_cast<volatile uint32_t*> (0xE000ED14) |= (1u << 3);
+#endif
+    message_queue q6{ "q6", 3, 6 };
+    char msg6_out[6] = { 1, 2, 3, 4, 5, 6 };
+    char msg6_in[6] = {};
+    for (int k = 0; k < 4; ++k)
+      {
+        q6.send (msg6_out, sizeof (msg6_out));
+        q6.send (msg6_out, sizeof (msg6_out));
+        q6.receive (msg6_in, sizeof (msg6_in));
+        assert (std::memcmp (msg6_in, msg6_out, sizeof (msg6_in)) == 0);
+        q6.receive (msg6_in, sizeof (msg6_in));
+      }
+  }
 
   // Classic dynamic usage; message size and cast to char* must be supplied
   // manually.

@@ -18,7 +18,9 @@
 // as /dev/sd from portable-test-storage-sd.cpp, or the one a test brings
 // with its own driver (board_test_sd_posix OWN). Before os_main()
 // (portable-test-end.cpp calls uos_test_storage_start()), its first FAT
-// partition is mounted at /sd/ with the Chan FatFs file system and /sd/tests/
+// partition (from the MBR, or from the GPT behind a protective MBR: a basic
+// data or EFI system partition) is mounted at /sd/ with the Chan FatFs file
+// system and /sd/tests/
 // is created, so the test itself uses the posix-io calls on paths only:
 //
 //   os::posix::open ("/sd/tests/num.txt", O_WRONLY | O_CREAT | O_APPEND);
@@ -107,7 +109,93 @@ namespace
       }
   }
 
-  // The first FAT partition of the MBR, or the whole card without one.
+  std::uint64_t
+  le64 (const std::uint8_t* p)
+  {
+    return static_cast<std::uint64_t> (le32 (p))
+           | (static_cast<std::uint64_t> (le32 (p + 4)) << 32);
+  }
+
+  // The GPT partition types that hold a FAT file system, as stored on the
+  // card (the first three GUID fields little-endian): Microsoft basic data
+  // (EBD0A0A2-B9E5-4433-87C0-68B6B72699C7) and the EFI system partition
+  // (C12A7328-F81F-11D2-BA4B-00A0C93EC93B).
+  constexpr std::uint8_t gpt_basic_data[16]
+      = { 0xA2, 0xA0, 0xD0, 0xEB, 0xE5, 0xB9, 0x33, 0x44,
+          0x87, 0xC0, 0x68, 0xB6, 0xB7, 0x26, 0x99, 0xC7 };
+  constexpr std::uint8_t gpt_efi_system[16]
+      = { 0x28, 0x73, 0x2A, 0xC1, 0x1F, 0xF8, 0xD2, 0x11,
+          0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B };
+
+  bool
+  same_guid (const std::uint8_t* a, const std::uint8_t* b)
+  {
+    for (int i = 0; i < 16; ++i)
+      {
+        if (a[i] != b[i])
+          {
+            return false;
+          }
+      }
+    return true;
+  }
+
+  // The first FAT partition of a GPT card (basic data or EFI system).
+  bool
+  locate_fat_gpt (os::posix::block_device& card, std::uint32_t& start,
+                  std::uint32_t& count)
+  {
+    static std::uint8_t sector[512];
+    if (card.read_block (sector, 1, 1) != 1)
+      {
+        return false;
+      }
+    static constexpr char signature[] = "EFI PART";
+    for (int i = 0; i < 8; ++i)
+      {
+        if (sector[i] != static_cast<std::uint8_t> (signature[i]))
+          {
+            return false;
+          }
+      }
+    const std::uint64_t entries_lba = le64 (sector + 72);
+    std::uint32_t entries = le32 (sector + 80);
+    const std::uint32_t entry_size = le32 (sector + 84);
+    if (entry_size < 128 || entry_size > 512 || (512 % entry_size) != 0)
+      {
+        return false;
+      }
+    if (entries > 128)
+      {
+        entries = 128;
+      }
+    const std::uint32_t per_sector = 512 / entry_size;
+    for (std::uint32_t i = 0; i < entries; ++i)
+      {
+        if ((i % per_sector) == 0
+            && card.read_block (sector, entries_lba + i / per_sector, 1) != 1)
+          {
+            return false;
+          }
+        const std::uint8_t* e = sector + (i % per_sector) * entry_size;
+        if (same_guid (e, gpt_basic_data) || same_guid (e, gpt_efi_system))
+          {
+            const std::uint64_t first = le64 (e + 32);
+            const std::uint64_t last = le64 (e + 40);
+            if (last < first)
+              {
+                continue;
+              }
+            start = static_cast<std::uint32_t> (first);
+            count = static_cast<std::uint32_t> (last - first + 1);
+            return true;
+          }
+      }
+    return false;
+  }
+
+  // The first FAT partition of the MBR (or, behind GPT's protective MBR, of
+  // the GPT), or the whole card without one.
   bool
   locate_fat (os::posix::block_device& card, std::uint32_t& start,
               std::uint32_t& count)
@@ -123,6 +211,7 @@ namespace
       {
         return true;
       }
+    bool gpt = false;
     for (int i = 0; i < 4; ++i)
       {
         const std::uint8_t* e = mbr + 446 + i * 16;
@@ -131,6 +220,17 @@ namespace
             start = le32 (e + 8);
             count = le32 (e + 12);
             return true;
+          }
+        gpt = gpt || e[4] == 0xEE;
+      }
+    if (gpt)
+      {
+        std::uint32_t gpt_start;
+        std::uint32_t gpt_count;
+        if (locate_fat_gpt (card, gpt_start, gpt_count))
+          {
+            start = gpt_start;
+            count = gpt_count;
           }
       }
     return true;

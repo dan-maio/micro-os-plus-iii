@@ -339,7 +339,9 @@ ThreadPool::start ()
       pool_threads[i]
           = new thread (pool_thread_names[i], pool_worker_func, this, attr);
       // Alternate workers across the two cores.
+#if defined(OS_USE_SMP_SCHEDULER)
       pool_threads[i]->cpu_affinity (1u << (i % OS_NCPU));
+#endif
     }
 }
 
@@ -889,7 +891,10 @@ os_main (int /*argc*/, char* /*argv*/[])
 {
   using namespace os::rtos;
 
+  // A one-core board (no SMP scheduler) has nothing to pin to.
+#if defined(OS_USE_SMP_SCHEDULER)
   this_thread::thread ().cpu_affinity (1u << 0);
+#endif
 
   timer_init ();
 
@@ -1012,7 +1017,9 @@ os_main (int /*argc*/, char* /*argv*/[])
       solver_threads[c]
           = new thread (solver_thread_names[c], solver_thread_func,
                         reinterpret_cast<void*> (c), attr);
+#if defined(OS_USE_SMP_SCHEDULER)
       solver_threads[c]->cpu_affinity (1u << c);
+#endif
     }
 
   static blink_led led;

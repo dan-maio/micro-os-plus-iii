@@ -44,4 +44,8 @@ set (UOS_BOARD_DEFINES
      "PORT_GREETING=\"µOS++ MangoPi MQ-Pro (Allwinner D1, T-Head C906 RV64GC)\"")
 
 # The board's id, as the port named it (test/boards/<BOARD>/).
+# The microSD card as the posix-io block device /dev/sd, for the portable
+# storage tests (UOS_TESTS_STORAGE): the board's SDC0 driver behind the storage
+# package's sd::SdCard (cmake/platform-library.cmake).
+set (UOS_BOARD_SD_POSIX micro-os-plus::mangopi-mq-pro-sd-posix)
 set (BOARD "mangopi-mq-pro")

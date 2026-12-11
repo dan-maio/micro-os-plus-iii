@@ -73,7 +73,11 @@ hook) all call `riscv_board_test_finish()`, which writes the RTC verdict and
 watchdog-resets to FEL.
 
 The board must have **no microSD card** while testing: the BROM only falls
-back to FEL after the reset when it finds no boot media.
+back to FEL after the reset when it finds no boot media. The exception is the
+SD card tests (`sd_test`, `smp-mat-sdcard-test`, `smp-num-test`,
+`smp-pipeline-test`), which need the card: put the board in FEL from the
+card's own image (`tests/README.md`, "SD card tests"); each test resets back
+into FEL itself.
 
 ## Build and run
 

@@ -319,6 +319,18 @@ After a reset the BROM boots an inserted card, so `hw.sh` normally wants it
 out. With a card in (the SD monitor then has something to say), put the board
 in FEL from the card's own image and run with `NORESET=1`.
 
+### SD card tests
+
+The four portable storage tests (`sd_test`, `smp-mat-sdcard-test`,
+`smp-num-test`, `smp-pipeline-test`) run on the card in the slot, as `/dev/sd`
+with Chan FatFs mounted at `/sd/` (`tests/README.md`, "SD card tests"). The
+board's SDC0 driver is the storage package's `SD_BACKEND_SMHC` back end
+(`sd/include/sd_smhc.hpp`). Two fixes came with them: a read or write now waits
+up to 500 ms for a block's data (it was 1 ms per word, shorter than the card's
+read access time, so every read failed), and the portable start-up finds the
+FAT partition of a GPT card. On hardware, with the card in and the board in FEL
+from it: 4/4 PASS (2026-12-11).
+
 ## 9b. Files over Wi-Fi into a RAM disk (`wifi-ram-disk`)
 
 The PC sends files to the board over Wi-Fi, the board stores them in a

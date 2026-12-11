@@ -13,6 +13,9 @@ set (
   # tests' builder (board-tests/) builds for UOS_TESTS_SUITES.
   # The RISC-V port (xpm run link-deps).
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-riscv"
+  # The SD card's storage layer (sd::SdCard, the posix-io block device), for
+  # the portable storage tests (xpm run link-deps).
+  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-storage"
   # The SOURCE_DIR is the `tests` folder.
   "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/arm-cmsis-rtos-validator"
   "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/chan-fatfs"

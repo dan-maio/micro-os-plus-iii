@@ -109,6 +109,26 @@ report), put the board in FEL from the card's own image, then use
 BUILD=test/build-wifi NORESET=1 test/boards/mangopi-mq-pro/hw.sh wifi-net
 ```
 
+## SD card tests
+
+The portable storage tests (`tests/sources/`) run here too: `sd_test`,
+`smp-mat-sdcard-test`, `smp-num-test` and `smp-pipeline-test`
+(`UOS_TESTS_STORAGE`, `cmake/artefacts.cmake`). The card is the posix-io block
+device `/dev/sd` (`UOS_BOARD_SD_POSIX`, `cmake/board.cmake`): the storage
+package's `sd::SdCard` with `SD_BACKEND_SMHC`, whose back end is
+`sd/include/sd_smhc.hpp`, a thin wrapper over the board's SDC0 driver
+(`wifi/src/sd/`, the one wifi-net's SD thread uses). Before `os_main()` the
+first FAT partition is mounted at `/sd/`: from the MBR, or from the GPT behind a
+protective MBR (a basic data or EFI system partition;
+`board-tests/portable-test-storage.cpp`). The tests keep their files in
+`/sd/tests/`; nothing else on the card is touched and nothing is formatted.
+
+The card must be in, so the board is put in FEL from the card's own image
+(below); every test then resets back into FEL. No JTAG probe on the card's
+pins during these tests. With a GPT card whose first partition is a 512 MiB
+FAT boot partition, all four pass on hardware, beside the other 16 hardware
+tests (2026-12-11).
+
 ## wifi-ram-disk — files over Wi-Fi into a 512 MiB RAM disk
 
 `wifi-ram-disk` keeps `wifi-net`'s radio and lwIP stack unchanged and adds a

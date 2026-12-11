@@ -37,6 +37,32 @@ target_link_libraries (
 )
 
 add_library (micro-os-plus::platform ALIAS platform-riscv-mangopi-mq-pro-interface)
+
+# The microSD card as the storage package's `sd::SdCard` (SD_BACKEND_SMHC):
+# the board's SDC0 driver (wifi/src/sd/, the one wifi-net uses), unchanged,
+# behind sd/'s eight-method wrapper; with the package's posix-io block device,
+# the card is /dev/sd for the portable storage tests (UOS_BOARD_SD_POSIX,
+# board.cmake). No microSD card with the JTAG probe: it is on the card's pins.
+add_library (platform-riscv-mangopi-mq-pro-sd-posix-interface INTERFACE EXCLUDE_FROM_ALL)
+target_sources (
+  platform-riscv-mangopi-mq-pro-sd-posix-interface
+  INTERFACE "${CMAKE_CURRENT_LIST_DIR}/../sd/src/sd_smhc.cpp"
+            "${CMAKE_CURRENT_LIST_DIR}/../wifi/src/sd/sd_card.cpp"
+)
+target_include_directories (
+  platform-riscv-mangopi-mq-pro-sd-posix-interface
+  INTERFACE "${CMAKE_CURRENT_LIST_DIR}/../sd/include"
+            "${CMAKE_CURRENT_LIST_DIR}/../wifi/src"
+)
+target_compile_definitions (
+  platform-riscv-mangopi-mq-pro-sd-posix-interface INTERFACE SD_BACKEND_SMHC
+)
+target_link_libraries (
+  platform-riscv-mangopi-mq-pro-sd-posix-interface
+  INTERFACE micro-os-plus::devices-storage-sd
+            micro-os-plus::devices-storage-posix
+)
+add_library (micro-os-plus::mangopi-mq-pro-sd-posix ALIAS platform-riscv-mangopi-mq-pro-sd-posix-interface)
 message (
   VERBOSE
   "> micro-os-plus::platform -> platform-riscv-mangopi-mq-pro-interface"

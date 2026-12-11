@@ -16,8 +16,8 @@
  *                                              num.txt and streams the new tail
  *
  * Synchronisation: every access to num.txt is serialised with one mutex, and
- * the LED thread paces the passes with a counting semaphore (3 posts per pass:
- * one for each writer, one for the reader).
+ * the LED thread paces the passes with one semaphore per consumer (a post to
+ * each per pass: one for each writer, one for the reader).
  *
  * Storage: /sd/tests/num.txt, through µOS++ POSIX I/O, on the card's FAT
  * volume (the posix-io block device /dev/sd with Chan FatFs, mounted at /sd/
@@ -129,11 +129,16 @@ static blink_led g_led;
 // All num.txt access serialised by this mutex.
 static mutex g_file_mtx { "file" };
 
-// "Pass" beat. The LED thread posts 3 per LED pass (5 blinks); the two writers
-// each take one to run their 20-line batch, and the reader takes one to dump
-// the newly appended tail. This paces the batches to the LED (~3 s) so num.txt
-// growth and console output stay bounded over the whole RUN_MS window.
-static semaphore_counting g_beat { "beat", 3, 0 };
+// "Pass" beat. The LED thread posts once to each per LED pass (5 blinks): the
+// two writers each take theirs to run their 20-line batch, and the reader its
+// own to dump the newly appended tail. This paces the batches to the LED (~3 s)
+// so num.txt growth and console output stay bounded over the whole RUN_MS
+// window. One semaphore per consumer: with one shared count, a consumer that
+// comes back first (on one core, the higher-priority text writer) could take
+// the other two slots and starve the compute thread and the reader.
+static semaphore_counting g_beat_text { "beat-text", 1, 0 };
+static semaphore_counting g_beat_calc { "beat-calc", 1, 0 };
+static semaphore_counting g_beat_read { "beat-read", 1, 0 };
 
 // Progress / result flags.
 static std::atomic<unsigned> g_text_written{0};
@@ -273,9 +278,9 @@ led_thread (void*)
           console ("[c%u] led off\n", (unsigned)port_cpu_id ());
           sysclock.sleep_for (300);
         }
-      g_beat.post ();
-      g_beat.post ();
-      g_beat.post ();
+      g_beat_text.post ();
+      g_beat_calc.post ();
+      g_beat_read.post ();
     }
   console ("[c%u] LED stopped\n", (unsigned)port_cpu_id ());
   return nullptr;
@@ -305,7 +310,7 @@ sd_text_thread (void*)
   while (!g_finish)
     {
       // Wait for the next LED beat (one text batch per pass).
-      while (!g_finish && g_beat.try_wait () != result::ok)
+      while (!g_finish && g_beat_text.try_wait () != result::ok)
         {
           sysclock.sleep_for (10);
         }
@@ -380,7 +385,7 @@ compute_thread (void*)
   while (!g_finish)
     {
       // Wait for the next LED beat (one compute batch per pass).
-      while (!g_finish && g_beat.try_wait () != result::ok)
+      while (!g_finish && g_beat_calc.try_wait () != result::ok)
         {
           sysclock.sleep_for (10);
         }
@@ -435,7 +440,7 @@ reader_thread (void*)
   while (!g_finish)
     {
       // One reader slot per LED pass.
-      while (!g_finish && g_beat.try_wait () != result::ok)
+      while (!g_finish && g_beat_read.try_wait () != result::ok)
         {
           sysclock.sleep_for (10);
         }
@@ -551,9 +556,9 @@ os_main (int, char*[])
   // Stop the workers.
   g_finish = true;
   sysclock.sleep_for (200); // let threads see the flag and unwind
-  g_beat.post ();           // wake any writer/reader still blocked on a beat
-  g_beat.post ();
-  g_beat.post ();
+  g_beat_text.post ();      // wake any writer/reader still blocked on a beat
+  g_beat_calc.post ();
+  g_beat_read.post ();
   sysclock.sleep_for (200);
 
   // Final dump of num.txt on the UART at the end of the run.

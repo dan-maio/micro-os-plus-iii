@@ -703,10 +703,12 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}"
+            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}"
+            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}"
           ]
         }
       },

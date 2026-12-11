@@ -110,3 +110,15 @@ riscv_board_exit (int code)
 {
   riscv_board_test_finish (code == 0);
 }
+
+/*
+ * The current hart's index, as the portable tests print it (smp-num-test,
+ * smp-pipeline-test, smp-mat-sdcard-test: `[c<n>]`). The RISC-V port defines
+ * port_cpu_id() only with its SMP scheduler; this board has one hart, so it is
+ * always 0. Weak: an SMP build's own definition wins.
+ */
+extern "C" __attribute__ ((weak)) unsigned
+port_cpu_id (void)
+{
+  return 0u;
+}

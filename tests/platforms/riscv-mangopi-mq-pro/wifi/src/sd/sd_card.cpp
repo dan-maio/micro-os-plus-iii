@@ -400,11 +400,15 @@ bool card::read_single(std::uint32_t lba, void* dst) noexcept {
         return false;
     }
 
+    // One deadline for the whole block, not per word: the card may take up
+    // to 100 ms (SD's read access time) before its first data, while the
+    // words of a block then follow at the bus rate.
     auto* out = static_cast<std::uint32_t*>(dst);
+    const std::uint64_t fifo_deadline = ticks() + 24'000ull * 500ull;  // 500 ms
     for (std::uint32_t i = 0; i < block_words; ++i) {
-        const std::uint64_t word_deadline = ticks() + 24'000ull;  // 1 ms
         while ((rd(r_stas) & st_fifo_empty) != 0) {
-            if (ticks() > word_deadline) {
+            if (ticks() > fifo_deadline) {
+                last_status_ = rd(r_rintr);
                 fail("read fifo timeout");
                 return false;
             }
@@ -447,11 +451,13 @@ bool card::write_single(std::uint32_t lba, const void* src) noexcept {
         return false;
     }
 
+    // One deadline for the whole block, as for a read.
     const auto* in = static_cast<const std::uint32_t*>(src);
+    const std::uint64_t fifo_deadline = ticks() + 24'000ull * 500ull;  // 500 ms
     for (std::uint32_t i = 0; i < block_words; ++i) {
-        const std::uint64_t word_deadline = ticks() + 24'000ull;  // 1 ms
         while ((rd(r_stas) & st_fifo_full) != 0) {
-            if (ticks() > word_deadline) {
+            if (ticks() > fifo_deadline) {
+                last_status_ = rd(r_rintr);
                 fail("write fifo timeout");
                 return false;
             }

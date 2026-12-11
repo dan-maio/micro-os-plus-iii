@@ -32,6 +32,16 @@ set (UOS_TESTS_SUITES blinky fp-switch mutex-stress instrumentation rtos-apis
                       cmsis-os-validator
 )
 set (UOS_TESTS_STARTUP_DEFINES UOS_TEST_END_HW_RESULT)
+# The portable tests that use the microSD card (tests/sources/), os_main() only,
+# on the same start-up and end as the suites: the card is /dev/sd (the board's
+# UOS_BOARD_SD_POSIX), its first FAT partition mounted at /sd/ before os_main()
+# (board-tests/portable-test-storage.cpp), the files kept in /sd/tests/. They
+# need the card in the slot, so the xfel runs only (no JTAG probe on its pins).
+set (UOS_TESTS_SOURCES sd_test smp-mat-sdcard-test smp-num-test
+                       smp-pipeline-test
+)
+set (UOS_TESTS_PORTABLE ${UOS_TESTS_SOURCES})
+set (UOS_TESTS_STORAGE ${UOS_TESTS_SOURCES})
 # The board-only tests: this platform's tests/ (tests.cmake and one folder per
 # test).
 set (UOS_TESTS_BOARD_DIR "${UOS_PLATFORM_DIR}/tests")

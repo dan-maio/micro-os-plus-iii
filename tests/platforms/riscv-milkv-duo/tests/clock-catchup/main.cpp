@@ -14,6 +14,7 @@
 
 #include <cmsis-plus/rtos/os.h>
 
+#include <clint.hpp>
 #include <riscv-board.hpp>
 #include <riscv-csr.hpp>
 #include <uart.hpp>
@@ -30,15 +31,15 @@ namespace
   std::uint64_t
   ms_rdtime (void)
   {
-    return riscv::csr::rdtime () / (riscv_board::TIMEBASE_HZ / 1000u);
+    return clint::now () / (riscv_board::TIMEBASE_HZ / 1000u);
   }
 
   void
   masked_busy_ms (unsigned ms)
   {
     const riscv::reg_t s = riscv::csr::mstatus_clear_mie ();
-    const std::uint64_t t0 = riscv::csr::rdtime ();
-    while (riscv::csr::rdtime () - t0
+    const std::uint64_t t0 = clint::now ();
+    while (clint::now () - t0
            < static_cast<std::uint64_t> (ms) * (riscv_board::TIMEBASE_HZ / 1000u))
       {
       }

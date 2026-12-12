@@ -132,6 +132,7 @@
         "nucleo-h743zi-cmake-gcc",
         "raspberrypi-pico-cmake-gcc",
         "riscv-ch32v307-evt-cmake-gcc",
+        "riscv-esp32c6-weact-cmake-gcc",
         "riscv-mangopi-mq-pro-cmake-gcc",
         "riscv-milkv-duo-cmake-gcc",
         "riscv-pico2-cmake-gcc",
@@ -195,6 +196,7 @@
         "nucleo-h743zi-cmake-gcc",
         "raspberrypi-pico-cmake-gcc",
         "riscv-ch32v307-evt-cmake-gcc",
+        "riscv-esp32c6-weact-cmake-gcc",
         "riscv-mangopi-mq-pro-cmake-gcc",
         "riscv-milkv-duo-cmake-gcc",
         "riscv-pico2-cmake-gcc",
@@ -2039,6 +2041,33 @@
         "properties": {
           "buildType": "MinSizeRel",
           "shortConfigurationName": "rchr"
+        }
+      },
+      "riscv-esp32c6-weact-cmake-gcc-debug": {
+        "inherit": [
+          "riscv-actions",
+          "cmake-actions",
+          "riscv-dependencies",
+          "short-win-paths-properties"
+        ],
+        "properties": {
+          "buildType": "Debug",
+          "platformName": "riscv-esp32c6-weact",
+          "toolchainFileName": "riscv-none-elf-gcc.cmake",
+          "shortConfigurationName": "rc6d"
+        },
+        "actions": {
+          "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
+          "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
+        }
+      },
+      "riscv-esp32c6-weact-cmake-gcc-release": {
+        "inherit": [
+          "riscv-esp32c6-weact-cmake-gcc-debug"
+        ],
+        "properties": {
+          "buildType": "MinSizeRel",
+          "shortConfigurationName": "rc6r"
         }
       },
       "native-cmake-sys-debug": {

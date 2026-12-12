@@ -26,6 +26,7 @@
 
 #include <board.hpp>
 #include <hw_result.hpp>
+#include <clint.hpp>
 #include <riscv-board.hpp>
 #include <riscv-csr.hpp>
 #include <uart.hpp>
@@ -77,9 +78,9 @@ os_main (int, char*[])
 
   // 1. One sleep.
   {
-    const std::uint64_t t0 = riscv::csr::rdtime ();
+    const std::uint64_t t0 = clint::now ();
     sysclock.sleep_for (100);
-    const std::uint64_t t1 = riscv::csr::rdtime ();
+    const std::uint64_t t1 = clint::now ();
     ok &= check ("sysclock.sleep_for (100 ms)", us_of (t1 - t0), 100000, 2000);
   }
 
@@ -87,9 +88,9 @@ os_main (int, char*[])
   {
     sysclock.sleep_for (1); // align to a tick
     const clock::timestamp_t k0 = sysclock.now ();
-    const std::uint64_t t0 = riscv::csr::rdtime ();
+    const std::uint64_t t0 = clint::now ();
     sysclock.sleep_for (1000);
-    const std::uint64_t t1 = riscv::csr::rdtime ();
+    const std::uint64_t t1 = clint::now ();
     const clock::timestamp_t k1 = sysclock.now ();
     char b[96];
     std::snprintf (b, sizeof (b), "  %" PRIu64 " ticks counted\n",
@@ -101,9 +102,9 @@ os_main (int, char*[])
 
   // 3. hrclock: its units are the timebase.
   {
-    const std::uint64_t t0 = riscv::csr::rdtime ();
+    const std::uint64_t t0 = clint::now ();
     hrclock.sleep_until (hrclock.now () + HZ / 10);
-    const std::uint64_t t1 = riscv::csr::rdtime ();
+    const std::uint64_t t1 = clint::now ();
     ok &= check ("hrclock.sleep_until (now + 100 ms)", us_of (t1 - t0), 100000,
                  2000);
   }

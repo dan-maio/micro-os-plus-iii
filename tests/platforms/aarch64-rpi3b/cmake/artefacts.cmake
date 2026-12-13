@@ -110,7 +110,9 @@ foreach (_app IN LISTS UOS_TESTS_APPS)
     4
   )
 
-  # Not usb_test: a USB gadget cannot run on the Pi 3 B (see the header).
+  # Not usb_test: a USB gadget cannot run on the Pi 3 B. The BCM2837's DWC2
+  # port is wired to the on-board LAN9514 hub (the USB-A sockets and the
+  # Ethernet), not to a connector a PC could drive as a host.
   if (_app STREQUAL "usb_test")
     continue ()
   endif ()

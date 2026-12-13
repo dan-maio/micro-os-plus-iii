@@ -41,7 +41,47 @@ endfunction ()
 function (board_test_libs _app _out)
   if (_app STREQUAL "usb_test")
     set (${_out} micro-os-plus::devices-usb PARENT_SCOPE)
+  elseif (_app STREQUAL "eth-net" OR _app STREQUAL "eth-tcp-server")
+    set (${_out} aarch64-rpi3b-eth PARENT_SCOPE)
   else ()
     set (${_out} "" PARENT_SCOPE)
   endif ()
 endfunction ()
+
+# -----------------------------------------------------------------------------
+# The Ethernet tests (eth-net, eth-tcp-server): the board's own net/ (a polled
+# DWC2 USB host, the SMSC LAN9514 driver behind it, and the lwIP glue shared
+# with aarch64-rpi4b), lwIP under tests/third_party/lwip. The net/ folder is
+# this platform's, not the Zero 2 W's (UOS_BOARD_SRC_DIR): the Zero 2 W has
+# no Ethernet.
+set (_eth_tests eth-net eth-tcp-server)
+# The SD card through µOS++ POSIX I/O and Chan FatFs, as above.
+list (APPEND UOS_TESTS_STORAGE ${_eth_tests})
+
+# Nothing network-specific is in the repository: pass it at configure time,
+#   cmake ... -D ETH_TEST_STATIC_IP=192.168.1.74/24
+set (ETH_TEST_STATIC_IP "" CACHE STRING "eth tests: static a.b.c.d/len instead of DHCP")
+set (ETH_TEST_GATEWAY "" CACHE STRING "eth tests: gateway to ping (default: from DHCP)")
+set (ETH_TEST_PEER "" CACHE STRING "eth-net: optional second host to ping")
+set (ETH_TCP_WAIT_S "60" CACHE STRING "eth-tcp-server: seconds to wait for a client")
+
+set (_eth_net_dir "${CMAKE_SOURCE_DIR}/platforms/aarch64-rpi3b/net/src")
+set (_eth_lwip_dir "${CMAKE_SOURCE_DIR}/third_party/lwip/src")
+
+if (NOT TARGET aarch64-rpi3b-eth)
+  file (GLOB _eth_sources CONFIGURE_DEPENDS
+        "${_eth_net_dir}/*.cpp"
+        "${_eth_lwip_dir}/core/*.c"
+        "${_eth_lwip_dir}/core/ipv4/*.c"
+        "${_eth_lwip_dir}/netif/*.c")
+  add_library (aarch64-rpi3b-eth INTERFACE)
+  target_sources (aarch64-rpi3b-eth INTERFACE ${_eth_sources})
+  target_include_directories (aarch64-rpi3b-eth INTERFACE
+                              "${_eth_net_dir}"
+                              "${_eth_lwip_dir}/include")
+  target_compile_definitions (aarch64-rpi3b-eth INTERFACE
+                              "ETH_TEST_STATIC_IP=\"${ETH_TEST_STATIC_IP}\""
+                              "ETH_TEST_GATEWAY=\"${ETH_TEST_GATEWAY}\""
+                              "ETH_TEST_PEER=\"${ETH_TEST_PEER}\""
+                              "ETH_TCP_WAIT_S=${ETH_TCP_WAIT_S}")
+endif ()

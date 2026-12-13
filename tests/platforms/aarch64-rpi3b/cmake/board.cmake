@@ -28,8 +28,10 @@ set (UOS_BOARD_FLAGS -mcpu=cortex-a53)
 set (UOS_BOARD_NCPU  4)
 
 # What this board can do. The test matrix asks about capabilities; it never
-# asks which board it is building for.
-set (UOS_BOARD_CAPS  smp sdcard usb-device led)
+# asks which board it is building for. Not usb-device: the BCM2837's DWC2
+# port is wired to the LAN9514 hub on this board, so it can only be a USB
+# host (it reaches the Ethernet, net/src/), never a gadget.
+set (UOS_BOARD_CAPS  smp sdcard ethernet led)
 
 set (UOS_BOARD_LIBS  micro-os-plus::soc-bcm2837)
 

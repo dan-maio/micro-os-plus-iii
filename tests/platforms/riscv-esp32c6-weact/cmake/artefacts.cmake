@@ -71,9 +71,13 @@ endforeach ()
 # xPack OpenOCD has no ESP32-C6 target.
 file (GLOB _esp_openocd_candidates
       "$ENV{HOME}/.espressif/tools/openocd-esp32/*/openocd-esp32/bin/openocd")
-list (SORT _esp_openocd_candidates)
-list (REVERSE _esp_openocd_candidates)
-list (GET _esp_openocd_candidates 0 _esp_openocd_default)
+set (_esp_openocd_default "")
+if (_esp_openocd_candidates)
+  # The newest version first.
+  list (SORT _esp_openocd_candidates)
+  list (REVERSE _esp_openocd_candidates)
+  list (GET _esp_openocd_candidates 0 _esp_openocd_default)
+endif ()
 set (
   UOS_ESP_OPENOCD
   "${_esp_openocd_default}"
@@ -86,7 +90,7 @@ set (
   "${_esp_dir}/share/openocd/scripts"
   CACHE PATH "Espressif's OpenOCD scripts (board/esp32c6-builtin.cfg)"
 )
-if (NOT EXISTS "${UOS_ESP_OPENOCD}")
+if (NOT UOS_ESP_OPENOCD OR NOT EXISTS "${UOS_ESP_OPENOCD}")
   message (
     WARNING
       "${PLATFORM_NAME}: no Espressif OpenOCD found (${UOS_ESP_OPENOCD}); "

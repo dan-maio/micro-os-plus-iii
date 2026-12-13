@@ -1,0 +1,2 @@
+# Wi-Fi network credentials, local only: never in git.
+tests/wifi-scan/wifi-credentials.h

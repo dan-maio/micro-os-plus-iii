@@ -2057,6 +2057,14 @@
           "shortConfigurationName": "rc6d"
         },
         "actions": {
+          "link-deps": [
+            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-esp32 --config {{ configuration.name }}"
+          ],
+          "link-dependencies": [
+            "xpm link @micro-os-plus/micro-os-plus-iii-riscv --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-devices-esp32 --config {{ configuration.name }}"
+          ],
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -LE \"hwd\"",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd"
         }

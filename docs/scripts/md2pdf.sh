@@ -10,7 +10,8 @@
 # obtained from https://opensource.org/licenses/mit.
 # -----------------------------------------------------------------------------
 # md2pdf.sh <file.md>... : write <file>.pdf next to each Markdown file, with
-# pandoc and WeasyPrint. The title is the file's first "# " heading.
+# pandoc and WeasyPrint. The title is the file's first "# " heading, used as
+# the PDF's title only (pagetitle): the heading itself is the visible title.
 # TEST-List.md is set in landscape (its tables are wide); the rest in
 # portrait (doc.css). Needs pandoc and weasyprint on the PATH.
 set -eu
@@ -24,7 +25,7 @@ for md in "$@"; do
   title=$(sed -n 's/^# //p' "$md" | head -n 1)
   dir=$(dirname "$md")
   base=$(basename "$md" .md)
-  (cd "$dir" && pandoc "$base.md" -f gfm -s --metadata title="$title" \
+  (cd "$dir" && pandoc "$base.md" -f gfm -s --metadata pagetitle="$title" \
      --pdf-engine=weasyprint --css="$css" -o "$base.pdf" 2>&1 |
      grep -v 'user-select\|Ignored' || true)
   echo "$dir/$base.pdf"

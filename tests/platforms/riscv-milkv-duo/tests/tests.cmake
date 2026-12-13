@@ -15,8 +15,10 @@
 # -----------------------------------------------------------------------------
 
 # Hardware only: smp-test-nested drives the CV1800B's PLIC, timers and UART4,
-# which QEMU's virt machine does not have.
-set (BOARD_TEST_HWD_ONLY smp-test-nested smp-test-usb-cdc-acm smp-test-usb-hid)
+# which QEMU's virt machine does not have; amp-c906l-test starts the
+# CV1800B's second C906.
+set (BOARD_TEST_HWD_ONLY smp-test-nested smp-test-usb-cdc-acm smp-test-usb-hid
+                         amp-c906l-test)
 
 # The two USB device tests: TinyUSB (DWC2, slave mode) with their class driver
 # and their tusb_config.h -- whose directory goes first on the include path.

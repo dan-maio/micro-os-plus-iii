@@ -65,12 +65,13 @@ with OpenOCD only (no GDB). Before each AArch hardware test CTest adds
 | `cortexm-nucleof411` | cortexm | ST Nucleo-F411RE | 1× Cortex-M4F | 1 | 4 hwd | on-board ST-Link v2.1 |
 | `cortexm-weactf411` | cortexm | WeAct Studio F411CE | 1× Cortex-M4F | 1 | 5 hwd | DAPLink CMSIS-DAP (or WCH-Link) |
 | `cortexm-weactf412` | cortexm | WeAct Studio F412RE | 1× Cortex-M4F | 1 | 5 hwd | ST-Link |
-| `riscv-milkv-duo` | riscv | Milk-V Duo 64 MB (Sophgo CV1800B) | 1× T-Head C906, RV64GC | 1 | 20 hwd | Sipeed CMSIS-DAP `d6e7:3507` |
+| `riscv-milkv-duo` | riscv | Milk-V Duo 64 MB (Sophgo CV1800B) | 2× T-Head C906, RV64GC (µOS++ on the main one; the second started by `amp-c906l-test`) | 1 | 21 hwd | Sipeed CMSIS-DAP `d6e7:3507` |
 | `riscv-pico2` | riscv | Raspberry Pi Pico 2 (RP2350) | 2× Hazard3, RV32IMAC | 2 | 21 hwd | Raspberry Pi Debug Probe, the Raspberry Pi OpenOCD |
 | `riscv-pico2-rp2350b-psram` | riscv | WeAct RP2350B, 16 MB flash + 8 MB PSRAM | 2× Hazard3, RV32IMAC | 2 | 18 hwd, 3 hwd-manual | CMSIS-DAP `c251:f001`, the Raspberry Pi OpenOCD |
 | `riscv-visionfive2-lite` | riscv | StarFive VisionFive 2 Lite (JH-7110S) | 4× SiFive U74, RV64GC | 4 | 26 hwd (24 without the Wi-Fi firmware file) | DAPLink or Pico probe |
 | `riscv-mangopi-mq-pro` | riscv | MangoPi MQ-Pro (Allwinner D1) | 1× T-Head C906, RV64GC | 1 | 18 hwd (16 without the Wi-Fi firmware file) | none: `xfel` (USB FEL) |
 | `riscv-ch32v307-evt` | riscv | WCH CH32V307V-EVT | 1× QingKe V4F, RV32IMAFC | 1 | 10 hwd | WCH-LinkE, the WCH OpenOCD |
+| `riscv-esp32c6-weact` | riscv | WeAct Studio ESP32-C6-A (Espressif ESP32-C6; device package `micro-os-plus-iii-devices-esp32`) | 1× HP core, RV32IMAC | 1 | 20 hwd | the chip's USB Serial/JTAG, Espressif's OpenOCD |
 | `qemu-riscv64` | riscv | QEMU `virt` | RV64GC | 1 | 17 QEMU | — |
 | `qemu-riscv32` | riscv | QEMU `virt` | RV32IMAC, no FPU (the Hazard3 code) | 1 | 17 QEMU (`mmu-test` SKIP) | — |
 | `synthetic-posix` | posix-arch | the Linux host | host threads as CPUs | 4 (`-DNCPU`) | 16 host, plus 4 SD-image fixtures | — |
@@ -404,6 +405,7 @@ platforms (one hart: the kernel's scalar scheduler) share
 | `smp-test1` | The Pico 2's `smp-test1`, on one hart. | hwd | QEMU | QEMU |
 | `smp-test-nested` | Nested interrupts on the CV1800B's PLIC, timers and UART4. | hwd | — | — |
 | `smp-test-usb-cdc-acm`, `smp-test-usb-hid` | USB device on the CV1800B's DWC2 (TinyUSB); the PC's side runs `usb-host.py`. | hwd | — | — |
+| `amp-c906l-test` | The CV1800B's second C906 started (the FSBL's `reset_c906l` sequence) at a routine of the image, and the two cores talking through DDR, one cache line per direction: hello, 1000 ping-pongs started by the main core, 500 messages started by the second one, stop; the second core is then held in reset. The second core needs `th.sync.s` (T-Head) to make its uncached loads and stores visible: the plain `fence` is not enough. | hwd | — | — |
 | `blinky`, `fp-switch`, `mutex-stress`, `instrumentation`, `rtos-apis`, `cmsis-os-validator` | The upstream suites (§4). `fp-switch` checks f0–f31 and `fcsr.fflags` where there is an FPU; on `qemu-riscv32` (no FPU) it has nothing to check. The validator's IRQ 0 is the port's software-interrupt line 0 (`src/cmsis-os-validator-support.cpp`). | hwd | QEMU | QEMU |
 
 The other RISC-V boards, `hwd` images only (the tests are each platform's
@@ -416,6 +418,7 @@ The other RISC-V boards, `hwd` images only (the tests are each platform's
 | `riscv-visionfive2-lite` | the Duo's portable set, `emmc-probe`, `emmc-fs-test`, `smp-test2`, the USB tests (`smp-test-usb-cdc-acm`, `-cdc-file`, `-cdc-file-fs`, `-cdc-net`), `smp-net-ram-disk`, `smp-wifi`, `vf2-wifi-ram-disk`; the six suites | every image on the four U74 (the suites: the platform's start-up starts CPUs 1..3) |
 | `riscv-mangopi-mq-pro` | the Duo's portable set (not `semihosting-test`: no debugger), `wifi-net`, `wifi-ram-disk`; the six suites | ended through the board's `hw_result` (RESULT on UART0, reset into FEL) |
 | `riscv-ch32v307-evt` | `board-basics` (no kernel), `pfic-test`, `smp-test1`, `usb-cdc-stream`; the six suites | the port's PFIC path |
+| `riscv-esp32c6-weact` | `board-basics` (no kernel), the Duo's generic set (`clock-catchup`, `clock-test`, `exc-test`, `mos-test1`, `mutex-ceiling-test`, `sc-test-ko`, `semihosting-test`, `smp_test0`, `smp-test1`), `smp-mat-test`, `wifi-scan`, `wifi-echo`, `fs-test`; the six suites | the chip support, the Wi-Fi adapter and the ESP-IDF files are the device package's; the board's `README.md` |
 
 What the boards' own tests do, where the table above only names them (from
 the comment at the top of each test's `main.cpp`):
@@ -526,6 +529,8 @@ board. The reboot used to leave the other core forced off (PSM `FRCE_OFF`
 survives the watchdog reset): `clocks::init()` now releases both cores. A parked image can
 keep the probe out; the architecture-switch fixture then does a rescue reset
 (`target/rp2350.cfg` `RESCUE`) and programs again.
+
+**RISC-V hardware, 2026-12-13** (the kernel `4c46fa84`, the port `eb91a03`): the Milk-V Duo 20/20 (debug; tests 9 to 20 rerun after a JTAG loss in `smp-mat-test` that needed a power cycle) and the new `amp-c906l-test` 4/4 (round trip about 4.1 us, the second core at 594 MHz); the ESP32-C6 (WeAct ESP32-C6-A) 20/20 in debug and in release, through Espressif's OpenOCD.
 
 **Raspberry Pi 4 B, Ethernet** (2026-11-30, in `~/Work_SMP`, through CTest
 and OpenOCD, CMSIS-DAP probe): `eth-net` PASS; `eth-tcp-server` PASS with

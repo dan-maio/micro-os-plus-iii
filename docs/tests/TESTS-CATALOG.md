@@ -56,7 +56,7 @@ with OpenOCD only (no GDB). Before each AArch hardware test CTest adds
 | `aarch32-rpi3b` | aarch32 | Raspberry Pi 3 B (BCM2837) | 4× Cortex-A53, AArch32 | 4 | 16 qemu, 15 hwd | as the Zero 2 W |
 | `aarch32-luckfox-lyra` | aarch32 | Luckfox Lyra B (RK3506) | 3× Cortex-A7 (+ a Cortex-M0 not scheduled) | 3 | 21 hwd | WCH-Link, CMSIS-DAP |
 | `aarch64-rpi-zero-2w` | aarch64 | Raspberry Pi Zero 2 W (BCM2837) | 4× Cortex-A53, ARMv8-A | 4 | 18 qemu, 18 hwd | as the AArch32 Zero 2 W |
-| `aarch64-rpi3b` | aarch64 | Raspberry Pi 3 B (BCM2837) | 4× Cortex-A53, ARMv8-A | 4 | 16 qemu, 15 hwd | as the Zero 2 W |
+| `aarch64-rpi3b` | aarch64 | Raspberry Pi 3 B (BCM2837) | 4× Cortex-A53, ARMv8-A | 4 | 18 qemu, 17 hwd | as the Zero 2 W, plus Ethernet (§5.3) |
 | `aarch64-rpi4b` | aarch64 | Raspberry Pi 4 B (BCM2711) | 4× Cortex-A72 | 4 | 22 qemu, 22 hwd | CMSIS-DAP |
 | `cortexm-pico2` | cortexm | Raspberry Pi Pico 2 (RP2350) | 2× Cortex-M33 | 2 | 6 qemu, 21 hwd | Raspberry Pi Debug Probe (CMSIS-DAP) |
 | `cortexm-pico2-pizero` | cortexm | Pi-Zero RP2350B, 16 MB flash | 2× Cortex-M33 | 2 | 14 hwd | XV-Link CMSIS-DAP |
@@ -216,8 +216,9 @@ built twice, `-qemu` and `-hwd`, except as noted.
 **Exception**: `usb_test` has **no `-hwd` case on the Pi 3 B**, only `-qemu`. The
 Pi 3 B's USB ports sit behind the LAN9514 hub, so the DWC2 can only be a host.
 
-Case counts: the Zero 2 W 36 (18 × 2) on both ports, Pi 3 B 31; the two Wi-Fi
-tests are Zero 2 W only (§5.1). The Pi 4 B is §5.2.
+Case counts: the Zero 2 W 36 (18 × 2) on both ports, Pi 3 B 31 on AArch32 and
+35 on AArch64; the two Wi-Fi tests are Zero 2 W only (§5.1), the two Ethernet
+tests Pi 3 B AArch64 only (§5.3). The Pi 4 B is §5.2.
 
 ### 5.1 Zero 2 W only — Wi-Fi (AArch32 and AArch64)
 
@@ -275,6 +276,27 @@ plus its own board tests. Every test is built `-qemu` (`raspi4b`) and `-hwd`.
 Under QEMU the network and USB tests report `RESULT: SKIP`. The Ethernet stack
 is the platform's `net/` (README there); `smp-shapes-test` under QEMU is a
 known flaky case (`baseline-2026-11-17/BASELINE.md` in the workspace).
+
+
+### 5.3 Pi 3 B only — Ethernet (AArch64)
+
+The Pi 3 B's Ethernet is the SMSC LAN9514, a USB hub with its own Ethernet
+controller on port 1, behind the BCM2837's DWC2 core. Two more board tests in
+`tests/platforms/aarch64-rpi3b/tests/` bring their stack with them, in the
+platform's `net/`: a small polled DWC2 USB host (enumeration, one hub, control
+and bulk transfers), a LAN9514 driver with the Pi 4 B GENET driver's
+interface, and the Pi 4 B's lwIP glue. The driver, the options and what was
+verified are in `tests/platforms/aarch64-rpi3b/net/README.md`.
+
+| Test | What it does | Mode |
+|---|---|---|
+| `eth-net` | USB host, LAN9514 and lwIP under the scheduler: link, DHCP, ping, a log saved to the SD card. Needs the cable. | SMP 4 |
+| `eth-tcp-server` | The same stack, then an RFC 862 echo server on port 7; the received stream saved to `tests/ETHRX.BIN` and read back. Needs the client `eth-tcp-host.py`. | SMP 4 |
+
+Under QEMU `eth-net` brings up the USB host (QEMU's `raspi3b` has the DWC2 host
+but no LAN9514), prints what it enumerated and reports `RESULT: SKIP`. The
+board's firmware MAC address needs the bcm2837 mailbox fix of
+`micro-os-plus-iii-devices-bcm283x` `b23ac6f`.
 
 ## 6. AArch32 — Luckfox Lyra B (RK3506)
 
@@ -531,6 +553,12 @@ keep the probe out; the architecture-switch fixture then does a rescue reset
 (`target/rp2350.cfg` `RESCUE`) and programs again.
 
 **RISC-V hardware, 2026-12-13** (the kernel `4c46fa84`, the port `eb91a03`): the Milk-V Duo 20/20 (debug; tests 9 to 20 rerun after a JTAG loss in `smp-mat-test` that needed a power cycle) and the new `amp-c906l-test` 4/4 (round trip about 4.1 us, the second core at 594 MHz); the ESP32-C6 (WeAct ESP32-C6-A) 20/20 in debug and in release, through Espressif's OpenOCD.
+
+**Raspberry Pi 3 B, Ethernet** (2026-12-13, in `~/Work_SMP`, through CTest
+and OpenOCD, Olimex ARM-USB-OCD): `eth-net` PASS; `eth-tcp-server` PASS with
+`eth-tcp-host.py`, 262144 bytes (CRC-32 `15aff1b5`), 3 to 5.5 Mbit/s each way;
+the whole `aarch64-rpi3b` hardware set 17/17; QEMU `aarch64-rpi3b` 26/26 and
+`aarch32-rpi3b` 24/24.
 
 **Raspberry Pi 4 B, Ethernet** (2026-11-30, in `~/Work_SMP`, through CTest
 and OpenOCD, CMSIS-DAP probe): `eth-net` PASS; `eth-tcp-server` PASS with

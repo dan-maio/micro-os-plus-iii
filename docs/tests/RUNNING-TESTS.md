@@ -336,7 +336,8 @@ waits; the test folder's README says which and when:
 | Pi 4 B `eth-tcp-server` | `platforms/aarch64-rpi4b/tests/eth-tcp-server/eth-tcp-host.py <address>` (see [`RPI4B-TESTS-HOWTO.md`](RPI4B-TESTS-HOWTO.md) §5a) |
 | Pi 4 B `usb_big_test` | `usb_test_host --big` |
 | Zero 2 W `wifi-tcp-server` | `wifi-tcp-host.py`, next to the test |
-| Zero 2 W and Pi 3 B `usb_test` | `send_file.py`, next to the test |
+| Pi 3 B `eth-tcp-server` | `platforms/aarch64-rpi3b/tests/eth-tcp-server/eth-tcp-host.py <address>` (see `platforms/aarch64-rpi3b/net/README.md`) |
+| Zero 2 W `usb_test` (the Pi 3 B has no hardware case) | `send_file.py`, next to the test |
 | Pico 2 / Pi-Zero CDC-ACM and HID | the PC host app (`Cafe:4013` serial, `Cafe:4012` HID; `host/kbd_forward` for HID) |
 | Lyra `smp_test_int3`, `smp_test_int4` | `host/kbd_forward` |
 | Lyra `smp_test7` | `usb_test_host --big`, and `y`/`n` on the UART |

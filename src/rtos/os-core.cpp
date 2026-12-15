@@ -204,6 +204,34 @@ namespace os
 #if defined(OS_USE_SMP_SCHEDULER)
       // One idle thread per CPU (secondary cores register theirs at boot).
       thread* os_idle_thread_core[OS_NCPU] = {nullptr};
+
+      // CPUs that take part in thread scheduling (cpu_online()); an offline
+      // CPU runs only its idle thread. All start online.
+      volatile uint32_t cpu_online_mask_ = 0xFFFFFFFFu;
+
+      void
+      cpu_online (unsigned cpu, bool online)
+      {
+        if (cpu >= OS_NCPU)
+          {
+            return;
+          }
+        interrupts::critical_section ics;
+        if (online)
+          {
+            cpu_online_mask_ = cpu_online_mask_ | (1u << cpu);
+          }
+        else
+          {
+            cpu_online_mask_ = cpu_online_mask_ & ~(1u << cpu);
+          }
+      }
+
+      bool
+      cpu_online (unsigned cpu)
+      {
+        return (cpu < OS_NCPU) && ((cpu_online_mask_ & (1u << cpu)) != 0);
+      }
 #endif /* defined(OS_USE_SMP_SCHEDULER) */
 
 #pragma GCC diagnostic push
@@ -711,6 +739,11 @@ namespace os
               {
                 return (cpu == static_cast<unsigned> (name[4] - '0'));
               }
+          }
+        // An offline CPU (cpu_online (cpu, false)) runs only its idle thread.
+        if ((scheduler::cpu_online_mask_ & (1u << cpu)) == 0)
+          {
+            return false;
           }
         return (th->cpu_affinity () & (1u << cpu)) != 0;
       }

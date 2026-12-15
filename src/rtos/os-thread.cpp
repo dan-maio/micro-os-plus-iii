@@ -25,6 +25,10 @@
 extern "C" unsigned port_cpu_id(void);
 #pragma GCC diagnostic pop
 extern "C" void port_smp_ipi(unsigned cpu) __attribute__ ((weak));
+namespace os::rtos::scheduler
+{
+  extern thread* os_idle_thread_core[OS_NCPU]; // os-core.cpp
+}
 
 extern "C" void __attribute__ ((weak))
 port_smp_ipi (unsigned cpu)
@@ -739,27 +743,61 @@ namespace os
 
       instrumentation::thread::ready (this);
 
-      scheduler::internal_reschedule ();
-
 #if defined(OS_USE_SMP_SCHEDULER) && (OS_NCPU > 1)
-      // If the waking CPU is not in this thread's affinity mask,
-      // actively trigger a reschedule IPI to an eligible core so it
-      // doesn't wait up to 1 ms for its next local clock tick.
-      // (This block used to be gated on OS_INTEGER_RTOS_PORT_NCPU, which
-      // nothing defines, so it was never compiled.)
-      unsigned this_cpu = port_cpu_id ();
-      if ((cpu_affinity () & (1u << this_cpu)) == 0)
-        {
-          for (unsigned c = 0; c < OS_NCPU; ++c)
-            {
-              if (c != this_cpu && (cpu_affinity () & (1u << c)) != 0
-                  && scheduler::cpu_online (c))
-                {
-                  port_smp_ipi (c);
-                  break;
-                }
-            }
-        }
+      // Wake placement. The thread is on the shared ready list; choose which
+      // CPU is told about it:
+      //  1. another online CPU in its affinity that is idle: send it an IPI
+      //     and leave the waking CPU alone. Timeouts all expire on the CPU
+      //     that runs the clock, so without this every woken thread lands
+      //     there: with that CPU idle it takes the thread at once and the
+      //     other CPUs, polling only on their own tick, never find work
+      //     (light periodic threads all run on one core).
+      //  2. otherwise the waking CPU reschedules (preempting a lower
+      //     priority thread), and if it may not run the thread at all, the
+      //     first online CPU in its affinity gets an IPI.
+      // The idle test is a hint, read without the scheduler lock: a CPU
+      // that turned busy in between just finds the list empty or switches
+      // by priority, and the thread is still picked up by the next switch.
+      {
+        unsigned this_cpu = port_cpu_id ();
+        uint32_t aff = cpu_affinity ();
+        unsigned idle_cpu = OS_NCPU;
+        for (unsigned c = 0; c < OS_NCPU; ++c)
+          {
+            if (c != this_cpu && (aff & (1u << c)) != 0
+                && scheduler::cpu_online (c)
+                && scheduler::os_idle_thread_core[c] != nullptr
+                && scheduler::current_thread_[c]
+                       == scheduler::os_idle_thread_core[c])
+              {
+                idle_cpu = c;
+                break;
+              }
+          }
+
+        if (idle_cpu < OS_NCPU)
+          {
+            port_smp_ipi (idle_cpu);
+          }
+        else
+          {
+            scheduler::internal_reschedule ();
+            if ((aff & (1u << this_cpu)) == 0)
+              {
+                for (unsigned c = 0; c < OS_NCPU; ++c)
+                  {
+                    if (c != this_cpu && (aff & (1u << c)) != 0
+                        && scheduler::cpu_online (c))
+                      {
+                        port_smp_ipi (c);
+                        break;
+                      }
+                  }
+              }
+          }
+      }
+#else
+      scheduler::internal_reschedule ();
 #endif
 
 #endif

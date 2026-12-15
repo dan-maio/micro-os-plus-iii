@@ -734,7 +734,8 @@ namespace os
         {
           for (unsigned c = 0; c < OS_NCPU; ++c)
             {
-              if (c != this_cpu && (cpu_affinity () & (1u << c)) != 0)
+              if (c != this_cpu && (cpu_affinity () & (1u << c)) != 0
+                  && scheduler::cpu_online (c))
                 {
                   port_smp_ipi (c);
                   break;

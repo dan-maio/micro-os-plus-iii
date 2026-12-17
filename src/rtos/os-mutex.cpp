@@ -620,7 +620,14 @@ namespace os
       // Wake-up all threads, if any.
       // Need not be inside the critical section,
       // the list is protected by inner `resume_one()`.
-      list_.resume_all ();
+      //
+      // A statically constructed mutex runs before main() and before the
+      // scheduler exists: its waiting list is empty by construction, and
+      // taking the SMP kernel lock here can deadlock on the hardware
+      // spinlock (on the RP2350 the other core's boot ROM may hold it).
+      // resume_all() is only meaningful once the scheduler has started.
+      if (scheduler::started ())
+        list_.resume_all ();
 
 #endif
     }

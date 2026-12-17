@@ -109,7 +109,8 @@ namespace multicore
       volatile std::uint32_t guard = 0;
       while (!fifo_read_valid ())
         {
-          if (++guard > 2000000U)
+          guard = guard + 1U; // not ++: C++20 deprecates it on volatile
+          if (guard > 2000000U)
             {
               break;
             }

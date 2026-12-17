@@ -71,6 +71,17 @@ namespace
 
   // Bounded wait: returns true if the condition cleared in time. Always inline
   // (runs inside the direct-mode window; see reg() above).
+  // Pop one byte off the direct-mode RX FIFO. `(void) reg (...)` does not
+  // read a volatile in C++ (GCC: "conversion to void will not access
+  // object"), so the value is read into a local and kept alive. The same
+  // helper as the RISC-V platform's psram.cpp; always inlined like reg().
+  __attribute__ ((always_inline)) inline void
+  drain_rx (void)
+  {
+    const std::uint32_t v = reg (QMI_DIRECT_RX);
+    __asm__ volatile("" ::"r"(v));
+  }
+
   __attribute__ ((always_inline)) inline bool
   wait_until (volatile std::uint32_t& csr, std::uint32_t mask, bool set)
   {
@@ -127,7 +138,7 @@ namespace psram
           {
             j = j + 1;
           }
-        (void) reg (QMI_DIRECT_RX);
+        drain_rx ();
       }
 
     // 4. Leave direct mode.
@@ -206,7 +217,7 @@ namespace psram
           {
             j = j + 1;
           }
-        (void) reg (QMI_DIRECT_RX);
+        drain_rx ();
       }
 
     // Read ID frame: hold CS1 for command 0x9F + 3 address bytes + 8 read.
@@ -216,7 +227,7 @@ namespace psram
       {
         reg (QMI_DIRECT_TX) = hdr[i];
         wait_until (reg (QMI_DIRECT_CSR), D_BUSY, false);
-        (void) reg (QMI_DIRECT_RX);
+        drain_rx ();
       }
     for (std::uint32_t i = 0; i < 8; ++i)
       {

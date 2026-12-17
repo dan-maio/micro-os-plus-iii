@@ -147,8 +147,9 @@ namespace psram
         reg (QMI_DIRECT_TX) = cmd;
         wait_until (reg (QMI_DIRECT_CSR), D_BUSY, false);
         reg (QMI_DIRECT_CSR) &= ~D_CS1N;
-        for (volatile std::uint32_t j = 0; j < 20; ++j)
+        for (volatile std::uint32_t j = 0; j < 20;)
           {
+            j = j + 1;
           }
         drain_rx ();
       }
@@ -205,8 +206,9 @@ namespace psram
         reg (QMI_DIRECT_TX) = (i == 0) ? CMD_RSTEN : CMD_RST;
         wait_until (reg (QMI_DIRECT_CSR), D_BUSY, false);
         reg (QMI_DIRECT_CSR) &= ~D_CS1N;
-        for (volatile std::uint32_t j = 0; j < 200; ++j)
+        for (volatile std::uint32_t j = 0; j < 200;)
           {
+            j = j + 1;
           }
         drain_rx ();
       }

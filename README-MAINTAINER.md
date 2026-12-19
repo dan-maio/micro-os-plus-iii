@@ -49,7 +49,7 @@ The SMP fork of this repository is developed and tested inside the SMP suite,
 a fork of the upstream `micro-os-plus-iii-suite` that follows its `development`
 branch: this repository is its `rtos/` submodule, the five
 ports and the five device packages are under `targets/`, the third-party
-packages under `3rd-party/`.
+xPacks under `external/`, and lwIP under `3rd-party/lwip/`.
 
 ### Branches
 

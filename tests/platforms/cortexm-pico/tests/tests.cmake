@@ -178,12 +178,12 @@ function (board_test_libs _app _out)
   # and runner), on the same start-up and suite targets as the suites.
   set (_suite_libs ${PLATFORM_NAME}-test-startup ${PLATFORM_NAME}-test-suite)
   if (_app STREQUAL "rtos-apis-ram")
-    set (${_out} test::rtos-apis xpacks::chan-fatfs micro-os-plus::iii-posix-io
+    set (${_out} test::rtos-apis xpack-3rd-party::chan-fatfs micro-os-plus::iii-posix-io
          ${_suite_libs} PARENT_SCOPE)
   elseif (_app STREQUAL "mutex-stress-ram")
     set (${_out} test::mutex-stress ${_suite_libs} PARENT_SCOPE)
   elseif (_app STREQUAL "cmsis-os-validator-ram")
-    set (${_out} test::cmsis-os-validator xpacks::arm-cmsis-os-validator
+    set (${_out} test::cmsis-os-validator xpack-3rd-party::arm-cmsis-rtos-validator
          ${_suite_libs} PARENT_SCOPE)
   else ()
     set (${_out} "" PARENT_SCOPE)

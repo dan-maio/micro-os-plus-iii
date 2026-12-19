@@ -53,10 +53,10 @@ function (add_suite_executable name suite)
 endfunction ()
 
 # -----------------------------------------------------------------------------
-add_suite_executable (rtos-apis-test rtos-apis xpacks::chan-fatfs)
+add_suite_executable (rtos-apis-test rtos-apis xpack-3rd-party::chan-fatfs)
 add_suite_executable (mutex-stress-test mutex-stress)
 add_suite_executable (
-  cmsis-os-validator-test cmsis-os-validator xpacks::arm-cmsis-os-validator
+  cmsis-os-validator-test cmsis-os-validator xpack-3rd-party::arm-cmsis-rtos-validator
 )
 
 # -----------------------------------------------------------------------------

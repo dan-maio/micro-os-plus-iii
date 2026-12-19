@@ -114,8 +114,15 @@ if (APPLE OR UOS_TEST_FORCE_LIBUCONTEXT)
   target_compile_definitions (board-native-interface INTERFACE
     "OS_INCLUDE_LIBUCONTEXT="
   )
+  if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    set (_uos_libucontext_target xpack-3rd-party::libucontext-x86)
+  elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+    set (_uos_libucontext_target xpack-3rd-party::libucontext-arm64)
+  else ()
+    set (_uos_libucontext_target xpack-3rd-party::libucontext-x86)
+  endif ()
   target_link_libraries (board-native-interface INTERFACE
-    xpack-3rd-party::libucontext
+    ${_uos_libucontext_target}
   )
 endif ()
 add_library (micro-os-plus::board ALIAS board-native-interface)

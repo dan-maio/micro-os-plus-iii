@@ -231,7 +231,7 @@ The board tests' guide is `docs/tests/TESTS-DEVELOPER-GUIDE.md`.
 ### Working with the ports (the suite's links)
 
 The ports, the device packages and the third-party packages are submodules of
-the SMP suite (`targets/architectures/*`, `targets/devices/*`, `3rd-party/*`),
+the SMP suite (`targets/architectures/*`, `targets/devices/*`, `external/*`, and `3rd-party/lwip/*`),
 and the tests use them the suite's way:
 
 ```sh

@@ -608,5 +608,7 @@ The upstream `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi` and
 2026-11-30 they configured, with the ports linked by `link-dependencies`, and
 register 4 / 3 / 3 / 3 cases ([`TEST-List.md`](TEST-List.md) §8). On
 2026-12-02, with the suite's third-party packages (`arm-cmsis-core` 5.4.0-7,
-whose Cortex-M target is `xpack-3rd-party::arm-cmsis-core-cortex-m`), all four
-build; they were not run (no board here).
+whose Cortex-M target was `xpack-3rd-party::arm-cmsis-core-cortex-m`), all four
+build; they were not run (no board here). The package is now 5.4.0-8, with the
+target `xpack-3rd-party::arm-cmsis-core-cortexm`; the SMP tests were adapted
+to the renamed targets and the latest packages on 2026-12-19.

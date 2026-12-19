@@ -142,7 +142,7 @@ A configuration with `"hidden": true` is a mixin, inherited by the others:
 | `synthetic-posix-actions`, `cortexm-actions`, `aarch32-actions`, `aarch64-actions`, `riscv-actions` | `install` and `link-dependencies` (the port and device packages that family links, §2) |
 | `gccNN-dependencies`, `clangNN-dependencies`, `gcc-latest-dependencies`, `clang-latest-dependencies`, `arm-none-eabi-gcc-dependencies`, `aarch32-dependencies`, `aarch32-luckfox-lyra-dependencies`, `aarch64-dependencies`, `riscv-dependencies` | the pinned compilers (and, for RISC-V, `qemu-riscv` and `openocd`) |
 | `native-dependencies` | `libucontext` |
-| `arm-cmsis-core-dependencies` | `@xpack-3rd-party/arm-cmsis-core` 5.4.0-7 (target `xpack-3rd-party::arm-cmsis-core-cortex-m`) |
+| `arm-cmsis-core-dependencies` | `@xpack-3rd-party/arm-cmsis-core` 5.4.0-8 (target `xpack-3rd-party::arm-cmsis-core-cortexm`) |
 | `cortexm-dependencies` | nothing today (an empty mixin) |
 | `qemu-arm-dependencies`, `openocd-dependencies` | emulator and probe tools |
 | `clang-gcc14-properties` | clang 16–18 against the xPack GCC 14 libstdc++ |
@@ -345,7 +345,7 @@ themselves, as upstream does:
 ```cmake
 add_executable (rtos-apis-test)
 target_link_libraries (rtos-apis-test PRIVATE micro-os-plus::common-options
-  test::rtos-apis micro-os-plus::iii micro-os-plus::platform xpacks::chan-fatfs)
+  test::rtos-apis micro-os-plus::iii micro-os-plus::platform xpack-3rd-party::chan-fatfs)
 add_test (NAME "${PLATFORM_NAME}-rtos-apis-test" COMMAND "${_qemu}" ... )
 ```
 

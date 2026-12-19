@@ -42,9 +42,10 @@ micro-os-plus-iii-suite/           (branch smp)
 │                                  stm32*-cubemx (not used by these tests)
 ├── tests/sources/                 upstream's test sources (not used here)
 ├── helpers/                       upstream's maintenance helpers
-└── 3rd-party/                     arm-cmsis-core, arm-cmsis-rtos-validator,
-                                   chan-fatfs, libucontext, segger-rtt,
-                                   segger-system-view, lwip
+├── external/                      arm-cmsis-core, arm-cmsis-rtos-validator,
+│                                  chan-fatfs, libucontext, segger-rtt,
+│                                  segger-system-view
+└── 3rd-party/lwip/                lwip
 ```
 
 To get it:

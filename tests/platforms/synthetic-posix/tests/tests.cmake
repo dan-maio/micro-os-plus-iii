@@ -63,23 +63,36 @@ endfunction ()
 # _GNU_SOURCE (glibc's REG_* enumeration collides with libucontext's REG_*
 # macros); upstream's port does not set it. They are compiled into the
 # applications here, in this directory, so their properties are set here.
-if (TARGET xpack-3rd-party-libucontext-interface)
-  get_target_property (_ucontext_sources xpack-3rd-party-libucontext-interface
-                       INTERFACE_SOURCES)
-  if (_ucontext_sources)
-    set_source_files_properties (${_ucontext_sources} PROPERTIES
-                                 COMPILE_OPTIONS "-U_GNU_SOURCE")
+foreach (_ucontext_interface IN ITEMS
+         xpack-3rd-party-libucontext-x86-private-interface
+         xpack-3rd-party-libucontext-arm64-private-interface)
+  if (TARGET ${_ucontext_interface})
+    get_target_property (_ucontext_sources ${_ucontext_interface}
+                         INTERFACE_SOURCES)
+    if (_ucontext_sources)
+      set_source_files_properties (${_ucontext_sources} PROPERTIES
+                                   COMPILE_OPTIONS "-U_GNU_SOURCE")
+    endif ()
   endif ()
+endforeach ()
+
+# The libucontext package split its target per host architecture.
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+  set (_uos_libucontext_target xpack-3rd-party::libucontext-x86)
+elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+  set (_uos_libucontext_target xpack-3rd-party::libucontext-arm64)
+else ()
+  set (_uos_libucontext_target xpack-3rd-party::libucontext-x86)
 endif ()
 
 function (board_test_libraries _app _out)
   # Upstream's suites' configuration (OS_INCLUDE_LIBUCONTEXT) selects the
   # libucontext package, which upstream's native platform links too.
   if (_app STREQUAL "smp-rtos-apis")
-    set (${_out} micro-os-plus::iii-posix-io xpack-3rd-party::libucontext
+    set (${_out} micro-os-plus::iii-posix-io ${_uos_libucontext_target}
          PARENT_SCOPE)
   elseif (_app STREQUAL "mutex-stress" OR _app STREQUAL "rtos-apis")
-    set (${_out} xpack-3rd-party::libucontext PARENT_SCOPE)
+    set (${_out} ${_uos_libucontext_target} PARENT_SCOPE)
   else ()
     set (${_out} "" PARENT_SCOPE)
   endif ()

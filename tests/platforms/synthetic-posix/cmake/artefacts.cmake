@@ -103,14 +103,18 @@ endforeach ()
 # package's own C sources must not see _GNU_SOURCE, as for the tests'
 # builder (tests/tests.cmake): glibc's REG_* collide with libucontext's. Set
 # here because the validator is built in this folder.
-if (TARGET xpack-3rd-party-libucontext-interface)
-  get_target_property (_ucontext_sources xpack-3rd-party-libucontext-interface
-                       INTERFACE_SOURCES)
-  if (_ucontext_sources)
-    set_source_files_properties (${_ucontext_sources} PROPERTIES
-                                 COMPILE_OPTIONS "-U_GNU_SOURCE")
+foreach (_ucontext_interface IN ITEMS
+         xpack-3rd-party-libucontext-x86-private-interface
+         xpack-3rd-party-libucontext-arm64-private-interface)
+  if (TARGET ${_ucontext_interface})
+    get_target_property (_ucontext_sources ${_ucontext_interface}
+                         INTERFACE_SOURCES)
+    if (_ucontext_sources)
+      set_source_files_properties (${_ucontext_sources} PROPERTIES
+                                   COMPILE_OPTIONS "-U_GNU_SOURCE")
+    endif ()
   endif ()
-endif ()
+endforeach ()
 add_executable (cmsis-os-validator-test)
 target_compile_definitions (
   cmsis-os-validator-test PRIVATE TRACE OS_USE_TRACE_POSIX_STDOUT
@@ -124,7 +128,7 @@ target_compile_options (
 target_link_libraries (
   cmsis-os-validator-test
   PRIVATE test::cmsis-os-validator micro-os-plus::iii
-          xpacks::arm-cmsis-os-validator micro-os-plus::platform
+          xpack-3rd-party::arm-cmsis-rtos-validator micro-os-plus::platform
 )
 add_test (NAME "${PLATFORM_NAME}-cmsis-os-validator-host"
           COMMAND cmsis-os-validator-test

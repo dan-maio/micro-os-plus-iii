@@ -56,7 +56,7 @@ target_link_options (
 )
 
 target_link_libraries (
-  device-qemu-cortexm-interface INTERFACE xpack-3rd-party::arm-cmsis-core-cortex-m
+  device-qemu-cortexm-interface INTERFACE xpack-3rd-party::arm-cmsis-core-cortexm
 )
 
 if (COMMAND xpack_display_target_lists)

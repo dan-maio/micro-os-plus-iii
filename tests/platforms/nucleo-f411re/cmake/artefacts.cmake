@@ -53,7 +53,7 @@ if (XPACK_ENABLE_RTOS_APIS_TEST)
             # Tested library.
             micro-os-plus::iii
             # Portable dependencies.
-            xpacks::chan-fatfs
+            xpack-3rd-party::chan-fatfs
             # Platform specific dependencies.
             micro-os-plus::platform
   )
@@ -108,10 +108,10 @@ if (XPACK_ENABLE_RTOS_APIS_TEST)
               # Tested library.
               micro-os-plus::iii
               # Portable dependencies.
-              xpacks::chan-fatfs
+              xpack-3rd-party::chan-fatfs
               # Other dependencies.
-              segger::rtt
-              segger::system-view
+              xpack-segger::rtt
+              xpack-segger::system-view
               # Platform specific dependencies.
               micro-os-plus::platform
     )
@@ -167,7 +167,7 @@ if (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST)
             # Tested library.
             micro-os-plus::iii
             # Portable dependencies.
-            xpacks::arm-cmsis-os-validator
+            xpack-3rd-party::arm-cmsis-rtos-validator
             # Platform specific dependencies.
             micro-os-plus::platform
   )
@@ -250,8 +250,8 @@ if (XPACK_ENABLE_INSTRUMENTATION_TEST)
             # Tested library.
             micro-os-plus::iii
             # Other dependencies.
-            segger::rtt
-            segger::system-view
+            xpack-segger::rtt
+            xpack-segger::system-view
             # Platform specific dependencies.
             micro-os-plus::platform
   )

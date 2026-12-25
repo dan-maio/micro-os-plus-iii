@@ -83,7 +83,12 @@ namespace os
        * when the switch is done. If the scheduler is locked, the switch is
        * done when it is unlocked.
        */
+#if defined(OS_USE_SMP_SCHEDULER)
+      // One for each core: a request concerns the core which makes it.
+      bool internal_is_reschedule_pending_[OS_NCPU] = {};
+#else
       bool internal_is_reschedule_pending_ = false;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
 
 #if 0
       /**
@@ -467,6 +472,12 @@ namespace os
         }
       } // namespace
 
+      void
+      internal_reschedule_if_pending (void)
+      {
+        internal_reschedule_if_pending_ ();
+      }
+
       state_t
       lock (void)
       {
@@ -768,6 +779,12 @@ namespace os
       {
         using namespace os;
 
+        // The request is satisfied by this switch. The ports which follow
+        // the contract clear it before the call; the SMP ports do not, and
+        // a request left pending would make every later scheduler unlock
+        // switch again, from places where the port cannot switch.
+        internal_clear_reschedule_pending ();
+
 #if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
 
         // Get the high resolution timestamp.
@@ -853,13 +870,30 @@ namespace os
                 static_cast<const volatile internal::waiting_thread_node*> (
                     scheduler::ready_threads_list_.head ()));
 
+            // A thread still current on another CPU is skipped too: since
+            // upstream's waits (#196) a thread sets `suspended` and may be
+            // resumed by a third CPU before it has switched out, and a port
+            // that republished its stack_ptr on a re-pick would otherwise
+            // let two CPUs run it.
+            auto is_current_elsewhere = [cpu] (const thread* t) -> bool {
+              for (unsigned c = 0; c < OS_NCPU; ++c)
+                {
+                  if (c != cpu && scheduler::current_thread_[c] == t)
+                    {
+                      return true;
+                    }
+                }
+              return false;
+            };
+
             while (node != nullptr && node != sentinel)
               {
                 thread* th = node->thread_;
                 if (th != nullptr && is_thread_allowed_on_cpu (th, cpu)
                     && (th == old_thread
                         || (th->state_ != thread::state::running
-                            && th->context_.port_.stack_ptr != nullptr)))
+                            && th->context_.port_.stack_ptr != nullptr
+                            && !is_current_elsewhere (th))))
                   {
                     next_thread = th;
                     node->unlink ();

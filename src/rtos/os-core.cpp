@@ -40,6 +40,17 @@ namespace
 #endif /* defined(OS_HAS_INTERRUPTS_STACK) */
 } // namespace
 
+extern "C" bool __attribute__ ((weak))
+os_rtos_thread_switch_out_hook (os::rtos::thread*, void*, bool magic_ok)
+{
+  return magic_ok;
+}
+
+extern "C" void __attribute__ ((weak))
+os_rtos_thread_switch_in_hook (os::rtos::thread*)
+{
+}
+
 namespace os
 {
   /**
@@ -683,6 +694,11 @@ namespace os
                   }
               }
 
+            if (scheduler::current_thread_[cpu] != nullptr)
+              {
+                os_rtos_thread_switch_in_hook (scheduler::current_thread_[cpu]);
+              }
+
             instrumentation::thread::active (scheduler::current_thread_[cpu]);
 #else
             instrumentation::thread::suspended (
@@ -694,6 +710,8 @@ namespace os
             // The top of the ready list gives the next thread to run.
             scheduler::current_thread_
                 = scheduler::ready_threads_list_.unlink_head ();
+
+            os_rtos_thread_switch_in_hook (scheduler::current_thread_);
 
             instrumentation::thread::active (scheduler::current_thread_);
 #endif /* defined(OS_USE_SMP_SCHEDULER) */

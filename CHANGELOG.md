@@ -6,6 +6,14 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-25
+
+- a thread killed while it waits at a barrier, or to lock a read-write lock
+  for writing, no longer leaves a damaged entry in the list of the waiting
+  threads, on which a later call could crash;
+  `rtos::internal::thread_destroy_hook()` is now called before the context
+  and the stack of the thread are destroyed (#207).
+
 ## 2026-12-23
 
 - 1956573c add the plan of the POSIX layer

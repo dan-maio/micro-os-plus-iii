@@ -105,6 +105,11 @@ os_rtos_idle_actions (void)
           node->unlink ();
           // ----- Exit critical section --------------------------------------
         }
+
+        // Before the context and the stack are destroyed, see
+        // `thread::kill()`.
+        internal::thread_destroy_hook (*node->thread_);
+
 #if defined(OS_HAS_PORT_CONTEXT_DESTROY)
         port::context::destroy (&node->thread_->context_);
 #endif

@@ -19,7 +19,10 @@
 set (xpack_dependencies_tests_folders)
 
 set (XPACK_ENABLE_RTOS_APIS_TEST true)
-set (XPACK_ENABLE_UNIT_TEST true)
+set (XPACK_ENABLE_UNIT_CPP_API_TEST true)
+set (XPACK_ENABLE_UNIT_C_API_TEST true)
+set (XPACK_ENABLE_UNIT_POSIX_IO_TEST true)
+set (XPACK_ENABLE_UNIT_POSIX_LAYER_TEST true)
 set (XPACK_ENABLE_MUTEX_STRESS_TEST true)
 set (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST true)
 
@@ -32,11 +35,35 @@ if (XPACK_ENABLE_RTOS_APIS_TEST)
   )
 endif ()
 
-if (XPACK_ENABLE_UNIT_TEST)
+if (XPACK_ENABLE_UNIT_CPP_API_TEST)
   list (
     APPEND
     xpack_dependencies_tests_folders
-    "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/unit"
+    "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/unit-cpp-api"
+  )
+endif ()
+
+if (XPACK_ENABLE_UNIT_C_API_TEST)
+  list (
+    APPEND
+    xpack_dependencies_tests_folders
+    "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/unit-c-api"
+  )
+endif ()
+
+if (XPACK_ENABLE_UNIT_POSIX_IO_TEST)
+  list (
+    APPEND
+    xpack_dependencies_tests_folders
+    "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/unit-posix-io"
+  )
+endif ()
+
+if (XPACK_ENABLE_UNIT_POSIX_LAYER_TEST)
+  list (
+    APPEND
+    xpack_dependencies_tests_folders
+    "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/unit-posix-layer"
   )
 endif ()
 

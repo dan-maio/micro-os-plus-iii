@@ -29,7 +29,10 @@
   ],
   "tests": [
     "rtos-apis",
-    "unit",
+    "unit-cpp-api",
+    "unit-c-api",
+    "unit-posix-io",
+    "unit-posix-layer",
     "mutex-stress",
     "cmsis-os-validator"
   ],

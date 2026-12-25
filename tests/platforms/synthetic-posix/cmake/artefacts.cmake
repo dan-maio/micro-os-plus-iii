@@ -54,44 +54,90 @@ endif ()
 
 # -----------------------------------------------------------------------------
 
-if (XPACK_ENABLE_UNIT_TEST)
-  add_native_test_executable (unit-test)
-  target_link_native_test_libraries (unit-test test::unit)
+if (XPACK_ENABLE_UNIT_CPP_API_TEST)
+  add_native_test_executable (unit-cpp-api-test)
+  target_link_native_test_libraries (unit-cpp-api-test test::unit-cpp-api)
 
   target_compile_definitions (
-    unit-test
+    unit-cpp-api-test
     PRIVATE # Use buffered write with caution, it occasionally hangs.
             # OS_USE_TRACE_POSIX_FWRITE_STDOUT
             OS_USE_TRACE_POSIX_STDOUT
   )
 
-  xpack_display_target_lists (unit-test)
-  message (VERBOSE "A> unit-test")
+  xpack_display_target_lists (unit-cpp-api-test)
+  message (VERBOSE "A> unit-cpp-api-test")
 
-  add_test (NAME "unit-test" COMMAND unit-test)
-  message (VERBOSE "T> unit-test")
+  add_test (NAME "unit-cpp-api-test" COMMAND unit-cpp-api-test)
+  message (VERBOSE "T> unit-cpp-api-test")
 
   message (VERBOSE "") # Separator for readability
 endif ()
 
 # -----------------------------------------------------------------------------
 
-if (XPACK_ENABLE_UNIT_M_TEST)
-  add_native_test_executable (unit-m-test)
-  target_link_native_test_libraries (unit-m-test test::unit-m)
+if (XPACK_ENABLE_UNIT_C_API_TEST)
+  add_native_test_executable (unit-c-api-test)
+  target_link_native_test_libraries (unit-c-api-test test::unit-c-api)
 
   target_compile_definitions (
-    unit-m-test
+    unit-c-api-test
     PRIVATE # Use buffered write with caution, it occasionally hangs.
             # OS_USE_TRACE_POSIX_FWRITE_STDOUT
             OS_USE_TRACE_POSIX_STDOUT
   )
 
-  xpack_display_target_lists (unit-m-test)
-  message (VERBOSE "A> unit-m-test")
+  xpack_display_target_lists (unit-c-api-test)
+  message (VERBOSE "A> unit-c-api-test")
 
-  add_test (NAME "unit-m-test" COMMAND unit-m-test)
-  message (VERBOSE "T> unit-m-test")
+  add_test (NAME "unit-c-api-test" COMMAND unit-c-api-test)
+  message (VERBOSE "T> unit-c-api-test")
+
+  message (VERBOSE "") # Separator for readability
+endif ()
+
+# -----------------------------------------------------------------------------
+
+if (XPACK_ENABLE_UNIT_POSIX_IO_TEST)
+  add_native_test_executable (unit-posix-io-test)
+  target_link_native_test_libraries (unit-posix-io-test test::unit-posix-io)
+
+  target_compile_definitions (
+    unit-posix-io-test
+    PRIVATE # Use buffered write with caution, it occasionally hangs.
+            # OS_USE_TRACE_POSIX_FWRITE_STDOUT
+            OS_USE_TRACE_POSIX_STDOUT
+  )
+
+  xpack_display_target_lists (unit-posix-io-test)
+  message (VERBOSE "A> unit-posix-io-test")
+
+  add_test (NAME "unit-posix-io-test" COMMAND unit-posix-io-test)
+  message (VERBOSE "T> unit-posix-io-test")
+
+  message (VERBOSE "") # Separator for readability
+endif ()
+
+# -----------------------------------------------------------------------------
+
+if (XPACK_ENABLE_UNIT_POSIX_LAYER_TEST)
+  add_native_test_executable (unit-posix-layer-test)
+  target_link_native_test_libraries (
+    unit-posix-layer-test test::unit-posix-layer
+  )
+
+  target_compile_definitions (
+    unit-posix-layer-test
+    PRIVATE # Use buffered write with caution, it occasionally hangs.
+            # OS_USE_TRACE_POSIX_FWRITE_STDOUT
+            OS_USE_TRACE_POSIX_STDOUT
+  )
+
+  xpack_display_target_lists (unit-posix-layer-test)
+  message (VERBOSE "A> unit-posix-layer-test")
+
+  add_test (NAME "unit-posix-layer-test" COMMAND unit-posix-layer-test)
+  message (VERBOSE "T> unit-posix-layer-test")
 
   message (VERBOSE "") # Separator for readability
 endif ()

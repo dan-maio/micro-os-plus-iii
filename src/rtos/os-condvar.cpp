@@ -927,8 +927,6 @@ namespace os
         }
 
       return res;
-
-#endif
     }
 
 #endif

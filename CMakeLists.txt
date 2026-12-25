@@ -1,5 +1,6 @@
 # -----------------------------------------------------------------------------
-# DO NOT EDIT! Automatically generated from template file: xcdl-package.jsonc
+# DO NOT EDIT! Automatically generated from template file:
+# xcdl-package.jsonc
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
 # Copyright (c) 2021-2026 Liviu Ionescu. All rights reserved.
@@ -21,6 +22,8 @@
 # ~~~
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii)
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii-posix-io)
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-posix-layer)
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-posix-layer-standard)
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii-drivers)
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii-startup)
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii-newlib-reent)
@@ -172,6 +175,75 @@ add_library (
 )
 message (VERBOSE
          "> micro-os-plus::iii-posix-io -> micro-os-plus-iii-posix-io-interface"
+)
+
+# -----------------------------------------------------------------------------
+
+# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
+# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
+# properties up to targets that link against it; PUBLIC does both.
+add_library (micro-os-plus-iii-posix-layer-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_sources (
+  micro-os-plus-iii-posix-layer-interface
+  INTERFACE "src/posix-layer/clock.cpp"
+            "src/posix-layer/pthread-attr.cpp"
+            "src/posix-layer/pthread-cond.cpp"
+            "src/posix-layer/pthread-key.cpp"
+            "src/posix-layer/pthread-mutex.cpp"
+            "src/posix-layer/pthread-mutexattr.cpp"
+            "src/posix-layer/pthread-sync.cpp"
+            "src/posix-layer/pthread-thread.cpp"
+            "src/posix-layer/sched.cpp"
+            "src/posix-layer/semaphore.cpp"
+            "src/posix-layer/timer.cpp"
+)
+
+if (COMMAND xpack_display_target_lists)
+  xpack_display_target_lists (micro-os-plus-iii-posix-layer-interface)
+endif ()
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
+add_library (
+  micro-os-plus::iii-posix-layer ALIAS micro-os-plus-iii-posix-layer-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::iii-posix-layer -> micro-os-plus-iii-posix-layer-interface"
+)
+
+# -----------------------------------------------------------------------------
+
+# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
+# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
+# properties up to targets that link against it; PUBLIC does both.
+add_library (
+  micro-os-plus-iii-posix-layer-standard-interface INTERFACE EXCLUDE_FROM_ALL
+)
+
+target_include_directories (
+  micro-os-plus-iii-posix-layer-standard-interface
+  INTERFACE "include/cmsis-plus/posix-layer/standard"
+)
+
+if (COMMAND xpack_display_target_lists)
+  xpack_display_target_lists (micro-os-plus-iii-posix-layer-standard-interface)
+endif ()
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
+add_library (
+  micro-os-plus::iii-posix-layer-standard ALIAS
+  micro-os-plus-iii-posix-layer-standard-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::iii-posix-layer-standard -> micro-os-plus-iii-posix-layer-standard-interface"
 )
 
 # -----------------------------------------------------------------------------

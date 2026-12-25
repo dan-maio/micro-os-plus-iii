@@ -21,6 +21,8 @@
 #
 # `dependencies: [micro_os_plus_iii_dependency],`
 # `dependencies: [micro_os_plus_iii_posix_io_dependency],`
+# `dependencies: [micro_os_plus_iii_posix_layer_dependency],`
+# `dependencies: [micro_os_plus_iii_posix_layer_standard_dependency],`
 # `dependencies: [micro_os_plus_iii_drivers_dependency],`
 # `dependencies: [micro_os_plus_iii_startup_dependency],`
 # `dependencies: [micro_os_plus_iii_newlib_reent_dependency],`
@@ -199,6 +201,94 @@ foreach name : _local_sources + _local_compile_definitions + _local_compile_args
   message('+ ' + name)
 endforeach
 message('> micro_os_plus_iii_posix_io_dependency')
+
+# -----------------------------------------------------------------------------
+
+_local_compile_args = [] # Common C/C++ args.
+_local_compile_c_args = [] # C only args.
+_local_compile_cpp_args = [] # C++ only args.
+_local_include_directories = []
+_local_sources = []
+_local_compile_definitions = []
+_local_dependencies = []
+_local_link_args = []
+_local_link_with = []
+
+_local_sources += [
+  'src/posix-layer/clock.cpp',
+  'src/posix-layer/pthread-attr.cpp',
+  'src/posix-layer/pthread-cond.cpp',
+  'src/posix-layer/pthread-key.cpp',
+  'src/posix-layer/pthread-mutex.cpp',
+  'src/posix-layer/pthread-mutexattr.cpp',
+  'src/posix-layer/pthread-sync.cpp',
+  'src/posix-layer/pthread-thread.cpp',
+  'src/posix-layer/sched.cpp',
+  'src/posix-layer/semaphore.cpp',
+  'src/posix-layer/timer.cpp',
+]
+
+# https://mesonbuild.com/Reference-manual_functions.html#declare_dependency
+micro_os_plus_iii_posix_layer_dependency = declare_dependency(
+  include_directories: include_directories(_local_include_directories),
+  compile_args: _local_compile_args,
+  sources: files(_local_sources),
+  dependencies: _local_dependencies,
+  link_args: _local_link_args,
+  link_with: _local_link_with,
+)
+
+# Meson dependencies cannot differentiate between C and C++ compile args;
+# they are therefore exposed as separate variables alongside the dependency.
+micro_os_plus_iii_posix_layer_dependency_compile_c_args = _local_compile_c_args
+micro_os_plus_iii_posix_layer_dependency_compile_cpp_args = _local_compile_cpp_args
+
+foreach name : _local_include_directories
+  message('+ -I ' + name)
+endforeach
+foreach name : _local_sources + _local_compile_definitions + _local_compile_args + _local_compile_c_args + _local_compile_cpp_args + _local_link_args
+  message('+ ' + name)
+endforeach
+message('> micro_os_plus_iii_posix_layer_dependency')
+
+# -----------------------------------------------------------------------------
+
+_local_compile_args = [] # Common C/C++ args.
+_local_compile_c_args = [] # C only args.
+_local_compile_cpp_args = [] # C++ only args.
+_local_include_directories = []
+_local_sources = []
+_local_compile_definitions = []
+_local_dependencies = []
+_local_link_args = []
+_local_link_with = []
+
+_local_include_directories += [
+  'include/cmsis-plus/posix-layer/standard',
+]
+
+# https://mesonbuild.com/Reference-manual_functions.html#declare_dependency
+micro_os_plus_iii_posix_layer_standard_dependency = declare_dependency(
+  include_directories: include_directories(_local_include_directories),
+  compile_args: _local_compile_args,
+  sources: files(_local_sources),
+  dependencies: _local_dependencies,
+  link_args: _local_link_args,
+  link_with: _local_link_with,
+)
+
+# Meson dependencies cannot differentiate between C and C++ compile args;
+# they are therefore exposed as separate variables alongside the dependency.
+micro_os_plus_iii_posix_layer_standard_dependency_compile_c_args = _local_compile_c_args
+micro_os_plus_iii_posix_layer_standard_dependency_compile_cpp_args = _local_compile_cpp_args
+
+foreach name : _local_include_directories
+  message('+ -I ' + name)
+endforeach
+foreach name : _local_sources + _local_compile_definitions + _local_compile_args + _local_compile_c_args + _local_compile_cpp_args + _local_link_args
+  message('+ ' + name)
+endforeach
+message('> micro_os_plus_iii_posix_layer_standard_dependency')
 
 # -----------------------------------------------------------------------------
 

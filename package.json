@@ -26,6 +26,7 @@
   ],
   "devDependencies": {
     "del-cli": "^5.1.0",
+    "glob": "^15.0.0",
     "json5": "^2.2.3",
     "liquidjs": "^10.30.1"
   },
@@ -47,11 +48,11 @@
       "@xpack-dev-tools/clang": "21.1.8-1.1"
     },
     "actions": {
-      "clang-format": "bash scripts/clang-format.sh",
-      "cmake-format": "bash scripts/cmake-format.sh",
+      "clang-format": "node maintenance/scripts/clang-format.mjs",
+      "cmake-format": "node maintenance/scripts/cmake-format.mjs",
       "xcdl-export": [
         "node maintenance/scripts/xcdl-export.mjs xcdl-package.jsonc",
-        "cmake-format -c config/.cmake-format.py -i CMakeLists.txt"
+        "cmake-format -c maintenance/config/.cmake-format.py -i CMakeLists.txt"
       ]
     }
   },

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2018-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2018-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef CMSIS_PLUS_POSIX_IO_BLOCK_H_
-#define CMSIS_PLUS_POSIX_IO_BLOCK_H_
+#ifndef CMSIS_PLUS_POSIX_IO_DEVICE_H_
+#define CMSIS_PLUS_POSIX_IO_DEVICE_H_
 
 // ----------------------------------------------------------------------------
 
@@ -107,22 +107,36 @@ namespace os
 
     public:
       /**
+       * @brief Open the device.
        * @param path May be nullptr.
-       * @param oflag Output flags
-       * @return non-negative file descriptor, -1 on failure
+       * @param oflag The open flags.
+       * @return A non-negative file descriptor, or -1 on failure, with
+       *  `errno` set.
+       *
+       * @details
+       * The arguments are forwarded to `vopen()`, which describes how the
+       * file descriptors of the devices differ from POSIX.
        */
       int
       open (const char* path = nullptr, int oflag = 0, ...);
 
       /**
+       * @brief Open the device, with the arguments in a `va_list`.
        * @param path May be nullptr.
-       * @param oflag Output flags
-       * @param args Arguments
-       * @return non-negative file descriptor, -1 on failure
+       * @param oflag The open flags.
+       * @param args The other arguments, passed to the implementation.
+       * @return A non-negative file descriptor, or -1 on failure, with
+       *  `errno` set.
        */
       int
       vopen (const char* path, int oflag, std::va_list args);
 
+      /**
+       * @brief Close a file descriptor of the device.
+       * @par Parameters
+       *  None.
+       * @return 0 on success, or -1 on failure, with `errno` set.
+       */
       virtual int
       close (void) override;
 
@@ -252,6 +266,22 @@ namespace os
       virtual bool
       do_is_opened (void) override;
 
+      /**
+       * @brief Open the device, in the driver.
+       * @param path May be nullptr.
+       * @param oflag The open flags.
+       * @param args The other arguments of `open()`.
+       * @return A non-negative value on success, or -1 on failure, with
+       *  `errno` set.
+       *
+       * @details
+       * `device::vopen()` calls it only at the first `open()` of the
+       * device, and `device::close()` calls `do_close()` only after the
+       * last `close()`; the opens between them do not reach the driver,
+       * and their flags are ignored. This remains so when each `open()`
+       * receives its own file descriptor, in a future version, so a
+       * driver need not handle several opens.
+       */
       virtual int
       do_vopen (const char* path, int oflag, std::va_list args)
           = 0;
@@ -338,4 +368,4 @@ namespace os
 
 // ----------------------------------------------------------------------------
 
-#endif /* CMSIS_PLUS_POSIX_IO_BLOCK_H_ */
+#endif /* CMSIS_PLUS_POSIX_IO_DEVICE_H_ */

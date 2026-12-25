@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -39,6 +39,7 @@ namespace os
 {
   namespace rtos
   {
+    class mutex;
     class thread;
 
     namespace internal
@@ -122,6 +123,122 @@ namespace os
 #pragma GCC diagnostic ignored "-Wpadded"
 #endif
 
+      class waiting_threads_list;
+
+      /**
+       * @brief Node used by a suspended thread to wait in the list of an
+       *  object.
+       * @details
+       * It is allocated on the stack of the thread, for the duration of the
+       * wait function. Since most objects resume a single thread, if that
+       * thread is killed before it uses the object, another one must be
+       * resumed; for this, the node knows its list. The thread refers to its
+       * node until the wait function returns.
+       *
+       * A wait may include another one (the condition variables also wait
+       * for the mutex), so the nodes of a thread are linked.
+       */
+      class suspended_thread_node : public waiting_thread_node
+      {
+      public:
+        /**
+         * @name Constructors & Destructor
+         * @{
+         */
+
+        /**
+         * @brief Construct a node with references to the thread.
+         * @param th Reference to the thread, the current one.
+         */
+        suspended_thread_node (thread& th);
+
+        /**
+         * @cond ignore
+         */
+
+        suspended_thread_node (const suspended_thread_node&) = delete;
+        suspended_thread_node (suspended_thread_node&&) = delete;
+        suspended_thread_node&
+        operator= (const suspended_thread_node&)
+            = delete;
+        suspended_thread_node&
+        operator= (suspended_thread_node&&)
+            = delete;
+
+        /**
+         * @endcond
+         */
+
+        /**
+         * @brief Destruct the node. Not called if the thread is killed.
+         */
+        ~suspended_thread_node ();
+
+        /**
+         * @}
+         */
+
+      public:
+        /**
+         * @name Public Member Variables
+         * @{
+         */
+
+        /**
+         * @brief Pointer to the list where the node was last linked, or
+         *  `nullptr` if no other thread must be resumed instead of this one.
+         */
+        waiting_threads_list* list_ = nullptr;
+
+        /**
+         * @brief Pointer to the node of the outer wait, or `nullptr`.
+         */
+        suspended_thread_node* outer_;
+
+        /**
+         * @brief Pointer to the mutex which the thread waits for, if its
+         *  owner inherits the priority of the thread, otherwise `nullptr`.
+         */
+        rtos::mutex* mutex_ = nullptr;
+
+        /**
+         * @brief Pointer to the thread which the thread joins, if any,
+         *  otherwise `nullptr`.
+         */
+        rtos::thread* joined_ = nullptr;
+
+        /**
+         * @brief Function which returns what an object gave to the thread,
+         *  if the thread is killed before it uses it, otherwise `nullptr`.
+         * @details
+         * Set by the objects which give themselves directly to a waiting
+         * thread (the semaphores and the memory pools); `kill()` calls it.
+         */
+        void (*release_) (suspended_thread_node& node) = nullptr;
+
+        /**
+         * @brief Pointer to the object for which the thread waits, used by
+         *  `release_`.
+         */
+        void* object_ = nullptr;
+
+        /**
+         * @brief What the object gave to the thread, for example a memory
+         *  block, or `nullptr`.
+         */
+        void* granted_data_ = nullptr;
+
+        /**
+         * @brief `true` if the object was given to the thread, which then
+         *  returns without trying again.
+         */
+        bool is_granted_ = false;
+
+        /**
+         * @}
+         */
+      };
+
       /**
        * @brief Double linked list node, with time stamp.
        */
@@ -172,14 +289,44 @@ namespace os
          */
 
         /**
+         * @brief Work deferred until after the critical section.
+         */
+        struct deferred_action
+        {
+          /**
+           * @brief Function to call, or `nullptr` if none.
+           */
+          void (*func) (void* args) = nullptr;
+
+          /**
+           * @brief Function arguments.
+           */
+          void* args = nullptr;
+
+          /**
+           * @brief Timer, for instrumentation only; on SMP it may have
+           * been destroyed by the time the function returns.
+           */
+          rtos::timer* timer = nullptr;
+        };
+
+        /**
          * @brief Action to perform when the time stamp is reached.
-         * @par Parameters
-         *  None.
+         * @param [out] deferred Work to perform after the critical
+         *  section, if any.
          * @par Returns
          *  Nothing.
+         *
+         * @details
+         * Called by `clock_timestamps_list::check_timestamp()` in the
+         * interrupts critical section that unlinked the node, so that
+         * on SMP the node cannot be reused or relinked meanwhile. The
+         * work that may take long (the user timer function) is
+         * returned in `deferred` and performed after the critical
+         * section, without accessing the node.
          */
         virtual void
-        action (void)
+        expire (deferred_action& deferred)
             = 0;
 
         /**
@@ -265,13 +412,13 @@ namespace os
 
         /**
          * @brief Action to perform when the time stamp is reached.
-         * @par Parameters
-         *  None.
+         * @param [out] deferred Work to perform after the critical
+         *  section, if any.
          * @par Returns
          *  Nothing.
          */
         virtual void
-        action (void) override;
+        expire (deferred_action& deferred) override;
 
         /**
          * @}
@@ -354,13 +501,13 @@ namespace os
 
         /**
          * @brief Action to perform when the time stamp is reached.
-         * @par Parameters
-         *  None.
+         * @param [out] deferred Work to perform after the critical
+         *  section, if any.
          * @par Returns
          *  Nothing.
          */
         virtual void
-        action (void) override;
+        expire (deferred_action& deferred) override;
 
         /**
          * @}
@@ -510,6 +657,16 @@ namespace os
         link (waiting_thread_node& node);
 
         /**
+         * @brief Add a thread node to the list, before the other nodes
+         *  with the same priority.
+         * @param [in] node Reference to a list node.
+         * @par Returns
+         *  Nothing.
+         */
+        void
+        link_head (waiting_thread_node& node);
+
+        /**
          * @brief Get list head.
          * @par Parameters
          *  None.
@@ -607,7 +764,7 @@ namespace os
          *  Nothing.
          */
         void
-        link (waiting_thread_node& node);
+        link (suspended_thread_node& node);
 
         /**
          * @brief Get list head.
@@ -627,6 +784,17 @@ namespace os
          */
         bool
         resume_one (void);
+
+        /**
+         * @brief Give the object to the first thread (the oldest with the
+         *  highest priority), and unlink it.
+         * @param [in] data What the object gives to the thread, for
+         *  example a memory block, or `nullptr`.
+         * @return Pointer to the thread, which must be resumed after the
+         *  critical section, or `nullptr` if the list is empty.
+         */
+        rtos::thread*
+        grant_head (void* data);
 
         /**
          * @brief Wake-up all threads in the list.
@@ -715,6 +883,20 @@ namespace os
          */
         void
         link (timestamp_node& node);
+
+        /**
+         * @brief Remove all the nodes from the list.
+         * @par Parameters
+         *  None.
+         * @par Returns
+         *  Nothing.
+         *
+         * @details
+         * The waits and the timers of the nodes never end. Used only when a
+         * system clock is destroyed, as the application ends.
+         */
+        void
+        unlink_all (void);
 
         /**
          * @brief Get list head.
@@ -826,21 +1008,23 @@ namespace os
 
       void
       internal_link_node (internal::waiting_threads_list& list,
-                          internal::waiting_thread_node& node,
+                          internal::suspended_thread_node& node,
                           unsigned int cause);
 
-      void
-      internal_unlink_node (internal::waiting_thread_node& node);
+      // Return true if the node was already unlinked, by the object
+      // that resumed the thread (for example post() or unlock()).
+      bool
+      internal_unlink_node (internal::suspended_thread_node& node);
 
       void
       internal_link_node (internal::waiting_threads_list& list,
-                          internal::waiting_thread_node& node,
+                          internal::suspended_thread_node& node,
                           internal::clock_timestamps_list& timeout_list,
                           internal::timeout_thread_node& timeout_node,
                           unsigned int cause);
 
-      void
-      internal_unlink_node (internal::waiting_thread_node& node,
+      bool
+      internal_unlink_node (internal::suspended_thread_node& node,
                             internal::timeout_thread_node& timeout_node);
 
       /**

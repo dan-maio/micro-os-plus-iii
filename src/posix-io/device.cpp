@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2018-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2018-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -29,6 +29,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -78,6 +81,27 @@ namespace os
       return ret;
     }
 
+    /**
+     * @details
+     * At the first `open()`, the implementation opens the device with
+     * `do_vopen()`, and a file descriptor is allocated. While the device
+     * is open, the next calls do not reach the implementation; they only
+     * count the opens, and return the same file descriptor. The flags of
+     * these calls are ignored.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`open()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/open.html).
+     *  <br>Differences from the standard:
+     *  - POSIX requires a new file descriptor, with its own open file
+     * description (the flags and the offset), at each `open()`. A future
+     * minor version will do so; programs must not rely on receiving the
+     * same file descriptor, and must close each file descriptor returned
+     * by `open()` with its own `close()`, even when it has the same value
+     * as another one;
+     *  - a file descriptor must not be used after it was closed, even if
+     * another `open()` of the same device keeps it valid at present.
+     */
     int
     device::vopen (const char* path, int oflag, std::va_list args)
     {
@@ -87,8 +111,6 @@ namespace os
       trace::printf ("device::%s(\"%s\") @%p\n", __func__, path ? path : "",
                      this);
 #endif
-
-      errno = 0;
 
       int ret = 0;
       if (impl ().open_count_ == 0)
@@ -120,6 +142,14 @@ namespace os
       return ret;
     }
 
+    /**
+     * @details
+     * Each successful `open()` must be matched by a `close()`. Only the
+     * last one closes the device, with `do_close()`, and frees the file
+     * descriptor; until then, the file descriptor remains valid, but it
+     * must not be used by the code which closed it, since a future
+     * version will give each `open()` its own file descriptor.
+     */
     int
     device::close (void)
     {
@@ -128,8 +158,6 @@ namespace os
 #if defined(OS_TRACE_POSIX_IO_DEVICE)
       trace::printf ("device::%s() @%p\n", __func__, this);
 #endif
-
-      errno = 0;
 
       int ret = 0;
       if (impl ().open_count_ == 1)
@@ -181,8 +209,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       int ret = impl ().do_vioctl (request, args);
 
       instrumentation::posix::device::vioctl_retval (this, ret);
@@ -219,6 +245,7 @@ namespace os
       assert (name != nullptr);
       assert (name_ != nullptr);
 
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       return (std::strcmp (name, name_) == 0);
     }
 

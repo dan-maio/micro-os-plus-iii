@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_
-#define CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_
+#ifndef CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_
+#define CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_
 
 // ----------------------------------------------------------------------------
 
@@ -56,8 +56,13 @@ extern "C"
   clock_t __attribute__ ((weak, alias ("__posix_clock")))
   clock (void);
 
-  int __attribute__ ((weak, alias ("__posix_close")))
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_close")))
   close (int fildes);
+#else
+int __attribute__ ((weak, alias ("__posix_close")))
+close (int fildes);
+#endif
 
   int __attribute__ ((weak, alias ("__posix_closedir")))
   closedir (DIR* dirp);
@@ -83,8 +88,21 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_ftruncate")))
   ftruncate (int fildes, off_t length);
 
-  int __attribute__ ((weak, alias ("__posix_fsync")))
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_fsync")))
   fsync (int fildes);
+#else
+int __attribute__ ((weak, alias ("__posix_fsync")))
+fsync (int fildes);
+#endif
+
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_fdatasync")))
+  fdatasync (int fildes);
+#else
+int __attribute__ ((weak, alias ("__posix_fdatasync")))
+fdatasync (int fildes);
+#endif
 
   char* __attribute__ ((weak, alias ("__posix_getcwd")))
   getcwd (char* buf, size_t size);
@@ -102,9 +120,12 @@ extern "C"
   getsockopt (int socket, int level, int option_name, void* option_value,
               socklen_t* option_len);
 
+  // Removed from POSIX.1-2024 (Issue 8), kept for existing programs.
   int __attribute__ ((weak, alias ("__posix_gettimeofday")))
   gettimeofday (struct timeval* ptimeval, void* ptimezone);
 
+  // Removed from POSIX.1-2024 (Issue 8), with the STREAMS, kept for the
+  // devices.
   int __attribute__ ((weak, alias ("__posix_ioctl")))
   ioctl (int fildes, int request, ...);
 
@@ -126,8 +147,13 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_mkdir")))
   mkdir (const char* path, mode_t mode);
 
-  int __attribute__ ((weak, alias ("__posix_open")))
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_open")))
   open (const char* path, int oflag, ...);
+#else
+int __attribute__ ((weak, alias ("__posix_open")))
+open (const char* path, int oflag, ...);
+#endif
 
   // /**
   //  * @brief Open directory.
@@ -140,8 +166,15 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_raise")))
   raise (int sig);
 
-  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE __attribute__ ((weak, alias ("__posix_read")))
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+  __attribute__ ((weak, alias ("__posix_cancellable_read")))
   read (int fildes, void* buf, size_t nbyte);
+#else
+CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+__attribute__ ((weak, alias ("__posix_read")))
+read (int fildes, void* buf, size_t nbyte);
+#endif
 
   struct dirent* __attribute__ ((weak, alias ("__posix_readdir")))
   readdir (DIR* dirp);
@@ -257,8 +290,15 @@ extern "C"
   pid_t __attribute__ ((weak, alias ("__posix_wait")))
   wait (int* stat_loc);
 
-  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE __attribute__ ((weak, alias ("__posix_write")))
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+  __attribute__ ((weak, alias ("__posix_cancellable_write")))
   write (int fildes, const void* buf, size_t nbyte);
+#else
+CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+__attribute__ ((weak, alias ("__posix_write")))
+write (int fildes, const void* buf, size_t nbyte);
+#endif
 
   ssize_t __attribute__ ((weak, alias ("__posix_writev")))
   writev (int fildes, const struct iovec* iov, int iovcnt);
@@ -272,6 +312,6 @@ extern "C"
 }
 #endif
 
-#endif /* CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_ */
+#endif /* CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_ */
 
 // ----------------------------------------------------------------------------

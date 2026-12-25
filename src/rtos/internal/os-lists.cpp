@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -16,6 +16,7 @@
 #include <cmsis-plus/rtos/os.h>
 
 #include <cmsis-plus/diag/trace.h>
+#include <cmsis-plus/diag/instrumentation.h>
 
 // ----------------------------------------------------------------------------
 
@@ -120,6 +121,48 @@ namespace os
 
       /**
        * @details
+       * Used for the running thread when it is preempted; POSIX requires it
+       * to continue before the other threads of its priority. `link()`
+       * places the threads which become ready after the others.
+       *
+       * The search starts at the head, so it passes only over the threads
+       * with a higher priority; usually there are none.
+       *
+       * Must be called in a critical section.
+       */
+      void
+      ready_threads_list::link_head (waiting_thread_node& node)
+      {
+        if (head_.prev () == nullptr)
+          {
+            // If this is the first time, initialise the list to empty.
+            clear ();
+          }
+
+        thread::priority_t prio = node.thread_->priority ();
+
+        // The list is circular; the search stops at the list head if all
+        // the nodes have a higher priority.
+        utils::static_double_list_links* after = &head_;
+        while (after->next () != &head_
+               && static_cast<waiting_thread_node*> (after->next ())
+                          ->thread_->priority ()
+                      > prio)
+          {
+            after = after->next ();
+          }
+
+#if defined(OS_TRACE_RTOS_LISTS)
+        trace::printf ("ready %s() +%u\n", __func__, prio);
+#endif
+
+        insert_after (node, after);
+
+        node.thread_->state_ = thread::state::ready;
+      }
+
+      /**
+       * @details
        * Must be called in a critical section.
        */
       thread*
@@ -143,6 +186,21 @@ namespace os
 
         th->state_ = thread::state::running;
         return th;
+      }
+
+      // ======================================================================
+
+      // The node is constructed before it is linked, so the object which
+      // resumes the thread always finds it valid.
+      suspended_thread_node::suspended_thread_node (rtos::thread& th)
+          : waiting_thread_node{ th }, //
+            outer_ (th.waiting_node_)
+      {
+      }
+
+      suspended_thread_node::~suspended_thread_node ()
+      {
+        thread_->waiting_node_ = outer_;
       }
 
       // ======================================================================
@@ -191,7 +249,7 @@ namespace os
        * to itself.
        */
       void
-      waiting_threads_list::link (waiting_thread_node& node)
+      waiting_threads_list::link (suspended_thread_node& node)
       {
         thread::priority_t prio = node.thread_->priority ();
 
@@ -254,6 +312,8 @@ namespace os
 #endif
           }
 
+        node.list_ = this;
+
         insert_after (node, after);
       }
 
@@ -299,36 +359,107 @@ namespace os
         return true;
       }
 
+      /**
+       * @details
+       * As required by POSIX for `sem_post()`, the object is given
+       * directly to the waiting thread, which returns without trying
+       * again; another thread, even with a higher priority, cannot take it
+       * before the waiting thread runs. If the thread is killed before it
+       * runs, `kill()` returns the object with the function stored in the
+       * node.
+       *
+       * Must be called in an interrupts critical section; the thread is
+       * resumed after it.
+       */
+      rtos::thread*
+      waiting_threads_list::grant_head (void* data)
+      {
+        if (empty ())
+          {
+            return nullptr;
+          }
+
+        auto* node = static_cast<suspended_thread_node*> (
+            const_cast<waiting_thread_node*> (head ()));
+        node->unlink ();
+        // It was not only resumed, so kill() must not resume another one.
+        node->list_ = nullptr;
+        node->granted_data_ = data;
+        node->is_granted_ = true;
+
+        return node->thread_;
+      }
+
+      /**
+       * @details
+       * Wake up only the threads which are in the list when the function
+       * is called, each of them once.
+       *
+       * A thread which wakes up and does not find what it waits for links
+       * itself again in this list (for example the second of two threads
+       * waiting for the same event flag, cleared by the first one). If it
+       * has a higher priority than the caller, this happens before
+       * `resume_one()` returns, so waking up threads until the list is
+       * empty would never end. Therefore the nodes are first moved to a
+       * local list. A wait which ends meanwhile, by a timeout, removes
+       * its own node, as usual.
+       *
+       * The local list is on the stack of the caller, so, when called from a
+       * thread, the scheduler is locked until the list is empty; otherwise
+       * one of the threads could kill the caller, and the others would
+       * remain in a list which no longer exists. All the threads become
+       * ready, and a single context switch is performed at the end.
+       *
+       * Can be invoked from Interrupt Service Routines.
+       */
       void
       waiting_threads_list::resume_all (void)
       {
-        // Wake the threads waiting now, and only those. A woken thread whose
-        // condition is still false (two waiters for one event flag, the
-        // first one clearing it) links itself again into this list; waking
-        // it again here would never end. So the current waiters are moved
-        // to a local list first, and woken from there. A waiter that leaves
-        // meanwhile (timeout, interrupt) unlinks itself from that list.
-        waiting_threads_list now;
+        // In a handler the scheduler cannot be locked, but no thread runs
+        // until it returns.
+        const bool is_thread = !interrupts::in_handler_mode ();
+        scheduler::state_t state{};
+        if (is_thread)
+          {
+            state = scheduler::lock ();
+          }
+
+        waiting_threads_list local;
         {
           // ----- Enter critical section -------------------------------------
           interrupts::critical_section ics;
 
-          if (empty ())
+          if (!empty ())
             {
-              return;
+              utils::static_double_list_links* first = head_.next ();
+              utils::static_double_list_links* last = head_.prev ();
+
+              local.head_.next (first);
+              local.head_.prev (last);
+              first->prev (&local.head_);
+              last->next (&local.head_);
+
+              clear ();
+
+              // All are resumed, so if one of them is killed, no other one
+              // must be resumed instead; the object may not exist then.
+              for (utils::static_double_list_links* node = first;
+                   node != &local.head_; node = node->next ())
+                {
+                  static_cast<suspended_thread_node*> (node)->list_ = nullptr;
+                }
             }
-          auto* first = head_.next ();
-          auto* last = head_.prev ();
-          now.head_.next (first);
-          now.head_.prev (last);
-          first->prev (&now.head_);
-          last->next (&now.head_);
-          clear ();
           // ----- Exit critical section --------------------------------------
         }
 
-        while (now.resume_one ())
+        while (local.resume_one ())
           ;
+
+        if (is_thread)
+          {
+            // Restore the state; the pending context switch is done here.
+            scheduler::locked (state);
+          }
       }
 
       // ======================================================================
@@ -366,9 +497,14 @@ namespace os
 #endif
       }
 
-      // Must be called in a critical section.
+      // Called in the interrupts critical section that unlinked the
+      // node (see check_timestamp()). The thread is resumed here, since
+      // on SMP, once the critical section is left, the thread may be
+      // woken on another CPU, return and reuse the stack that holds
+      // this node.
       void
-      timeout_thread_node::action (void)
+      timeout_thread_node::expire (deferred_action& deferred
+                                   __attribute__ ((unused)))
       {
         rtos::thread* th = &this->thread;
         this->unlink ();
@@ -404,11 +540,14 @@ namespace os
        * @details
        * Remove the node from the list and perform the timer actions.
        */
+      // Called in the interrupts critical section that unlinked the
+      // node (see check_timestamp()); the user function is returned in
+      // `deferred` and called after the critical section.
       void
-      timer_node::action (void)
+      timer_node::expire (deferred_action& deferred)
       {
         this->unlink ();
-        tmr.internal_callback ();
+        tmr.internal_expire_ (deferred);
       }
 
 #endif
@@ -506,6 +645,24 @@ namespace os
 
       /**
        * @details
+       * The clock may still tick meanwhile. A node which is unlinked later,
+       * for example when a timer is destroyed, is ignored.
+       */
+      void
+      clock_timestamps_list::unlink_all (void)
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
+
+        while (!empty ())
+          {
+            const_cast<timestamp_node*> (head ())->unlink ();
+          }
+        // ----- Exit critical section ----------------------------------------
+      }
+
+      /**
+       * @details
        * With the list ordered, check if the list head time stamp was
        * reached and run the node action.
        *
@@ -525,8 +682,9 @@ namespace os
         for (;;)
           {
             timestamp_node* node = nullptr;
+            timestamp_node::deferred_action deferred;
             {
-              // ----- Enter critical section -----------------------------------
+              // ----- Enter critical section ---------------------------------
               interrupts::critical_section ics;
 
               if (empty ())
@@ -544,12 +702,17 @@ namespace os
                 {
                   node = const_cast<timestamp_node*> (head ());
                   node->unlink ();
+
+                  // Perform the action in the same critical section,
+                  // so that on SMP the node cannot be reused (a thread
+                  // stack) or relinked (a stopped timer) meanwhile.
+                  node->expire (deferred);
                 }
               else
                 {
                   break;
                 }
-              // ----- Exit critical section ------------------------------------
+              // ----- Exit critical section ----------------------------------
             }
 
             if (node != nullptr)
@@ -558,7 +721,14 @@ namespace os
                 trace::printf ("%s() %u \n", __func__,
                                static_cast<uint32_t> (sysclock.now ()));
 #endif
-                node->action ();
+                // The deferred work (the user timer function) runs
+                // with interrupts enabled, and does not access the
+                // node, which may already be reused or relinked.
+                if (deferred.func != nullptr)
+                  {
+                    deferred.func (deferred.args);
+                    instrumentation::timer::callback_return (deferred.timer);
+                  }
               }
           }
       }

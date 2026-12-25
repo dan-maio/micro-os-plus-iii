@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2018-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2018-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -29,6 +29,9 @@
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 21)
+#pragma clang diagnostic ignored "-Wthread-safety-negative"
+#endif // (__clang_major__ >= 21)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -487,6 +490,7 @@ namespace os
                      request, this);
 #endif
 
+      // #pragma clang diagnostic ignored "-Wthread-safety-negative"
       std::lock_guard<L> lock{ locker_ };
 
       return block_device_partition::vioctl (request, args);
@@ -503,6 +507,7 @@ namespace os
                      __func__, buf, blknum, nblocks, this);
 #endif
 
+      // #pragma clang diagnostic ignored "-Wthread-safety-negative"
       std::lock_guard<L> lock{ locker_ };
 
       return block_device_partition::read_block (buf, blknum, nblocks);
@@ -519,6 +524,7 @@ namespace os
                      __func__, buf, blknum, nblocks, this);
 #endif
 
+      // #pragma clang diagnostic ignored "-Wthread-safety-negative"
       std::lock_guard<L> lock{ locker_ };
 
       return block_device_partition::write_block (buf, blknum, nblocks);

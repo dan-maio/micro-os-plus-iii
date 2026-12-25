@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -96,8 +96,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_ftruncate (length);
 
@@ -114,8 +112,6 @@ namespace os
       trace::printf ("file::%s() @%p\n", __func__, this);
 #endif
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_fsync ();
 
@@ -131,8 +127,6 @@ namespace os
 #if defined(OS_TRACE_POSIX_IO_FILE)
       trace::printf ("file::%s(%p) @%p\n", __func__, buf, this);
 #endif
-
-      errno = 0;
 
       // Execute the file system code. Might be locked there.
       int ret = get_file_system ().statvfs (buf);

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2018-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2018-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef POSIX_IO_SYS_STATVFS_H_
-#define POSIX_IO_SYS_STATVFS_H_
+#ifndef CMSIS_PLUS_POSIX_SYS_STATVFS_H_
+#define CMSIS_PLUS_POSIX_SYS_STATVFS_H_
 
 // ----------------------------------------------------------------------------
 
@@ -47,14 +47,14 @@ extern "C"
     unsigned long f_bsize; // File system block size.
     unsigned long f_frsize; // Fundamental file system block size.
     fsblkcnt_t f_blocks; // Total number of blocks on file system in units of
-                         // f_frsize.
+    // f_frsize.
     fsblkcnt_t f_bfree; // Total number of free blocks.
     fsblkcnt_t
         f_bavail; // Number of free blocks available to non-privileged process.
     fsfilcnt_t f_files; // Total number of file serial numbers.
     fsfilcnt_t f_ffree; // Total number of free file serial numbers.
     fsfilcnt_t f_favail; // Number of file serial numbers available to
-                         // non-privileged process.
+    // non-privileged process.
     unsigned long f_fsid; // File system ID.
     unsigned long f_flag; // Bit mask of f_flag values.
     unsigned long f_namemax; // Maximum filename length.
@@ -82,4 +82,4 @@ extern "C"
 
 #endif /* defined(_POSIX_VERSION) */
 
-#endif /* POSIX_IO_SYS_STATVFS_H_ */
+#endif /* CMSIS_PLUS_POSIX_SYS_STATVFS_H_ */

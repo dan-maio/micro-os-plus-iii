@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -45,8 +45,8 @@ namespace os
      * @par POSIX compatibility
      *  No POSIX similar functionality identified, but inspired by POSIX
      *  attributes used in
-     * [<pthread.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  (IEEE Std 1003.1, 2013 Edition).
+     * [<pthread.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  (IEEE Std 1003.1-2024, Issue 8).
      */
 
     /**
@@ -209,6 +209,11 @@ namespace os
      *
      * If the timer is running, it must be automatically stopped.
      *
+     * @note On SMP, if the timer expires on another CPU at the same
+     *  time, the timer function may still be called once after the
+     *  destructor returns, with the original arguments; keep them valid
+     *  until then.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     timer::~timer ()
@@ -249,14 +254,69 @@ namespace os
 
     /**
      * @details
-     * If the period is 0, it is automatically adjusted to 1.
+     * The first expiration and the period are the same value. If the
+     * period is 0, it is automatically adjusted to 1.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t
     timer::start (clock::duration_t period)
     {
-      instrumentation::timer::start (this, period);
+      if (period == 0)
+        {
+          period = 1;
+        }
+
+      return start (period, period);
+    }
+
+    /**
+     * @details
+     * The timer expires for the first time after `first` clock units,
+     * counted as for `clock::wait_for()`, and, for a periodic timer, then
+     * every `interval` units. If `first` is 0, it is automatically
+     * adjusted to 1. If the timer is running, it is restarted with the
+     * new values.
+     *
+     * A periodic timer started with an `interval` of 0 expires only once,
+     * and then completes, as a one-shot timer, so a single periodic timer
+     * covers all the combinations of `timer_settime()`. For a one-shot
+     * timer, the `interval` is ignored.
+     *
+     * A first expiration different from the interval is useful for:
+     * - a delayed start, for example sampling a sensor every 10 ticks,
+     *   but only after it had time to warm up;
+     * - staggering several periodic timers with the same interval, with
+     *   different first expirations, so that their functions do not all
+     *   run in the same tick;
+     * - a long first timeout followed by a shorter polling interval;
+     * - a timer that must not drift: the next expiration is always the
+     *   previous one plus the interval, whereas a function that restarts
+     *   a one-shot timer measures from the moment when it runs.
+     *
+     * The same combinations exist in other APIs, such as POSIX
+     * `timer_settime()`, Linux `timerfd_settime()`, Zephyr
+     * `k_timer_start()`, and the Windows timer queues.
+     *
+     * @note When the timers are delegated to the port
+     *  (`OS_USE_RTOS_PORT_TIMER`), a periodic timer must have the same
+     *  `interval` and `first`, and `ENOTSUP` is returned otherwise.
+     *
+     * @par POSIX compatibility
+     *  Inspired by `timer_settime()`
+     *  from
+     * [`<time.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/time.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
+     *  <br>Differences from the standard:
+     *  - the first expiration is relative.
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    timer::start (clock::duration_t first, clock::duration_t interval)
+    {
+      instrumentation::timer::start (this, first);
 
 #if defined(OS_TRACE_RTOS_TIMER)
 #pragma GCC diagnostic push
@@ -264,49 +324,58 @@ namespace os
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #endif
-      trace::printf ("%s(%u) @%p %s\n", __func__,
-                     static_cast<unsigned int> (period), this, name ());
+      trace::printf ("%s(%u, %u) @%p %s\n", __func__,
+                     static_cast<unsigned int> (first),
+                     static_cast<unsigned int> (interval), this, name ());
 #pragma GCC diagnostic pop
 #endif
 
       // Don't call this from interrupt handlers.
       os_assert_err (!interrupts::in_handler_mode (), EPERM);
 
-      if (period == 0)
+      if (first == 0)
         {
-          period = 1;
+          first = 1;
         }
 
       result_t res;
 
 #if defined(OS_USE_RTOS_PORT_TIMER)
 
-      res = port::timer::start (this, period);
+      os_assert_err (type_ == run::once || interval == first, ENOTSUP);
+
+      res = port::timer::start (this, first);
 
 #else
-
-      period_ = period;
-
-      timer_node_.timestamp = clock_->steady_now () + period;
 
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
-        // If started, stop.
+        // If started, stop. Only then change the time stamp, since the list
+        // is ordered by it.
         timer_node_.unlink ();
 
+        // Used only by the periodic timers; 0 means a single expiration.
+        period_ = interval;
+        timer_node_.timestamp = clock_->steady_now () + first;
         clock_->steady_list ().link (timer_node_);
+
+        // Under the same lock, otherwise the timer may expire in between,
+        // and the `completed` state, set by internal_expire_(), be lost.
+        state_ = state::running;
         // ----- Exit critical section ----------------------------------------
       }
       res = result::ok;
 
 #endif
 
+#if defined(OS_USE_RTOS_PORT_TIMER)
       if (res == result::ok)
         {
           state_ = state::running;
         }
+#endif
 
       instrumentation::timer::start_retval (this, res);
       return res;
@@ -317,7 +386,11 @@ namespace os
      * Remove the timer from the clock schedule list, so that the next
      * execution of the function is cancelled.
      *
-     * A stopped timer can be restarted later with start()`.
+     * A stopped timer can be restarted later with `start()`.
+     *
+     * @note On SMP, if the timer expires on another CPU at the same
+     *  time, the timer function may still be called once after
+     *  `stop()` returns; the timer is not rescheduled afterwards.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -346,26 +419,29 @@ namespace os
       res = port::timer::stop (this);
       state_ = state::stopped;
 
+      state_ = state::stopped;
+
 #else
 
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
-        // The state is checked and changed under the same lock as the
-        // callback's re-arm (see internal_callback()): on SMP the callback
-        // may run on another CPU while this timer is stopped.
-        if (state_ != state::running)
+        // Test and stop under the same lock as the expiry (see
+        // internal_expire_()), which may have relinked a periodic timer, or
+        // completed a one-shot one.
+        if (state_ == state::running)
           {
-            instrumentation::timer::stop_retval (this, EAGAIN);
-            return EAGAIN;
+            timer_node_.unlink ();
+            state_ = state::stopped;
+            res = result::ok;
           }
-
-        timer_node_.unlink ();
-        state_ = state::stopped;
+        else
+          {
+            res = EAGAIN;
+          }
         // ----- Exit critical section ----------------------------------------
       }
-      res = result::ok;
 
 #endif
 
@@ -379,60 +455,43 @@ namespace os
      * @cond ignore
      */
 
+    // Called by timer_node::expire(), in the interrupts critical
+    // section that unlinked the timer node. Only the bookkeeping is done
+    // here; the user function is returned in `deferred` and called after
+    // the critical section. Relinking a periodic timer in the same
+    // critical section means that on SMP a stop() or a destruction on
+    // another CPU either happens before (the node is not found) or
+    // after (the relinked node is removed), never in between.
     void
-    timer::internal_callback (void)
+    timer::internal_expire_ (
+        internal::timestamp_node::deferred_action& deferred)
     {
       instrumentation::timer::callback (this);
 
-      // The clock list unlinked this timer's node and calls this outside its
-      // lock, so on SMP another CPU may stop (or destroy) the timer
-      // meanwhile. The state is therefore checked, and the timer re-armed,
-      // under the lock stop() and the destructor take; the function and its
-      // argument are read there too, so the timer is not touched after the
-      // lock. Re-arming without the check re-armed a stopped timer, which then
-      // kept firing from memory that was gone and corrupted the clock list.
-      func_t func;
-      func_args_t func_args;
-      {
-        // ----- Enter critical section ---------------------------------------
-        interrupts::critical_section ics;
+      // A periodic timer with a zero interval expires only once.
+      if (type_ == run::periodic && period_ != 0)
+        {
+          // Re-arm the timer for the next period.
+          timer_node_.timestamp += period_;
+          clock::timestamp_t now = clock_->steady_now ();
+          if (timer_node_.timestamp <= now)
+            {
+              // Prevent burst loop if callback or ISR was delayed
+              timer_node_.timestamp = now + period_;
+            }
 
-        if (state_ != state::running)
-          {
-            return; // stopped meanwhile
-          }
+          clock_->steady_list ().link (timer_node_);
+        }
+      else
+        {
+          state_ = state::completed;
+        }
 
-        if (type_ == run::periodic)
-          {
-            // Re-arm the timer for the next period.
-            timer_node_.timestamp += period_;
-            clock::timestamp_t now = clock_->steady_now ();
-            if (timer_node_.timestamp <= now)
-              {
-                // Prevent burst loop if callback or ISR was delayed
-                timer_node_.timestamp = now + period_;
-              }
-
-            clock_->steady_list ().link (timer_node_);
-          }
-        else
-          {
-            state_ = state::completed;
-          }
-
-        func = func_;
-        func_args = func_args_;
-        // ----- Exit critical section ----------------------------------------
-      }
-
-#if defined(OS_USE_RTOS_PORT_TIMER)
-      trace::puts (name ());
-#endif
-
-      // Call the user function.
-      func (func_args);
-
-      instrumentation::timer::callback_return (this);
+      // The user function, called after the critical section; copied,
+      // so that the timer object is not accessed after it.
+      deferred.func = func_;
+      deferred.args = func_args_;
+      deferred.timer = this;
     }
 
     /**

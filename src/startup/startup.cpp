@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -15,22 +15,21 @@
 
 // ----------------------------------------------------------------------------
 
-#include <cmsis-plus/os-bare-metal.h>
-
-#if defined(OS_BARE_METAL)
-
-// ----------------------------------------------------------------------------
-
 #if defined(OS_USE_OS_APP_CONFIG_H)
 #include <cmsis-plus/os-app-config.h>
 #endif
+#include <cmsis-plus/os-versions.h>
+
+// Part of the bare-metal runtime, compiled for all cross (embedded)
+// builds; the native builds use the host C library.
+#if defined(OS_IS_CROSS_BUILD)
+
+// ----------------------------------------------------------------------------
 
 #include <cmsis-plus/rtos/os.h>
 
 #include <cmsis-plus/diag/trace.h>
 #include <cmsis-plus/diag/instrumentation.h>
-
-#include <cmsis_device.h>
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -231,24 +230,54 @@ static uint32_t volatile
 
 /**
  * @details
- * This is the place where the Cortex-M core will go immediately
- * after reset (the `Reset_Handler` calls this function).
+ * This is the place where the core will go immediately after reset;
+ * the reset entry, supplied by the port or by the device (on Cortex-M
+ * the `Reset_Handler` of the port), calls this function.
  *
- * To reach this location, the reset stack must point to a valid
- * internal RAM area.
+ * @par State at entry
+ * Since this is C++ code, which runs before the DATA and BSS
+ * initialisation, the reset entry must guarantee that:
+ * - the stack pointer points to a valid internal RAM area;
+ * - no interrupt can occur;
+ * - the exceptions have a valid target;
+ * - the compiler can use all the instructions it was configured for
+ *   (the FPU and the vector extensions are enabled, the unaligned
+ *   accesses are permitted, if the libraries need them, and, on
+ *   RISC-V, the `gp` register is set);
+ * - only one core arrives here;
+ * - the data used by the reset entry which must survive is not in the
+ *   DATA or BSS sections, but in `.noinit`.
  *
  * Debugging new startup configurations usually begins with placing
  * a breakpoint at `_start()`, and stepping through the routine.
+ *
+ * @par Interrupts
+ * - The reset entry masks the interrupts (PRIMASK on Cortex-M);
+ *   `os_startup_initialize_hardware_early()` and the DATA and BSS
+ *   initialisation run with interrupts masked.
+ * - The interrupts are enabled right after the DATA and BSS
+ *   initialisation, so `os_startup_initialize_hardware()`, the static
+ *   constructors and `main()` run with interrupts enabled, until
+ *   the default `main()` calls `scheduler::initialize()`, which masks
+ *   them again until `scheduler::start()`.
+ * - `os_systick_handler()` and `os_rtc_handler()` do nothing until the
+ *   scheduler is started, so a SysTick started early (for example by
+ *   the STM32 `HAL_Init()`) is safe.
+ * - Interrupt handlers that run before the static constructors must
+ *   not use C++ objects that need construction.
  */
 void __attribute__ ((section (".after_vectors"), noreturn, weak))
 _start (void)
 {
   using namespace os;
 
-  // After Reset the Cortex-M processor is in Thread mode,
-  // priority is Privileged, and the Stack is set to Main.
-
   // --------------------------------------------------------------------------
+
+  // Enable the hardware check of the main stack overflow, if the
+  // architecture has one (Armv8-M); otherwise this does nothing.
+  // It must be the first step, to cover all the startup code, and it
+  // must not use any global variable, since the BSS is not yet cleared.
+  rtos::port::interrupts::set_stack_limit (&_Heap_Limit);
 
   // Initialise hardware right after reset, to switch clock to higher
   // frequency and have the rest of the initialisations run faster.
@@ -298,7 +327,7 @@ _start (void)
     {
       while (true)
         {
-          __NOP ();
+          __asm__ volatile ("");
         }
     }
 
@@ -335,11 +364,18 @@ _start (void)
     {
       while (true)
         {
-          __NOP ();
+          __asm__ volatile ("");
         }
     }
 
 #endif
+
+  // The C runtime memory is initialised; enable the interrupts masked
+  // by the reset entry, so that vendor HAL code (like `HAL_Init()` and
+  // `HAL_Delay()`, which need the SysTick interrupt) can be used in the
+  // hardware initialisation and in the static constructors. The RTOS
+  // ignores the system tick until the scheduler is started.
+  os::rtos::port::interrupts::enable ();
 
   // Hook to continue the initialisations. Usually compute and store the
   // clock frequency in the global CMSIS variable, cleared above.
@@ -357,7 +393,7 @@ _start (void)
   instrumentation::configure ();
 
 #if !defined(OS_DISABLE_INSTRUMENTATION_AUTOSTART)
-  // Start recording to catch system initialization.
+  // Start recording to catch system initialisation.
   instrumentation::start ();
 #endif
 
@@ -375,13 +411,6 @@ _start (void)
   // execute the constructors for the static objects).
   os_run_init_array ();
   trace_printf ("Static objects constructed\n");
-
-#if defined(OS_HAS_INTERRUPTS_STACK)
-  os::rtos::interrupts::stack ()->set (
-      &_Heap_Limit,
-      static_cast<size_t> (reinterpret_cast<char*> (&__stack)
-                           - reinterpret_cast<char*> (&_Heap_Limit)));
-#endif /* defined(OS_HAS_INTERRUPTS_STACK) */
 
   // Call the main entry point, and save the exit code.
   int code = main (argc, argv);
@@ -442,4 +471,4 @@ os_startup_initialize_args (int* p_argc, char*** p_argv)
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(OS_BARE_METAL) */
+#endif /* defined(OS_IS_CROSS_BUILD) */

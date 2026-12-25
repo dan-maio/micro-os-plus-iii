@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -15,9 +15,14 @@
 
 // ----------------------------------------------------------------------------
 
-#include <cmsis-plus/os-bare-metal.h>
+#if defined(OS_USE_OS_APP_CONFIG_H)
+#include <cmsis-plus/os-app-config.h>
+#endif
+#include <cmsis-plus/os-versions.h>
 
-#if defined(OS_BARE_METAL)
+// Part of the bare-metal runtime, compiled for all cross (embedded)
+// builds; the native builds use the host C library.
+#if defined(OS_IS_CROSS_BUILD)
 
 // ----------------------------------------------------------------------------
 
@@ -67,4 +72,4 @@ void* __dso_handle __attribute__ ((weak));
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(OS_BARE_METAL) */
+#endif /* defined(OS_IS_CROSS_BUILD) */

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -13,10 +13,19 @@
 #include <cmsis-plus/os-app-config.h>
 #endif
 
+// This file is always compiled, so check it only here.
+#if defined(OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS)
+#error "OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS was removed; do not define it"
+#endif
+
 #if !defined(OS_USE_SEMIHOSTING_SYSCALLS)
 
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/posix-io/types.h>
+#if defined(OS_INCLUDE_POSIX_LAYER)
+#include <cmsis-plus/posix-layer/internal.h>
+#include <cmsis-plus/posix-layer/time.h>
+#endif
 #include <cmsis-plus/posix-io/file-descriptors-manager.h>
 #include <cmsis-plus/posix-io/io.h>
 #include <cmsis-plus/posix-io/char-device.h>
@@ -33,6 +42,7 @@
 
 #include <cstdarg>
 #include <cerrno>
+#include <fcntl.h>
 
 // ----------------------------------------------------------------------------
 
@@ -47,9 +57,8 @@
 // To facilitate testing on POSIX platforms, and also to allow
 // integration on custom platforms, all function names are prefixed
 // with '__posix_'.
-// For embedded environments it is possible to also add aliases to the
-// standard, non-prefixed names, by adding the following preprocessor
-// definition: OS_INCLUDE_STANDARD_POSIX_FUNCTIONS
+// For embedded environments with a hosted C library, aliases to the
+// standard, non-prefixed names, are also defined, at the end of the file.
 
 // Notes: Reentrancy and 'errno'.
 //
@@ -80,6 +89,15 @@ using namespace os;
  * description. The file descriptor is used by other I/O functions to
  * refer to that file. The _path_ argument points to a pathname naming
  * the file.
+ *
+ * @par POSIX compatibility
+ *  Differences from the standard:
+ *  - a device which is already open returns the same file descriptor,
+ * with the flags of the first `open()`, instead of a new open file
+ * description (see `os::posix::device::vopen()`). A future minor version
+ * will return a new file descriptor; each file descriptor returned by
+ * `open()` must be closed with its own `close()`, and must not be used
+ * afterwards.
  */
 int
 __posix_open (const char* path, int oflag, ...)
@@ -99,6 +117,18 @@ __posix_open (const char* path, int oflag, ...)
   return io->file_descriptor ();
 }
 
+/**
+ * @details
+ * The `close()` function shall deallocate the file descriptor indicated
+ * by _fildes_, and make it available for return by subsequent calls to
+ * `open()` or other functions that allocate file descriptors.
+ *
+ * @par POSIX compatibility
+ *  Differences from the standard:
+ *  - for a device opened several times, the file descriptor remains
+ * allocated until the last `close()` (see `os::posix::device::close()`);
+ * it must not be used after its own `close()`.
+ */
 int
 __posix_close (int fildes)
 {
@@ -135,6 +165,22 @@ __posix_read (int fildes, void* buf, size_t nbyte)
 ssize_t
 __posix_write (int fildes, const void* buf, size_t nbyte)
 {
+  if (os::rtos::interrupts::in_handler_mode ())
+    {
+      // Device drivers and the descriptors table lock cannot be used
+      // from interrupt handlers (including timer callbacks, which run
+      // in the tick handler). Send STDOUT & STDERR to the trace channel;
+      // without TRACE, trace_write() is an empty inline stub, so the
+      // output is discarded (as for threads, when no device is
+      // registered).
+      if (fildes == 1 || fildes == 2)
+        {
+          return trace_write (buf, nbyte);
+        }
+      errno = EPERM;
+      return -1;
+    }
+
   auto* const io = posix::file_descriptors_manager::io (fildes);
   if (io == nullptr)
     {
@@ -198,22 +244,27 @@ __posix_lseek (int fildes, off_t offset, int whence)
       return -1;
     }
 
-  // Works only on files (Does not work on sockets, pipes or FIFOs...)
+  // Works only on files and block devices (does not work on sockets, pipes,
+  // FIFOs, or character devices).
   if ((io->get_type ()
-       & static_cast<posix::io::type_t> (posix::io::type::file))
+       & (static_cast<posix::io::type_t> (posix::io::type::file)
+          | static_cast<posix::io::type_t> (posix::io::type::block_device)))
       == 0)
     {
-      errno = ESPIPE; // Not a file.
+      errno = ESPIPE; // Not seekable.
       return -1;
     }
 
-  return (static_cast<posix::file*> (io))->lseek (offset, whence);
+  return io->lseek (offset, whence);
 }
 
 /**
  * @details
  * This function shall test whether _fildes_, an open file descriptor,
  * is associated with a terminal device.
+ *
+ * The function returns 1 for a terminal, otherwise 0, with the reason in
+ * `errno`; it never returns -1.
  */
 int
 __posix_isatty (int fildes)
@@ -221,12 +272,12 @@ __posix_isatty (int fildes)
   auto* const io = posix::file_descriptors_manager::io (fildes);
   if (io == nullptr)
     {
-      if (fildes <= 2)
+      if (fildes >= 0 && fildes <= 2)
         {
-          return true; // Default TTY for STDIN/OUT/ERR.
+          return 1; // Default TTY for STDIN/OUT/ERR.
         }
       errno = EBADF;
-      return -1;
+      return 0;
     }
   return io->isatty ();
 }
@@ -245,7 +296,7 @@ __posix_tcdrain (int fildes)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -266,7 +317,7 @@ __posix_tcgetattr (int fildes, /* struct */ termios* termios_p)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -288,7 +339,7 @@ __posix_tcsetattr (int fildes, int optional_actions,
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -310,7 +361,7 @@ __posix_tcflush (int fildes, int queue_selector)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -331,7 +382,7 @@ __posix_tcsendbreak (int fildes, int duration)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -432,6 +483,13 @@ __posix_fsync (int fildes)
     }
 
   return (static_cast<posix::file*> (io))->fsync ();
+}
+
+// All the metadata is synchronised too, which POSIX allows.
+int
+__posix_fdatasync (int fildes)
+{
+  return __posix_fsync (fildes);
 }
 
 // ----------------------------------------------------------------------------
@@ -584,7 +642,7 @@ __posix_socket (int domain, int type, int protocol)
   auto* const sock = posix::socket (domain, type, protocol);
   if (sock == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return sock->file_descriptor ();
@@ -606,10 +664,15 @@ __posix_accept (int socket, /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   auto* const new_socket = io->accept (address, address_len);
+  if (new_socket == nullptr)
+    {
+      // The error was set by the above call.
+      return -1;
+    }
   return new_socket->file_descriptor ();
 }
 
@@ -620,7 +683,7 @@ __posix_bind (int socket, const /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->bind (address, address_len);
@@ -633,7 +696,7 @@ __posix_connect (int socket, const /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->connect (address, address_len);
@@ -646,7 +709,7 @@ __posix_getpeername (int socket, /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->getpeername (address, address_len);
@@ -659,7 +722,7 @@ __posix_getsockname (int socket, /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->getsockname (address, address_len);
@@ -672,7 +735,7 @@ __posix_getsockopt (int socket, int level, int option_name, void* option_value,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->getsockopt (level, option_name, option_value, option_len);
@@ -684,7 +747,7 @@ __posix_listen (int socket, int backlog)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->listen (backlog);
@@ -696,7 +759,7 @@ __posix_recv (int socket, void* buffer, size_t length, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->recv (buffer, length, flags);
@@ -709,7 +772,7 @@ __posix_recvfrom (int socket, void* buffer, size_t length, int flags,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->recvfrom (buffer, length, flags, address, address_len);
@@ -721,7 +784,7 @@ __posix_recvmsg (int socket, /* struct */ msghdr* message, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->recvmsg (message, flags);
@@ -733,7 +796,7 @@ __posix_send (int socket, const void* buffer, size_t length, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->send (buffer, length, flags);
@@ -745,7 +808,7 @@ __posix_sendmsg (int socket, const /* struct */ msghdr* message, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->sendmsg (message, flags);
@@ -758,7 +821,7 @@ __posix_sendto (int socket, const void* message, size_t length, int flags,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->sendto (message, length, flags, dest_addr, dest_len);
@@ -771,7 +834,7 @@ __posix_setsockopt (int socket, int level, int option_name,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->setsockopt (level, option_name, option_value, option_len);
@@ -783,7 +846,7 @@ __posix_shutdown (int socket, int how)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->shutdown (how);
@@ -795,7 +858,10 @@ __posix_sockatmark (int socket)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      if (errno == ENOTSOCK)
+        {
+          errno = ENOTTY; // POSIX: Different from the other functions.
+        }
       return -1;
     }
   return io->sockatmark ();
@@ -828,8 +894,8 @@ int __attribute__ ((weak))
 __posix_readdir_r (DIR* dirp, /* struct */ dirent* entry,
                    /* struct */ dirent** result)
 {
-  errno = ENOSYS; // Not implemented
-  return -1;
+  // POSIX: The function returns the error number.
+  return ENOSYS; // Not implemented
 }
 
 int __attribute__ ((weak))
@@ -842,8 +908,16 @@ __posix_socketpair (int domain, int type, int protocol, int socket_vector[2])
 int
 __posix_gettimeofday (/* struct */ timeval* ptimeval, void* ptimezone)
 {
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  // POSIX: the same time as `CLOCK_REALTIME`.
+  timespec ts;
+  __posix_clock_gettime (__posix_to_clockid (__POSIX_CLOCK_REALTIME), &ts);
+  ptimeval->tv_sec = ts.tv_sec;
+  ptimeval->tv_usec = static_cast<suseconds_t> (ts.tv_nsec / 1000);
+#else
   ptimeval->tv_sec = static_cast<time_t> (os::rtos::rtclock.now ());
   ptimeval->tv_usec = 0;
+#endif
 
   return 0;
 }
@@ -1005,31 +1079,114 @@ initialise_monitor_handles (void)
 
 // ----------------------------------------------------------------------------
 
-#include <cmsis-plus/os-bare-metal.h>
+#if defined(OS_INCLUDE_POSIX_LAYER)
 
-#if defined(OS_BARE_METAL) && (__STDC_HOSTED__ != 0)
+namespace
+{
+  // True for the objects whose reads and writes may wait for long.
+  bool
+  may_wait (int fildes)
+  {
+    auto* const io = os::posix::file_descriptors_manager::io (fildes);
+    return io != nullptr
+           && (io->get_type ()
+               & (static_cast<os::posix::io::type_t> (
+                      os::posix::io::type::char_device)
+                  | static_cast<os::posix::io::type_t> (
+                      os::posix::io::type::socket)))
+                  != 0;
+  }
+} // namespace
+
+/*
+ * The cancellation points required by POSIX.
+ *
+ * The reads and writes of the character devices and of the sockets may
+ * wait for long, so they are interrupted by `pthread_cancel()`; the
+ * drivers must return -1 with `errno` set to `EINTR`. The other objects
+ * take locks which cannot be interrupted, so only a pending request is
+ * acted upon.
+ */
+
+int
+__posix_cancellable_open (const char* path, int oflag, ...)
+{
+  int mode = 0;
+  if ((oflag & O_CREAT) != 0)
+    {
+      std::va_list args;
+      va_start (args, oflag);
+      mode = va_arg (args, int);
+      va_end (args);
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_open (path, oflag, mode);
+}
+
+int
+__posix_cancellable_close (int fildes)
+{
+  // A cancelled thread leaves the descriptor open.
+  os::posix_layer::cancellation_test ();
+  return __posix_close (fildes);
+}
+
+ssize_t
+__posix_cancellable_read (int fildes, void* buf, size_t nbyte)
+{
+  if (may_wait (fildes))
+    {
+      return os::posix_layer::cancellation_point ([&]
+        { return __posix_read (fildes, buf, nbyte); });
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_read (fildes, buf, nbyte);
+}
+
+ssize_t
+__posix_cancellable_write (int fildes, const void* buf, size_t nbyte)
+{
+  if (may_wait (fildes))
+    {
+      return os::posix_layer::cancellation_point ([&]
+        { return __posix_write (fildes, buf, nbyte); });
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_write (fildes, buf, nbyte);
+}
+
+int
+__posix_cancellable_fsync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fsync (fildes);
+}
+
+int
+__posix_cancellable_fdatasync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fdatasync (fildes);
+}
+
+#endif // defined(OS_INCLUDE_POSIX_LAYER)
+
+// ----------------------------------------------------------------------------
+
+// For all cross (embedded) builds with a hosted C library.
+#if defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0)
 
 // The aliases must be in the same compilation unit as the names
 // they alias.
 
-#if defined(OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS)
-
-// For special embedded environment that use POSIX system calls
-// with the newlib reentrant code, redefine
-// some functions with _name(), others directly with name().
-
-#include <cmsis-plus/posix-io/c-syscalls-aliases-newlib.h>
-
-#else
-
-// For regular embedded environment that use POSIX system calls,
-// redefine **all** functions without the '__posix_' prefix.
+// Redefine **all** functions without the '__posix_' prefix.
 
 #include <cmsis-plus/posix-io/c-syscalls-aliases-standard.h>
 
-#endif
-
-#endif /* defined(OS_BARE_METAL) && (__STDC_HOSTED__ != 0) */
+#endif /* defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0) */
 
 #endif /* !defined(OS_USE_SEMIHOSTING_SYSCALLS) */
 

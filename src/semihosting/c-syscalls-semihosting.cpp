@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -21,12 +21,6 @@
 
 // ----------------------------------------------------------------------------
 
-#include <cmsis-plus/os-bare-metal.h>
-
-#if defined(OS_BARE_METAL)
-
-// ----------------------------------------------------------------------------
-
 #if defined(OS_USE_OS_APP_CONFIG_H)
 #include <cmsis-plus/os-app-config.h>
 #endif
@@ -35,15 +29,19 @@
 
 #if defined(OS_USE_SEMIHOSTING_SYSCALLS)
 
-#include <cmsis-plus/arm/semihosting.h>
+#include <cmsis-plus/rtos/os.h>
+
+#include <cmsis-plus/semihosting.h>
 #include <cmsis-plus/diag/trace.h>
 
 #include <cmsis-plus/posix-io/types.h>
+#if defined(OS_INCLUDE_POSIX_LAYER)
+#include <cmsis-plus/posix-layer/internal.h>
+#include <cmsis-plus/posix-layer/time.h>
+#endif
 
 #include <cmsis-plus/posix/dirent.h>
 #include <cmsis-plus/posix/sys/socket.h>
-
-#include "cmsis_device.h"
 
 #include <cstring>
 
@@ -67,9 +65,8 @@
 // To facilitate testing on POSIX platforms, and also to allow
 // integration on custom platforms, all function names are prefixed
 // with '__posix_'.
-// For embedded environments it is possible to also add aliases to the
-// standard, non-prefixed names, by adding the following preprocessor
-// definition: OS_INCLUDE_STANDARD_POSIX_FUNCTIONS
+// For embedded environments with a hosted C library, aliases to the
+// standard, non-prefixed names, are also defined, at the end of the file.
 
 // Notes: Reentrancy and 'errno'.
 //
@@ -86,7 +83,9 @@
 // can implement fseek(fh,x,SEEK_CUR).
 struct fdent
 {
-  int handle;
+  // Some operations receive its address as the parameter block, so it
+  // must have the size of a register.
+  intptr_t handle;
   int pos;
 };
 
@@ -162,7 +161,7 @@ __semihosting_newslot (void)
 static int
 __semihosting_get_errno (void)
 {
-  return call_host (SEMIHOSTING_SYS_ERRNO, nullptr);
+  return (int)call_host (SEMIHOSTING_SYS_ERRNO, nullptr);
 }
 
 // Set errno and return result.
@@ -174,8 +173,8 @@ __semihosting_error (int result)
 }
 
 // Check the return and set errno appropriately.
-static int
-__semihosting_checkerror (int result)
+static intptr_t
+__semihosting_checkerror (intptr_t result)
 {
   if (result == -1)
     {
@@ -223,23 +222,23 @@ __semihosting_lseek (int fd, int ptr, int dir)
       dir = SEEK_SET;
     }
 
-  int block[2];
-  int res;
+  uintptr_t block[2];
+  intptr_t res;
 
   if (dir == SEEK_END)
     {
-      block[0] = pfd->handle;
+      block[0] = (uintptr_t)pfd->handle;
       res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_FLEN, block));
       if (res == -1)
         {
           return -1;
         }
-      ptr += res;
+      ptr += (int)res;
     }
 
   /* This code only does absolute seeks.  */
-  block[0] = pfd->handle;
-  block[1] = ptr;
+  block[0] = (uintptr_t)pfd->handle;
+  block[1] = (uintptr_t)ptr;
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_SEEK, block));
 
   /* At this point ptr is the current file position. */
@@ -273,7 +272,7 @@ __semihosting_stat (int fd, struct stat* st)
     }
   st->st_blksize = 1024;
 
-  int res;
+  intptr_t res;
   res = __semihosting_checkerror (
       call_host (SEMIHOSTING_SYS_FLEN, &pfd->handle));
   if (res == -1)
@@ -350,12 +349,12 @@ __posix_open (const char* path, int oflag, ...)
       aflags |= 8;
     }
 
-  uint32_t block[3];
-  block[0] = (uint32_t)path;
+  uintptr_t block[3];
+  block[0] = (uintptr_t)path;
   block[2] = std::strlen (path);
-  block[1] = (uint32_t)aflags;
+  block[1] = (uintptr_t)aflags;
 
-  int fh = call_host (SEMIHOSTING_SYS_OPEN, block);
+  intptr_t fh = call_host (SEMIHOSTING_SYS_OPEN, block);
 
   /* Return a user file descriptor or an error. */
   if (fh >= 0)
@@ -366,7 +365,7 @@ __posix_open (const char* path, int oflag, ...)
     }
   else
     {
-      return __semihosting_error (fh);
+      return __semihosting_error ((int)fh);
     }
 }
 
@@ -389,11 +388,11 @@ __posix_close (int fildes)
       return 0;
     }
 
-  int block[1];
-  block[0] = pfd->handle;
+  uintptr_t block[1];
+  block[0] = (uintptr_t)pfd->handle;
 
   // Attempt to close the handle.
-  int res;
+  intptr_t res;
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_CLOSE, block));
 
   // Reclaim handle?
@@ -402,7 +401,7 @@ __posix_close (int fildes)
       pfd->handle = -1;
     }
 
-  return res;
+  return (int)res;
 }
 
 // ----------------------------------------------------------------------------
@@ -422,13 +421,13 @@ __posix_read (int fildes, void* buf, size_t nbyte)
       return -1;
     }
 
-  int block[3];
-  block[0] = pfd->handle;
-  block[1] = (int)buf;
+  uintptr_t block[3];
+  block[0] = (uintptr_t)pfd->handle;
+  block[1] = (uintptr_t)buf;
   block[2] = nbyte;
 
-  int res;
-  // Returns the number of bytes *not* written.
+  intptr_t res;
+  // Returns the number of bytes *not* read.
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_READ, block));
   if (res == -1)
     {
@@ -476,14 +475,14 @@ __posix_write (int fildes, const void* buf, size_t nbyte)
       return -1;
     }
 
-  int block[3];
+  uintptr_t block[3];
 
-  block[0] = pfd->handle;
-  block[1] = (int)buf;
+  block[0] = (uintptr_t)pfd->handle;
+  block[1] = (uintptr_t)buf;
   block[2] = nbyte;
 
   // Returns the number of bytes *not* written.
-  int res;
+  intptr_t res;
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_WRITE, block));
   /* Clearly an error. */
   if (res < 0)
@@ -525,7 +524,7 @@ __posix_isatty (int fildes)
       return 0;
     }
 
-  int tty;
+  intptr_t tty;
   tty = call_host (SEMIHOSTING_SYS_ISTTY, &pfd->handle);
 
   if (tty == 1)
@@ -568,10 +567,10 @@ __posix_stat (const char* path, struct stat* buf)
 int
 __posix_rename (const char* existing, const char* _new)
 {
-  uint32_t block[4];
-  block[0] = (uint32_t)existing;
+  uintptr_t block[4];
+  block[0] = (uintptr_t)existing;
   block[1] = std::strlen (existing);
-  block[2] = (uint32_t)_new;
+  block[2] = (uintptr_t)_new;
   block[3] = std::strlen (_new);
   return __semihosting_checkerror (call_host (SEMIHOSTING_SYS_RENAME, block))
              ? -1
@@ -581,15 +580,15 @@ __posix_rename (const char* existing, const char* _new)
 int
 __posix_unlink (const char* path)
 {
-  uint32_t block[2];
-  block[0] = (uint32_t)path;
+  uintptr_t block[2];
+  block[0] = (uintptr_t)path;
   block[1] = strlen (path);
 
-  int res;
+  intptr_t res;
   res = call_host (SEMIHOSTING_SYS_REMOVE, block);
   if (res == -1)
     {
-      return __semihosting_error (res);
+      return __semihosting_error ((int)res);
     }
   return 0;
 }
@@ -605,10 +604,11 @@ __posix_system (const char* command)
       return 1; // maybe there is a shell available? we can hope. :-P
     }
 
-  uint32_t block[2];
-  block[0] = (uint32_t)command;
+  uintptr_t block[2];
+  block[0] = (uintptr_t)command;
   block[1] = strlen (command);
-  int e = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_SYSTEM, block));
+  int e = (int)__semihosting_checkerror (
+      call_host (SEMIHOSTING_SYS_SYSTEM, block));
   if ((e >= 0) && (e < 256))
     {
       // We have to convert e, an exit status to the encoded status of
@@ -624,15 +624,33 @@ __posix_system (const char* command)
   return e;
 }
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+// The initial value of `CLOCK_REALTIME`; replaces that of the layer.
+int64_t
+__posix_platform_time (void)
+{
+  return static_cast<int64_t> (
+      static_cast<uint32_t> (call_host (SEMIHOSTING_SYS_TIME, NULL)));
+}
+#endif
+
 int
 __posix_gettimeofday (struct timeval* ptimeval, void* ptimezone)
 {
   struct timezone* tzp = (struct timezone*)ptimezone;
   if (ptimeval)
     {
+#if defined(OS_INCLUDE_POSIX_LAYER)
+      // POSIX: the same time as `CLOCK_REALTIME`.
+      struct timespec ts;
+      __posix_clock_gettime (__posix_to_clockid (__POSIX_CLOCK_REALTIME), &ts);
+      ptimeval->tv_sec = ts.tv_sec;
+      ptimeval->tv_usec = static_cast<suseconds_t> (ts.tv_nsec / 1000);
+#else
       // Ask the host for the seconds since the Unix epoch.
       ptimeval->tv_sec = call_host (SEMIHOSTING_SYS_TIME, NULL);
       ptimeval->tv_usec = 0;
+#endif
     }
 
   // Return fixed data for the time zone.
@@ -930,8 +948,8 @@ __posix_sockatmark (int socket)
 int __attribute__ ((weak))
 __posix_readdir_r (DIR* dirp, struct dirent* entry, struct dirent** result)
 {
-  errno = ENOSYS; // Not implemented
-  return -1;
+  // POSIX: The function returns the error number.
+  return ENOSYS; // Not implemented
 }
 
 int __attribute__ ((weak))
@@ -993,6 +1011,78 @@ __posix_fsync (int fildes)
   errno = ENOSYS; // Not implemented
   return -1;
 }
+
+// All the metadata is synchronised too, which POSIX allows.
+int
+__posix_fdatasync (int fildes)
+{
+  return __posix_fsync (fildes);
+}
+
+// ----------------------------------------------------------------------------
+
+#if defined(OS_INCLUDE_POSIX_LAYER)
+
+/*
+ * The cancellation points required by POSIX.
+ *
+ * The host calls of semihosting cannot be interrupted, so only a pending
+ * request is acted upon.
+ */
+
+int
+__posix_cancellable_open (const char* path, int oflag, ...)
+{
+  int mode = 0;
+  if ((oflag & O_CREAT) != 0)
+    {
+      std::va_list args;
+      va_start (args, oflag);
+      mode = va_arg (args, int);
+      va_end (args);
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_open (path, oflag, mode);
+}
+
+int
+__posix_cancellable_close (int fildes)
+{
+  // A cancelled thread leaves the descriptor open.
+  os::posix_layer::cancellation_test ();
+  return __posix_close (fildes);
+}
+
+ssize_t
+__posix_cancellable_read (int fildes, void* buf, size_t nbyte)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_read (fildes, buf, nbyte);
+}
+
+ssize_t
+__posix_cancellable_write (int fildes, const void* buf, size_t nbyte)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_write (fildes, buf, nbyte);
+}
+
+int
+__posix_cancellable_fsync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fsync (fildes);
+}
+
+int
+__posix_cancellable_fdatasync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fdatasync (fildes);
+}
+
+#endif // defined(OS_INCLUDE_POSIX_LAYER)
 
 int
 __posix_chmod (const char* path, mode_t mode)
@@ -1153,15 +1243,26 @@ void __attribute__ ((noreturn, weak))
 os_terminate (int code __attribute__ ((unused)))
 {
   /* Disable interrupts, otherwise SysTick will continue to occur. */
-  __disable_irq ();
+  os::rtos::port::interrupts::disable ();
 
   /* There is only one SWI for both _exit and _kill. For _exit, call
    the SWI with the second argument set to -1, an invalid value for
    signum, so that the SWI handler can distinguish the two calls.
    Note: The RDI implementation of _kill throws away both its
    arguments.  */
+#if (__SIZEOF_POINTER__ > 4)
+  // On the 64-bit architectures the exit code is also passed to the host.
+  uintptr_t block[2] = { ADP_Stopped_ApplicationExit, (uintptr_t)code };
+  call_host (SEMIHOSTING_ReportException, block);
+
+  while (true)
+    {
+      __asm__ volatile ("");
+    }
+#else
   report_exception (code == 0 ? ADP_Stopped_ApplicationExit
                               : ADP_Stopped_RunTimeError);
+#endif // (__SIZEOF_POINTER__ > 4)
   /* NOTREACHED */
 }
 
@@ -1178,7 +1279,7 @@ os_terminate (int code __attribute__ ((unused)))
 typedef struct command_line_block_s
 {
   char* command_line;
-  int size;
+  uintptr_t size;
 } command_line_block_t;
 
 void
@@ -1198,7 +1299,7 @@ os_startup_initialize_args (int* p_argc, char*** p_argv)
   cmd_block.command_line = args_buf;
   cmd_block.size = sizeof (args_buf) - 1;
 
-  int ret = call_host (SEMIHOSTING_SYS_GET_CMDLINE, &cmd_block);
+  intptr_t ret = call_host (SEMIHOSTING_SYS_GET_CMDLINE, &cmd_block);
   if (ret == 0)
     {
       // In case the host send more than we can chew, limit the
@@ -1273,9 +1374,9 @@ os_startup_initialize_args (int* p_argc, char*** p_argv)
   return;
 }
 
-static int monitor_stdin;
-static int monitor_stdout;
-static int monitor_stderr;
+static intptr_t monitor_stdin;
+static intptr_t monitor_stdout;
+static intptr_t monitor_stderr;
 
 // ----------------------------------------------------------------------------
 
@@ -1291,19 +1392,19 @@ initialise_monitor_handles (void)
   // kernel can differentiate the two using the mode flag and return a
   // different descriptor for standard error.
 
-  int volatile block[3];
+  uintptr_t volatile block[3];
 
-  block[0] = (int)":tt";
+  block[0] = (uintptr_t)":tt";
   block[2] = 3; // length of filename
   block[1] = 0; // mode "r"
   monitor_stdin = call_host (SEMIHOSTING_SYS_OPEN, (void*)block);
 
-  block[0] = (int)":tt";
+  block[0] = (uintptr_t)":tt";
   block[2] = 3; // length of filename
   block[1] = 4; // mode "w"
   monitor_stdout = call_host (SEMIHOSTING_SYS_OPEN, (void*)block);
 
-  block[0] = (int)":tt";
+  block[0] = (uintptr_t)":tt";
   block[2] = 3; // length of filename
   block[1] = 8; // mode "a"
   monitor_stderr = call_host (SEMIHOSTING_SYS_OPEN, (void*)block);
@@ -1334,26 +1435,180 @@ initialise_monitor_handles (void)
 // The aliases must be in the same compilation unit as the names
 // they alias.
 
-#if defined(OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS)
-
-// For special embedded environment that use POSIX system calls
-// with the newlib reentrant code, redefine
-// some functions with _name(), others directly with name().
-
-#include <cmsis-plus/posix-io/c-syscalls-aliases-newlib.h>
-
-#else
-
-// For regular embedded environment that use POSIX system calls,
-// redefine **all** functions without the '__posix_' prefix.
+// Redefine **all** functions without the '__posix_' prefix.
 
 #include <cmsis-plus/posix-io/c-syscalls-aliases-standard.h>
-
-#endif
 
 #endif /* (__STDC_HOSTED__ != 0) */
 #endif /* defined(OS_USE_SEMIHOSTING_SYSCALLS) */
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(OS_BARE_METAL) */
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_STDOUT) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_DEBUG)
+
+// The emulation of the calls, used by the exception handlers of the ports.
+// It is also necessary when semihosting is used only for the trace output.
+
+#include <cmsis-plus/diag/trace.h>
+#include <cmsis-plus/semihosting.h>
+
+#include <cstdint>
+#include <cstring>
+
+// The handles of the standard files.
+#define HANDLER_STDIN (1)
+#define HANDLER_STDOUT (2)
+#define HANDLER_STDERR (3)
+
+os_semihosting_call_t
+os_semihosting_emulate_call (uintptr_t operation,
+                             uintptr_t parameter __attribute__ ((unused)),
+                             uintptr_t* result __attribute__ ((unused)))
+{
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_STDOUT)
+  uintptr_t* blk = (uintptr_t*)parameter;
+#endif
+
+  switch (operation)
+    {
+
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS)
+
+    case SEMIHOSTING_SYS_CLOCK:
+    case SEMIHOSTING_SYS_ELAPSED:
+    case SEMIHOSTING_SYS_FLEN:
+    case SEMIHOSTING_SYS_GET_CMDLINE:
+    case SEMIHOSTING_SYS_REMOVE:
+    case SEMIHOSTING_SYS_RENAME:
+    case SEMIHOSTING_SYS_SEEK:
+    case SEMIHOSTING_SYS_SYSTEM:
+    case SEMIHOSTING_SYS_TICKFREQ:
+    case SEMIHOSTING_SYS_TMPNAM:
+    case SEMIHOSTING_SYS_ISTTY:
+      // The call is not successful or not supported.
+      *result = (uintptr_t)-1;
+      break;
+
+    case SEMIHOSTING_SYS_CLOSE:
+      // The call is successful.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_SYS_ERRNO:
+      // Should be the value of the C library errno variable.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_SYS_HEAPINFO:
+      blk[0] = 0; // heap_base
+      blk[1] = 0; // heap_limit
+      blk[2] = 0; // stack_base
+      blk[3] = 0; // stack_limit
+      break;
+
+    case SEMIHOSTING_SYS_ISERROR:
+      // 0 if the status word is not an error indication.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_SYS_READ:
+      // If the result contains the same value as word 3, the call has
+      // failed and EOF is assumed.
+      *result = blk[2];
+      break;
+
+    case SEMIHOSTING_SYS_READC:
+      // The byte read from the console.
+      *result = '\0';
+      break;
+
+    case SEMIHOSTING_SYS_TIME:
+      // The number of seconds since 00:00 January 1, 1970.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_ReportException:
+      return os_semihosting_call_terminate;
+
+#endif /* defined(OS_USE_SEMIHOSTING_SYSCALLS) */
+
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_STDOUT)
+
+    case SEMIHOSTING_SYS_OPEN:
+      // Process only standard io/out/err and return 1/2/3
+      if (std::strcmp ((char*)blk[0], ":tt") == 0)
+        {
+          if ((blk[1] == 0))
+            {
+              *result = HANDLER_STDIN;
+              break;
+            }
+          else if (blk[1] == 4)
+            {
+              *result = HANDLER_STDOUT;
+              break;
+            }
+          else if (blk[1] == 8)
+            {
+              *result = HANDLER_STDERR;
+              break;
+            }
+        }
+      // The call is not successful or not supported.
+      *result = (uintptr_t)-1;
+      break;
+
+    case SEMIHOSTING_SYS_WRITE:
+      // Silently ignore writes to stdout/stderr, fail on all other
+      // handler.
+      if ((blk[0] == HANDLER_STDOUT) || (blk[0] == HANDLER_STDERR))
+        {
+#if defined(OS_DEBUG_SEMIHOSTING_FAULTS)
+          *result = blk[2] - (uintptr_t)trace_write ((char*)blk[1], blk[2]);
+#else
+          *result = 0; // all sent, no more.
+#endif /* defined(OS_DEBUG_SEMIHOSTING_FAULTS) */
+        }
+      else
+        {
+          // If other handler, return the total number of bytes
+          // as the number of bytes that are not written.
+          *result = blk[2];
+        }
+      break;
+
+#endif /* defined(OS_USE_SEMIHOSTING_SYSCALLS) || \
+          defined(OS_USE_TRACE_SEMIHOSTING_STDOUT) */
+
+    case SEMIHOSTING_SYS_WRITEC:
+#if defined(OS_DEBUG_SEMIHOSTING_FAULTS)
+      {
+        char ch = *((char*)parameter);
+        trace_write (&ch, 1);
+      }
+#endif
+      // The result register is corrupted.
+      break;
+
+    case SEMIHOSTING_SYS_WRITE0:
+#if defined(OS_DEBUG_SEMIHOSTING_FAULTS)
+      {
+        char* p = ((char*)parameter);
+        trace_write (p, std::strlen (p));
+      }
+#endif
+      // The result register is corrupted.
+      break;
+
+    default:
+      return os_semihosting_call_unknown;
+    }
+
+  return os_semihosting_call_emulated;
+}
+
+#endif /* semihosting */

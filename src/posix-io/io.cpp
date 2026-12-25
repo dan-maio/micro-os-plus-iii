@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -29,6 +29,7 @@
 #include <cassert>
 #include <cerrno>
 #include <cstdarg>
+#include <limits>
 
 // ----------------------------------------------------------------------------
 
@@ -90,8 +91,6 @@ namespace os
           return nullptr;
         }
 
-      errno = 0;
-
       os::posix::io* io;
       const char* adjusted_path = path;
 
@@ -124,7 +123,7 @@ namespace os
           // registered, no need to check this condition separately.
           if (fs == nullptr)
             {
-              errno = EBADF;
+              errno = ENOENT;
               instrumentation::posix::vopen_retval (nullptr);
               return nullptr;
             }
@@ -198,8 +197,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_close ();
 
@@ -221,8 +218,10 @@ namespace os
       int fd = file_descriptors_manager::allocate (this);
       if (fd < 0)
         {
-          // If allocation failed, close this object.
+          // If allocation failed, close this object, but keep the error.
+          const int err = errno;
           impl ().do_close ();
+          errno = err;
           clear_file_descriptor ();
           return nullptr;
         }
@@ -237,7 +236,8 @@ namespace os
 
     // ------------------------------------------------------------------------
 
-    // All these wrappers are required to clear 'errno'.
+    // POSIX: No function shall set `errno` to zero, so the wrappers do not
+    // change it, except for errors.
 
     ssize_t
     io::read (void* buf, std::size_t nbyte)
@@ -272,9 +272,7 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/read.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/read.html
       // Before any action described below is taken, and if nbyte is zero,
       // the read() function may detect and return errors as described below.
       // In the absence of errors, or if error detection is not performed,
@@ -334,9 +332,7 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/pwrite.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/pwrite.html
       // Before any action described below is taken, and if nbyte is zero
       // and the file is a regular file, the write() function may detect and
       // return errors as described below. In the absence of errors, or if
@@ -361,7 +357,7 @@ namespace os
                      this, ret);
 #endif
 
-      instrumentation::posix::io::write_retval (this, 0);
+      instrumentation::posix::io::write_retval (this, ret);
       return ret;
     }
 
@@ -390,6 +386,27 @@ namespace os
           return -1;
         }
 
+      // POSIX: The sum of the lengths must not overflow a `ssize_t`; if it
+      // does, no data shall be transferred.
+      std::size_t available
+          = static_cast<std::size_t> (std::numeric_limits<ssize_t>::max ());
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
+#endif
+      for (int i = 0; i < iovcnt; ++i)
+        {
+          if (iov[i].iov_len > available)
+            {
+              errno = EINVAL;
+
+              instrumentation::posix::io::writev_retval (this, -1);
+              return -1;
+            }
+          available -= iov[i].iov_len;
+        }
+#pragma GCC diagnostic pop
+
       if (!impl ().do_is_opened ())
         {
           errno = EBADF; // Not opened.
@@ -404,8 +421,6 @@ namespace os
           instrumentation::posix::io::writev_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // Execute the implementation specific code.
       ssize_t ret = impl ().do_writev (iov, iovcnt);
@@ -460,8 +475,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_vfcntl (cmd, args);
 
@@ -474,8 +487,6 @@ namespace os
     io::isatty (void)
     {
       instrumentation::posix::io::isatty (this);
-
-      errno = 0;
 
       // Execute the implementation specific code.
       int ret = impl ().do_isatty ();
@@ -518,8 +529,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_fstat (buf);
 
@@ -543,8 +552,6 @@ namespace os
           instrumentation::posix::io::lseek_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // Execute the implementation specific code.
       off_t ret = impl ().do_lseek (offset, whence);
@@ -589,10 +596,18 @@ namespace os
       return true;
     }
 
+    // POSIX: writev() shall always write a complete area before proceeding
+    // to the next. Therefore, stop after the first partial write, or after
+    // the first error; the error is returned only if nothing was written.
     ssize_t
     io_impl::do_writev (const /* struct */ iovec* iov, int iovcnt)
     {
       ssize_t total = 0;
+
+      // The implementations may use the offset, for example the block
+      // devices, so advance it after each buffer; it is restored at the end,
+      // since the caller adds the total.
+      const off_t saved_offset = offset_;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -601,14 +616,34 @@ namespace os
       const /* struct */ iovec* p = iov;
       for (int i = 0; i < iovcnt; ++i, ++p)
         {
+          if (p->iov_len == 0)
+            {
+              // Nothing to do, as for `write()`.
+              continue;
+            }
+
           ssize_t ret = do_write (p->iov_base, p->iov_len);
           if (ret < 0)
             {
-              return ret;
+              if (total == 0)
+                {
+                  total = ret;
+                }
+              break;
             }
+
           total += ret;
+          offset_ += ret;
+
+          if (static_cast<std::size_t> (ret) < p->iov_len)
+            {
+              // Partial write.
+              break;
+            }
         }
 #pragma GCC diagnostic pop
+
+      offset_ = saved_offset;
       return total;
     }
 

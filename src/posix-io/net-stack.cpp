@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -51,27 +51,19 @@ namespace os
     // ------------------------------------------------------------------------
 #pragma GCC diagnostic push
 #if defined(__clang__)
+#pragma clang diagnostic ignored "-Wunused-parameter"
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #endif
-// TODO: remove after fixing implementation.
-#pragma GCC diagnostic ignored "-Wnonnull"
-#pragma GCC diagnostic ignored "-Wnull-dereference"
 
     class socket*
     socket (int domain, int type, int protocol)
     {
-      errno = 0;
-
-      // TODO: implement a way to identify the net stack.
-      net_stack* ns = nullptr;
-      class socket* sock = ns->socket (domain, type, protocol);
-      if (sock == nullptr)
-        {
-          return nullptr;
-        }
-      sock->alloc_file_descriptor ();
-      return sock;
+      // TODO: implement a way to identify the net stack, call its
+      // `socket()`, and allocate a file descriptor, as `accept()` does.
+      // Until then, there are no supported address families.
+      errno = EAFNOSUPPORT;
+      return nullptr;
     }
 
 #pragma GCC diagnostic pop
@@ -103,8 +95,6 @@ namespace os
     class socket*
     net_stack::socket (int domain, int type, int protocol)
     {
-      errno = 0;
-
       return impl ().do_socket (domain, type, protocol);
     }
 #pragma GCC diagnostic pop

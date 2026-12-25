@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -23,6 +23,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -36,6 +39,7 @@ namespace os
 
     lifo::~lifo ()
     {
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("lifo::%s() @%p %s\n", __func__, this, this->name ());
     }
 
@@ -149,7 +153,8 @@ namespace os
                   // The head chunk is smaller than the request, so this arena
                   // cannot satisfy it. Clear `chunk` so the loop below falls
                   // through to the out-of-memory handler (or returns nullptr)
-                  // instead of handing the too-small chunk to internal_align_().
+                  // instead of handing the too-small chunk to
+                  // internal_align_().
                   chunk = nullptr;
                 }
             }

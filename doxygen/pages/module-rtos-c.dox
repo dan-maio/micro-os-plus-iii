@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -545,7 +545,7 @@ os_main (int argc, char* argv[])
     {
       // Custom recursive mutex, with RTC.
       os_mutex_attr_t amx4;
-      os_mutex_attr_init_recursive (&amx4);
+      os_mutex_attr_recursive_init (&amx4);
 
       amx4.clock = os_clock_get_rtclock ();
 

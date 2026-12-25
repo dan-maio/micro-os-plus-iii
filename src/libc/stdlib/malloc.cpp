@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,15 +9,16 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#include <cmsis-plus/os-bare-metal.h>
-
-#if defined(OS_BARE_METAL) || defined(__DOXYGEN__)
-
-// ----------------------------------------------------------------------------
-
 #if defined(OS_USE_OS_APP_CONFIG_H)
 #include <cmsis-plus/os-app-config.h>
 #endif
+#include <cmsis-plus/os-versions.h>
+
+// Part of the bare-metal runtime, compiled for all cross (embedded)
+// builds; the native builds use the host C library.
+#if defined(OS_IS_CROSS_BUILD) || defined(__DOXYGEN__)
+
+// ----------------------------------------------------------------------------
 
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/estd/memory_resource>
@@ -76,9 +77,9 @@ using namespace os;
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`malloc()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/malloc.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`malloc()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/malloc.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
@@ -92,7 +93,6 @@ malloc (size_t bytes)
     // ----- Begin of critical section --------------------------------------
     rtos::scheduler::kernel_critical_section scs;
 
-    errno = 0;
     mem = estd::pmr::get_default_resource ()->allocate (bytes);
     if (mem == nullptr)
       {
@@ -145,9 +145,9 @@ malloc (size_t bytes)
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`calloc()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/calloc.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`calloc()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/calloc.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
@@ -156,7 +156,6 @@ calloc (size_t nelem, size_t elbytes)
 {
   assert (!rtos::interrupts::in_handler_mode ());
 
-  errno = 0;
   if (nelem == 0 || elbytes == 0)
     {
       return nullptr;
@@ -257,9 +256,9 @@ calloc (size_t nelem, size_t elbytes)
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`realloc()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/realloc.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`realloc()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/realloc.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
@@ -274,7 +273,6 @@ realloc (void* ptr, size_t bytes)
     // ----- Begin of critical section ----------------------------------------
     rtos::scheduler::kernel_critical_section scs;
 
-    errno = 0;
     if (ptr == nullptr)
       {
         mem = estd::pmr::get_default_resource ()->allocate (bytes);
@@ -313,9 +311,14 @@ realloc (void* ptr, size_t bytes)
         // it in the chunk header). Copying `bytes` unconditionally would read
         // past the end of the old block whenever the new size is larger,
         // i.e. on every growing `realloc()`.
+        // A resource that does not override `do_usable_size()` returns 0
+        // (unknown); in that case fall back to copying the new size, as
+        // in 7.0.0, which preserves the contents but may read past the
+        // end of the old block.
         std::size_t old_bytes
             = estd::pmr::get_default_resource ()->usable_size (ptr);
-        std::size_t copy_bytes = (bytes < old_bytes) ? bytes : old_bytes;
+        std::size_t copy_bytes
+            = (old_bytes == 0 || bytes < old_bytes) ? bytes : old_bytes;
         memcpy (mem, ptr, copy_bytes);
         estd::pmr::get_default_resource ()->deallocate (ptr, 0);
       }
@@ -359,9 +362,9 @@ realloc (void* ptr, size_t bytes)
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`free()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/free.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`free()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/free.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
@@ -384,6 +387,43 @@ free (void* ptr)
 
   // Size unknown, pass 0.
   estd::pmr::get_default_resource ()->deallocate (ptr, 0);
+  // ----- End of critical section --------------------------------------------
+}
+
+/**
+ * @brief Get the usable size of an allocated memory block.
+ * @headerfile malloc.h <malloc.h>
+ * @param ptr Pointer to a block returned by `malloc()`, `calloc()`
+ *  or `realloc()`, or a null pointer.
+ * @return The number of usable bytes in the block, which may be larger
+ *  than the requested size; 0 if _ptr_ is a null pointer or if the
+ *  default memory resource does not know the block size.
+ *
+ * @details
+ * The size is obtained from the default memory resource, via
+ * `usable_size()`. The shipped `first_fit_top`, `lifo` and
+ * `block_pool` resources know it; other resources return 0 unless
+ * they override `do_usable_size()`.
+ *
+ * @par Standard compliance
+ *   Extension to standard (also available in glibc and newlib).
+ *
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ */
+size_t
+malloc_usable_size (void* ptr)
+{
+  assert (!rtos::interrupts::in_handler_mode ());
+
+  if (ptr == nullptr)
+    {
+      return 0;
+    }
+
+  // ----- Begin of critical section ------------------------------------------
+  rtos::scheduler::kernel_critical_section scs;
+
+  return estd::pmr::get_default_resource ()->usable_size (ptr);
   // ----- End of critical section --------------------------------------------
 }
 
@@ -428,6 +468,13 @@ _realloc_r (/* struct */ _reent* impure __attribute__ ((unused)), void* ptr,
   return realloc (ptr, size);
 }
 
+size_t
+_malloc_usable_size_r (/* struct */ _reent* impure __attribute__ ((unused)),
+                       void* ptr)
+{
+  return malloc_usable_size (ptr);
+}
+
 /**
  * @endcond
  */
@@ -455,13 +502,6 @@ _mallinfo_r (/* struct */ _reent* impure __attribute__ ((unused)))
 
 void
 _malloc_stats_r (/* struct */ _reent* impure __attribute__ ((unused)))
-{
-  abort ();
-}
-
-size_t
-_malloc_usable_size_r (/* struct */ _reent* reent __attribute__ ((unused)),
-                       void* ptr __attribute__ ((unused)))
 {
   abort ();
 }
@@ -502,4 +542,4 @@ _valloc_r (/* struct */ _reent* impure __attribute__ ((unused)),
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(OS_BARE_METAL) */
+#endif /* defined(OS_IS_CROSS_BUILD) */

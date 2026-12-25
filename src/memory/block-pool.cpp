@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -22,6 +22,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -35,6 +38,7 @@ namespace os
 
     block_pool::~block_pool ()
     {
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("%s() @%p %s\n", __func__, this, this->name ());
     }
 
@@ -135,6 +139,18 @@ namespace os
     block_pool::do_max_size (void) const noexcept
     {
       return block_size_bytes_ * blocks_;
+    }
+
+    /**
+     * @details
+     * All blocks in the pool have the same size, so the usable size
+     * does not depend on the address.
+     */
+    std::size_t
+    block_pool::do_usable_size (void* addr) const noexcept
+    {
+      static_cast<void> (addr);
+      return block_size_bytes_;
     }
 
     void

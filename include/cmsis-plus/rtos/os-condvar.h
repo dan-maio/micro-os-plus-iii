@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -226,12 +226,11 @@ namespace os
        *  or the mutex type is `mutex::type::errorcheck` or the mutex
        *  is a robust mutex, and the current thread does not own the mutex.
        * @retval ENOTRECOVERABLE The state protected by the mutex is
-       *  not recoverable.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the
-       *  process containing the previous owning thread terminated
-       *  while holding the mutex lock. The mutex lock shall be
-       *  acquired by the calling thread and it is up to the new
-       *  owner to make the state consistent.
+       *  not recoverable, and the mutex is not locked.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @par Errors
        *  The function shall not fail with an error code of `EINTR`.
        */
@@ -249,24 +248,79 @@ namespace os
        *  or the mutex type is `mutex::type::errorcheck` or the mutex
        *  is a robust mutex, and the current thread does not own the mutex.
        * @retval ENOTRECOVERABLE The state protected by the mutex is
-       *  not recoverable.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the
-       *  process containing the previous owning thread terminated
-       *  while holding the mutex lock. The mutex lock shall be
-       *  acquired by the calling thread and it is up to the new
-       *  owner to make the state consistent.
-       * @retval ETIMEDOUT The timeout has passed.
+       *  not recoverable, and the mutex is not locked.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
+       * @retval ETIMEDOUT The timeout expired before the condition
+       *  variable was signalled.
+       * @par Errors
+       *  The function shall not fail with an error code of `EINTR`.
+       *
+       * @note A signal received before the timeout expired is reported
+       *  as `result::ok`, even if re-acquiring the mutex takes until
+       *  after the deadline. In all cases the mutex is re-acquired
+       *  before returning.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
+       */
+      result_t
+      timed_wait (mutex& mutex, clock::duration_t timeout);
+
+      /**
+       * @brief Wait for the condition variable, until an absolute time.
+       * @param [in] mutex Reference to the mutex, owned by the caller.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  condition variable, as returned by its `now()`.
+       * @retval result::ok The condition variable was signalled.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The mutex is not owned by the caller.
+       * @retval ETIMEDOUT The deadline passed before the condition
+       *  variable was signalled.
        * @par Errors
        *  The function shall not fail with an error code of `EINTR`.
        */
       result_t
-      timed_wait (mutex& mutex, clock::duration_t timeout);
+      wait_until (mutex& mutex, clock::timestamp_t timestamp);
+
+      /**
+       * @brief Wait for the condition variable, until an absolute time of
+       *  a given clock.
+       * @param [in] mutex Reference to the mutex, owned by the caller.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @retval result::ok The condition variable was signalled.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The mutex is not owned by the caller.
+       * @retval ETIMEDOUT The deadline passed before the condition
+       *  variable was signalled.
+       * @par Errors
+       *  The function shall not fail with an error code of `EINTR`.
+       */
+      result_t
+      wait_until (mutex& mutex, clock::timestamp_t timestamp, clock& clk);
 
       /**
        * @}
        */
 
     protected:
+      /**
+       * @brief Common part of `timed_wait()` and `wait_until()`.
+       * @param [in] mutex Reference to the mutex, owned by the caller.
+       * @param [in] clk The clock of the deadline.
+       * @param [in] timestamp The deadline.
+       * @param [in] is_absolute True if the deadline is compared with
+       *  `now()`, false if with `steady_now()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_wait_ (mutex& mutex, clock& clk,
+                            clock::timestamp_t timestamp, bool is_absolute);
+
       /**
        * @name Private Member Variables
        * @{

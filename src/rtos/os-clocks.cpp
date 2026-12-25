@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -32,12 +32,23 @@ using namespace os::rtos;
 /**
  * @details
  * Must be called from the physical interrupt handler.
+ *
+ * Until the scheduler is started, it returns without doing anything:
+ * the system tick may be started early by vendor HAL code (like the
+ * STM32 `HAL_Init()`), possibly before the static constructors of the
+ * clocks have run.
  */
 void
 os_systick_handler (void)
 {
   using namespace os::rtos;
   using namespace os;
+
+  // `scheduler::started()` reads a plain bool, valid from reset.
+  if (!scheduler::started ())
+    {
+      return;
+    }
 
   instrumentation::interrupt::entered ();
 
@@ -65,6 +76,7 @@ os_systick_handler (void)
   }
   sysclock.internal_check_timestamps ();
   hrclock.internal_check_timestamps ();
+  rtos::internal::systick_hook ();
 
 #if !defined(OS_INCLUDE_RTOS_REALTIME_CLOCK_DRIVER)
 
@@ -82,7 +94,12 @@ os_systick_handler (void)
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
 
-  port::scheduler::reschedule ();
+  // If the time slice of the running thread expired, it goes after the
+  // other ready threads of its priority (round-robin). In the
+  // cooperative mode there is no time slice; a thread runs until it
+  // waits or yields.
+  scheduler::internal_check_time_slice ();
+  scheduler::internal_reschedule ();
 
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
@@ -96,11 +113,19 @@ os_systick_handler (void)
 /**
  * @details
  * Must be called from the physical RTC interrupt handler.
+ *
+ * Until the scheduler is started, it returns without doing anything,
+ * as `os_systick_handler()` does.
  */
 void
 os_rtc_handler (void)
 {
   using namespace os;
+
+  if (!rtos::scheduler::started ())
+    {
+      return;
+    }
 
   instrumentation::interrupt::entered ();
 
@@ -186,6 +211,15 @@ namespace os
     }
 
     /**
+     * @details
+     * The deadline is the present value of the steady count plus the
+     * duration. The part of the present unit (tick or second) that already
+     * elapsed is not considered, so the sleep may be shorter than the
+     * duration by up to one unit, and a duration of 1 ends at the next
+     * tick. To sleep for at least a given time, as POSIX
+     * `clock_nanosleep()` requires, sleep for one unit more, or use
+     * `sleep_until()`.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t
@@ -291,6 +325,10 @@ namespace os
     }
 
     /**
+     * @details
+     * As for `sleep_for()`, the wait may be shorter than the timeout by up
+     * to one unit of the clock.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t
@@ -370,6 +408,12 @@ namespace os
       // ----- Exit critical section ------------------------------------------
     }
 
+    internal::clock_timestamps_list&
+    clock::internal_absolute_list (void)
+    {
+      return steady_list_;
+    }
+
     clock::offset_t
     clock::offset (void)
     {
@@ -409,6 +453,14 @@ namespace os
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
+        // A pending interrupt() ends the wait before blocking, since an
+        // interrupt() which arrived while this thread was not yet
+        // suspended could not wake it. The callers return EINTR.
+        if (crt_thread.interrupted ())
+          {
+            return EINTR;
+          }
+
         // Remove this thread from the ready list, if there.
         port::this_thread::prepare_suspend ();
 
@@ -422,7 +474,7 @@ namespace os
       instrumentation::thread::suspended (
           &crt_thread, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CLOCK);
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
       {
         // ----- Enter critical section ---------------------------------------
@@ -532,6 +584,15 @@ namespace os
     /**
      * @note Can be invoked from Interrupt Service Routines.
      */
+    internal::clock_timestamps_list&
+    adjustable_clock::internal_absolute_list (void)
+    {
+      return adjusted_list_;
+    }
+
+    /**
+     * @note Can be invoked from Interrupt Service Routines.
+     */
     clock::offset_t
     adjustable_clock::offset (void)
     {
@@ -539,20 +600,39 @@ namespace os
     }
 
     /**
+     * @details
+     * After the offset changed, the waiting threads and the timers that
+     * use the adjusted time stamps are checked at once, so that a
+     * deadline that the new time already reached does not wait for the
+     * next tick of the clock.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock::offset_t
     adjustable_clock::offset (offset_t value)
     {
-      // ----- Enter critical section -----------------------------------------
-      interrupts::critical_section ics;
-
       offset_t tmp;
-      tmp = offset_;
-      offset_ = value;
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
+
+        tmp = offset_;
+        offset_ = value;
+        // ----- Exit critical section ----------------------------------------
+      }
+
+      // Outside the critical section, since the actions of the expired
+      // nodes may wake up threads or start timer functions.
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wsign-conversion"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wsign-conversion"
+#endif
+      adjusted_list_.check_timestamp (steady_count_ + offset_);
+#pragma GCC diagnostic pop
 
       return tmp;
-      // ----- Exit critical section ------------------------------------------
     }
 
     // ========================================================================
@@ -619,10 +699,15 @@ namespace os
     }
 
     /**
+     * @details
+     * The system clock is destroyed only as the application ends, when some
+     * threads may still sleep, and some timers may still be armed.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock_systick::~clock_systick ()
     {
+      steady_list_.unlink_all ();
     }
 
     /**
@@ -721,10 +806,16 @@ namespace os
     }
 
     /**
+     * @details
+     * The system clock is destroyed only as the application ends, when some
+     * threads may still sleep, and some timers may still be armed.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock_rtc::~clock_rtc ()
     {
+      steady_list_.unlink_all ();
+      adjusted_list_.unlink_all ();
     }
 
     // ------------------------------------------------------------------------
@@ -771,10 +862,15 @@ namespace os
     }
 
     /**
+     * @details
+     * The system clock is destroyed only as the application ends, when some
+     * threads may still sleep, and some timers may still be armed.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock_highres::~clock_highres ()
     {
+      steady_list_.unlink_all ();
     }
 
     /**
@@ -812,6 +908,16 @@ namespace os
           // ----- Exit critical section ------------------------------------------
         }
     }
+
+    // ========================================================================
+
+    namespace internal
+    {
+      void __attribute__ ((weak))
+      systick_hook (void)
+      {
+      }
+    } // namespace internal
 
     // ------------------------------------------------------------------------
 

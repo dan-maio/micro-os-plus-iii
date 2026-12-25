@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -57,23 +57,23 @@ namespace os
     class socket*
     socket::accept (/* struct */ sockaddr* address, socklen_t* address_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       class socket* new_socket = impl ().do_accept (address, address_len);
       if (new_socket == nullptr)
         {
           return nullptr;
         }
-      new_socket->alloc_file_descriptor ();
+      if (new_socket->alloc_file_descriptor () == nullptr)
+        {
+          // No more file descriptors; the new socket was already closed.
+          return nullptr;
+        }
       return new_socket;
     }
 
     int
     socket::bind (const /* struct */ sockaddr* address, socklen_t address_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_bind (address, address_len);
     }
@@ -82,8 +82,6 @@ namespace os
     socket::connect (const /* struct */ sockaddr* address,
                      socklen_t address_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_connect (address, address_len);
     }
@@ -92,8 +90,6 @@ namespace os
     socket::getpeername (/* struct */ sockaddr* address,
                          socklen_t* address_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_getpeername (address, address_len);
     }
@@ -102,8 +98,6 @@ namespace os
     socket::getsockname (/* struct */ sockaddr* address,
                          socklen_t* address_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_getsockname (address, address_len);
     }
@@ -112,8 +106,6 @@ namespace os
     socket::getsockopt (int level, int option_name, void* option_value,
                         socklen_t* option_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_getsockopt (level, option_name, option_value,
                                     option_len);
@@ -122,8 +114,6 @@ namespace os
     int
     socket::listen (int backlog)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_listen (backlog);
     }
@@ -131,8 +121,6 @@ namespace os
     ssize_t
     socket::recv (void* buffer, size_t length, int flags)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_recv (buffer, length, flags);
     }
@@ -141,8 +129,6 @@ namespace os
     socket::recvfrom (void* buffer, size_t length, int flags,
                       /* struct */ sockaddr* address, socklen_t* address_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_recvfrom (buffer, length, flags, address, address_len);
     }
@@ -150,8 +136,6 @@ namespace os
     ssize_t
     socket::recvmsg (/* struct */ msghdr* message, int flags)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_recvmsg (message, flags);
     }
@@ -159,8 +143,6 @@ namespace os
     ssize_t
     socket::send (const void* buffer, size_t length, int flags)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_send (buffer, length, flags);
     }
@@ -168,8 +150,6 @@ namespace os
     ssize_t
     socket::sendmsg (const /* struct */ msghdr* message, int flags)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_sendmsg (message, flags);
     }
@@ -178,8 +158,6 @@ namespace os
     socket::sendto (const void* message, size_t length, int flags,
                     const /* struct */ sockaddr* dest_addr, socklen_t dest_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_sendto (message, length, flags, dest_addr, dest_len);
     }
@@ -188,8 +166,6 @@ namespace os
     socket::setsockopt (int level, int option_name, const void* option_value,
                         socklen_t option_len)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_setsockopt (level, option_name, option_value,
                                     option_len);
@@ -198,8 +174,6 @@ namespace os
     int
     socket::shutdown (int how)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_shutdown (how);
     }
@@ -207,8 +181,6 @@ namespace os
     int
     socket::sockatmark (void)
     {
-      errno = 0;
-
       // Execute the implementation specific code.
       return impl ().do_sockatmark ();
     }

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -28,6 +28,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wsuggest-final-methods"
 #endif
@@ -323,12 +326,20 @@ namespace os
 
       auto adjusted_existing = existing;
       auto adjusted_new = _new;
-      auto* const fs
-          = file_system::identify_mounted (&adjusted_existing, &adjusted_new);
+      auto* const fs = file_system::identify_mounted (&adjusted_existing);
+      auto* const fs_new = file_system::identify_mounted (&adjusted_new);
 
-      if (fs == nullptr)
+      if ((fs == nullptr) || (fs_new == nullptr))
         {
           errno = ENOENT;
+          instrumentation::posix::rename_retval (-1);
+          return -1;
+        }
+
+      if (fs != fs_new)
+        {
+          // POSIX: The two names are on different file systems.
+          errno = EXDEV;
           instrumentation::posix::rename_retval (-1);
           return -1;
         }
@@ -387,7 +398,8 @@ namespace os
       trace::printf ("%s(\"%s\", %p)\n", __func__, path, times);
 #endif
 
-      if ((path == nullptr) || (times == nullptr))
+      // If `times` is null, the current time is used.
+      if (path == nullptr)
         {
           errno = EFAULT;
           instrumentation::posix::utime_retval (-1);
@@ -479,8 +491,6 @@ namespace os
           return nullptr;
         }
 
-      errno = 0;
-
       os::posix::directory* dir;
 
       while (true)
@@ -490,7 +500,8 @@ namespace os
           io = os::posix::device_registry<device>::identify_device (dirpath);
           if (io != nullptr)
             {
-              // Cannot list devices (for now).
+              // A device is not a folder.
+              errno = ENOTDIR;
               instrumentation::posix::opendir_retval (nullptr);
               return nullptr;
             }
@@ -504,7 +515,7 @@ namespace os
           // registered, no need to check this condition separately.
           if (fs == nullptr)
             {
-              errno = EBADF;
+              errno = ENOENT;
               instrumentation::posix::opendir_retval (nullptr);
               return nullptr;
             }
@@ -588,8 +599,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       int ret;
       ret = impl ().do_vmkfs (options, args);
 
@@ -639,9 +648,23 @@ namespace os
 #pragma GCC diagnostic pop
             {
               // Validate the device name by checking duplicates.
+              // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
               if (std::strcmp (path, fs.mounted_path_) == 0)
                 {
+                  // --------------------------------------------------------
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
+#endif // defined(__clang__)
+#endif // defined(__GNUC__)
+                  // --------------------------------------------------------
                   trace::printf ("Path \"%s\" already mounted.", path);
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif // defined(__GNUC__)
 
                   errno = EBUSY;
                   instrumentation::posix::file_system::vmount_retval (this,
@@ -654,13 +677,12 @@ namespace os
       char* p = const_cast<char*> (path);
       if (p != nullptr)
         {
+          // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
           if (strcmp ("/", path) == 0)
             {
               p = nullptr;
             }
         }
-
-      errno = 0;
 
       int ret = impl ().do_vmount (flags, args);
       if (ret < 0)
@@ -688,6 +710,8 @@ namespace os
      * @details
      * The root file system must be unmounted last, it cannot be
      * unmounted if other mount points exists.
+     *
+     * If the function fails, the file system remains mounted.
      */
     int
     file_system::umount (unsigned int flags)
@@ -698,19 +722,12 @@ namespace os
       trace::printf ("file_system::%s(%u) @%p\n", __func__, flags, this);
 #endif
 
-      mount_manager_links_.unlink ();
-      mounted_path_ = nullptr;
-
-      if (this == mounted_root__)
+      const bool is_root = (this == mounted_root__);
+      if (is_root && !mounted_list__.empty ())
         {
-          if (!mounted_list__.empty ())
-            {
-              errno = EBUSY;
-              instrumentation::posix::file_system::umount_retval (this, -1);
-              return -1;
-            }
-
-          mounted_root__ = nullptr;
+          errno = EBUSY;
+          instrumentation::posix::file_system::umount_retval (this, -1);
+          return -1;
         }
 
       if (!device ().is_opened ())
@@ -720,18 +737,109 @@ namespace os
           return -1;
         }
 
+      // While it is unmounted, the file system cannot be used via its path.
+      const char* const path = mounted_path_;
+      mount_manager_links_.unlink ();
+      mounted_path_ = nullptr;
+      if (is_root)
+        {
+          mounted_root__ = nullptr;
+        }
+
       impl ().do_sync ();
       int ret = impl ().do_umount (flags);
+      if (ret < 0)
+        {
+          // Still mounted.
+          mounted_path_ = path;
+          if (is_root)
+            {
+              mounted_root__ = this;
+            }
+          else if (path != nullptr)
+            {
+              mounted_list__.link (*this);
+            }
+        }
 
       instrumentation::posix::file_system::umount_retval (this, ret);
       return ret;
     }
 
+    /**
+     * @cond ignore
+     */
+
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
+#endif
+
+    namespace
+    {
+      // The length of the mount point, without the trailing separators.
+      std::size_t
+      mount_point_length (const char* mount_point)
+      {
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+        std::size_t len = std::strlen (mount_point);
+        while (len > 0 && mount_point[len - 1] == '/')
+          {
+            --len;
+          }
+        return len;
+      }
+
+      // Check if the path is the mount point, or below it; the mount point
+      // must end at a separator, so `/ramdisk` is not below `/ram`.
+      bool
+      is_below (const char* path, const char* mount_point, std::size_t len)
+      {
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+        return (std::strncmp (mount_point, path, len) == 0)
+               && (path[len] == '/' || path[len] == '\0');
+      }
+
+      // Skip the mount point, but keep one separator.
+      const char*
+      skip_mount_point (const char* path, std::size_t len)
+      {
+        path += len;
+        if (*path == '\0')
+          {
+            return "/";
+          }
+        while (path[1] == '/')
+          {
+            ++path;
+          }
+        return path;
+      }
+    } // namespace
+
+#pragma GCC diagnostic pop
+
+    /**
+     * @endcond
+     */
+
+    /**
+     * @details
+     * If the path is below several mount points, the longest one is used;
+     * if it is not below any of them, the root file system is used.
+     *
+     * The paths are adjusted to be relative to the file system. The second
+     * path is adjusted only if it is below the same mount point; it may
+     * belong to another file system.
+     */
     file_system*
     file_system::identify_mounted (const char** path1, const char** path2)
     {
       assert (path1 != nullptr);
       assert (*path1 != nullptr);
+
+      file_system* found = nullptr;
+      std::size_t found_len = 0;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -741,44 +849,30 @@ namespace os
       for (auto&& fs : mounted_list__)
 #pragma GCC diagnostic pop
         {
-          auto len = std::strlen (fs.mounted_path_);
-
-          // Check if path1 starts with the mounted path.
-          if (std::strncmp (fs.mounted_path_, *path1, len) == 0)
+          const std::size_t len = mount_point_length (fs.mounted_path_);
+          if ((found == nullptr || len > found_len)
+              && is_below (*path1, fs.mounted_path_, len))
             {
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
-#endif
-              // If so, adjust paths to skip over prefix, but keep '/'.
-              *path1 = (*path1 + len - 1);
-              while ((*path1)[1] == '/')
-                {
-                  *path1 = (*path1 + 1);
-                }
-
-              if ((path2 != nullptr) && (*path2 != nullptr))
-                {
-                  *path2 = (*path2 + len - 1);
-                  while ((*path2)[1] == '/')
-                    {
-                      *path2 = (*path2 + 1);
-                    }
-                }
-#pragma GCC diagnostic pop
-
-              return &fs;
+              found = &fs;
+              found_len = len;
             }
         }
 
-      // If root file system defined, return it.
-      if (mounted_root__ != nullptr)
+      if (found != nullptr)
         {
-          return mounted_root__;
+          *path1 = skip_mount_point (*path1, found_len);
+
+          if ((path2 != nullptr) && (*path2 != nullptr)
+              && is_below (*path2, found->mounted_path_, found_len))
+            {
+              *path2 = skip_mount_point (*path2, found_len);
+            }
+
+          return found;
         }
 
-      // Not found.
-      return nullptr;
+      // If the root file system is defined, return it, otherwise null.
+      return mounted_root__;
     }
 
     // ------------------------------------------------------------------------
@@ -811,8 +905,6 @@ namespace os
           return nullptr;
         }
 
-      errno = 0;
-
       // Execute the file specific implementation code.
       // Allocation is done by the implementation, where
       // the size is known.
@@ -824,7 +916,15 @@ namespace os
         }
 
       // If successful, allocate a file descriptor.
-      fil->alloc_file_descriptor ();
+      if (fil->alloc_file_descriptor () == nullptr)
+        {
+          // No more file descriptors; the file was already closed. As for
+          // `close()`, the object will be deallocated at the next open.
+          add_deferred_file (fil);
+
+          instrumentation::posix::file_system::vopen_retval (this, nullptr);
+          return nullptr;
+        }
 
       instrumentation::posix::file_system::vopen_retval (this, fil);
       return fil;
@@ -845,8 +945,6 @@ namespace os
           instrumentation::posix::file_system::opendir_retval (this, nullptr);
           return nullptr;
         }
-
-      errno = 0;
 
       // Execute the dir specific implementation code.
       // Allocation is done by the implementation, where
@@ -893,8 +991,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       int ret = impl ().do_mkdir (path, mode);
 
       instrumentation::posix::file_system::mkdir_retval (this, ret);
@@ -931,8 +1027,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       int ret = impl ().do_rmdir (path);
 
       instrumentation::posix::file_system::rmdir_retval (this, ret);
@@ -954,8 +1048,6 @@ namespace os
           instrumentation::posix::file_system::sync_return (this);
           return;
         }
-
-      errno = 0;
 
       impl ().do_sync ();
 
@@ -994,8 +1086,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_chmod (path, mode);
 
@@ -1033,8 +1123,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_stat (path, buf);
 
@@ -1071,8 +1159,6 @@ namespace os
           instrumentation::posix::file_system::truncate_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // Execute the implementation specific code.
       int ret = impl ().do_truncate (path, length);
@@ -1112,8 +1198,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_rename (existing, _new);
 
@@ -1151,8 +1235,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_unlink (path);
 
@@ -1160,6 +1242,8 @@ namespace os
       return ret;
     }
 
+    // Removed from POSIX.1-2024 (Issue 8), kept for existing programs; the
+    // link is to the 2013 edition.
     // http://pubs.opengroup.org/onlinepubs/9699919799/functions/utime.html
     int
     file_system::utime (const char* path, const /* struct */ utimbuf* times)
@@ -1170,7 +1254,7 @@ namespace os
       trace::printf ("file_system::%s(\"%s\", %p)\n", __func__, path, times);
 #endif
 
-      if ((path == nullptr) || (times == nullptr))
+      if (path == nullptr)
         {
           errno = EFAULT;
           instrumentation::posix::file_system::utime_retval (this, -1);
@@ -1190,8 +1274,6 @@ namespace os
           instrumentation::posix::file_system::utime_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       /* struct */ utimbuf tmp;
       int ret;
@@ -1213,7 +1295,7 @@ namespace os
       return ret;
     }
 
-    // http://pubs.opengroup.org/onlinepubs/9699919799/functions/fstatvfs.html
+    // https://pubs.opengroup.org/onlinepubs/9799919799/functions/fstatvfs.html
     int
     file_system::statvfs (struct statvfs* buf)
     {
@@ -1238,7 +1320,7 @@ namespace os
     // TODO: check if the file system should keep a static current path for
     // relative paths.
 
-    // http://pubs.opengroup.org/onlinepubs/9699919799/functions/chdir.html
+    // https://pubs.opengroup.org/onlinepubs/9799919799/functions/chdir.html
     // ------------------------------------------------------------------------
 
     // ========================================================================

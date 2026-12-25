@@ -1,0 +1,19 @@
+{
+  "descriptiveName": "µOS++ IIIe RTOS",
+  "permalinkName": "micro-os-plus-iii-rtos-xpack",
+  "preferredName": "µOS++ IIIe RTOS",
+  "githubActionsNodeVersions": [
+    "24"
+  ],
+  "githubActionsOses": [
+    "ubuntu-26.04",
+    "ubuntu-26.04-arm",
+    "macos-26-intel",
+    "macos-26",
+    "windows-2025"
+  ],
+  "githubActionsXpmVersions": [
+    "0.23.2"
+  ],
+  "hasTestAll": true
+}

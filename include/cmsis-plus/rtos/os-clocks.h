@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -23,6 +23,8 @@
 #endif
 
 #include <cmsis-plus/rtos/os-decls.h>
+
+#include <limits>
 
 // ----------------------------------------------------------------------------
 
@@ -196,6 +198,12 @@ namespace os
        * @retval ETIMEDOUT The sleep lasted the entire duration.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval EINTR The sleep was interrupted.
+       * @note The duration is added to the present value of the clock, without
+       * considering the part of the present unit (tick or second) that already
+       * elapsed, so the sleep may be shorter than requested by up to one unit.
+       * Where a minimum is required, as for the delays of hardware, sleep one
+       * unit more. POSIX `clock_nanosleep()` shall not be shorter than the
+       * requested time, so a layer must add one unit.
        */
       result_t
       sleep_for (duration_t duration);
@@ -217,6 +225,9 @@ namespace os
        * @retval ETIMEDOUT The wait lasted the entire duration.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval EINTR The sleep was interrupted.
+       * @note The timeout is added to the present value of the clock, so the
+       * wait may be shorter than requested by up to one unit, as in
+       * `sleep_for()`.
        */
       result_t
       wait_for (duration_t timeout);
@@ -252,6 +263,33 @@ namespace os
 
       internal::clock_timestamps_list&
       steady_list (void);
+
+      /**
+       * @brief Get the list of the waits until an absolute time.
+       * @par Parameters
+       *  None.
+       * @return The list whose time stamps are compared with `now()`.
+       *
+       * @details
+       * For the steady clocks it is the steady list; an adjustable clock
+       * overrides it, so that the deadlines follow the changes of its
+       * offset.
+       */
+      virtual internal::clock_timestamps_list&
+      internal_absolute_list (void);
+
+      /**
+       * @brief Compute the duration until an absolute time.
+       * @param [in] timestamp The deadline, in units of this clock.
+       * @return The number of units from `now()` to the deadline, zero if
+       *  it already passed, and the largest duration if it does not fit.
+       *
+       * @details
+       * Used by the objects delegated to the port, which have only
+       * relative waits.
+       */
+      duration_t
+      internal_duration_to_ (timestamp_t timestamp);
 
       void
       internal_increment_count (void);
@@ -416,6 +454,16 @@ namespace os
        */
       virtual offset_t
       offset (offset_t value) override;
+
+      /**
+       * @brief Get the list of the waits until an absolute time.
+       * @par Parameters
+       *  None.
+       * @return The adjusted list, compared with the time adjusted for
+       *  the offset.
+       */
+      virtual internal::clock_timestamps_list&
+      internal_absolute_list (void) override;
 
       void
       internal_check_timestamps (void);
@@ -789,6 +837,25 @@ namespace os
      */
     extern clock_highres hrclock;
 
+    namespace internal
+    {
+      /**
+       * @brief Called at each tick of the system clock.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       *
+       * @details
+       * Called from the interrupt handler of the system clock, after the
+       * waits of the clocks of the core were checked. The definition of the
+       * core is weak and does nothing; the POSIX layer defines it, to check
+       * the waits of its real-time clock.
+       */
+      void
+      systick_hook (void);
+    } // namespace internal
+
   } /* namespace rtos */
 } /* namespace os */
 
@@ -809,6 +876,21 @@ namespace os
     clock::steady_list (void)
     {
       return steady_list_;
+    }
+
+    inline clock::duration_t
+    clock::internal_duration_to_ (timestamp_t timestamp)
+    {
+      timestamp_t nw = now ();
+      if (timestamp <= nw)
+        {
+          return 0;
+        }
+      timestamp_t diff = timestamp - nw;
+      constexpr duration_t max_duration
+          = std::numeric_limits<duration_t>::max ();
+      return (diff > max_duration) ? max_duration
+                                   : static_cast<duration_t> (diff);
     }
 
     inline void __attribute__ ((always_inline))

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -35,6 +35,9 @@
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
 #pragma clang diagnostic ignored "-Wdocumentation-unknown-command"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -448,7 +451,14 @@ namespace os
          *
          * @details
          * The default implementation returns 0 (unknown); allocators that
-         * keep the block size, like `first_fit_top`, override it.
+         * keep the block size, like `first_fit_top` and `block_pool`,
+         * override it.
+         *
+         * Resources used as the default memory resource should override
+         * it: `realloc()` uses it to copy at most the old contents (when
+         * it returns 0, `realloc()` copies the new size, which may read
+         * past the end of the old block), and `malloc_usable_size()`
+         * returns its value.
          */
         virtual std::size_t
         do_usable_size (void* addr) const noexcept;
@@ -1414,6 +1424,7 @@ namespace os
       inline out_of_memory_handler_t
       memory_resource::out_of_memory_handler (out_of_memory_handler_t handler)
       {
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
         trace::printf ("%s(%p) @%p %s\n", __func__, handler, this, name ());
 
         out_of_memory_handler_t tmp = out_of_memory_handler_;
@@ -1484,6 +1495,7 @@ namespace os
       memory_resource::trace_print_statistics (void)
       {
 #if defined(TRACE)
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
         trace::printf ("Memory '%s' @%p: \n"
                        "\ttotal: %u bytes, \n"
                        "\tallocated: %u bytes in %u chunk(s), \n"

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -26,6 +26,9 @@
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
 #pragma clang diagnostic ignored "-Wdocumentation-unknown-command"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -334,7 +337,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~first_fit_top_inclusive ();
+      virtual ~first_fit_top_inclusive () override;
 
       /**
        * @}
@@ -443,7 +446,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~first_fit_top_allocated ();
+      virtual ~first_fit_top_allocated () override;
 
       /**
        * @}
@@ -497,6 +500,7 @@ namespace os
                                          std::size_t bytes)
         : rtos::memory::memory_resource{ name }
     {
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("%s(%p,%u) @%p %s\n", __func__, addr, bytes, this,
                      this->name ());
 

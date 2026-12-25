@@ -74,6 +74,32 @@
       ]
     },
     {
+      "id": "micro-os-plus.iii-posix-layer",
+      "display": "POSIX layer",
+      "description": "The POSIX threads layer (pthreads, semaphores, timers, clocks, scheduling); every function has the __posix_ prefix, and include/cmsis-plus/posix-layer/redefinitions.h maps the standard names onto it.",
+      "sourceFiles": [
+        "src/posix-layer/clock.cpp",
+        "src/posix-layer/pthread-attr.cpp",
+        "src/posix-layer/pthread-cond.cpp",
+        "src/posix-layer/pthread-key.cpp",
+        "src/posix-layer/pthread-mutex.cpp",
+        "src/posix-layer/pthread-mutexattr.cpp",
+        "src/posix-layer/pthread-sync.cpp",
+        "src/posix-layer/pthread-thread.cpp",
+        "src/posix-layer/sched.cpp",
+        "src/posix-layer/semaphore.cpp",
+        "src/posix-layer/timer.cpp"
+      ]
+    },
+    {
+      "id": "micro-os-plus.iii-posix-layer-standard",
+      "display": "POSIX layer, standard names",
+      "description": "The headers that define the standard names of the POSIX layer (<pthread.h> and <sys/_pthreadtypes.h>), for the cross builds; they must precede the headers of the toolchain, so only the applications that use the layer link this component.",
+      "publicIncludeFolders": [
+        "include/cmsis-plus/posix-layer/standard"
+      ]
+    },
+    {
       "id": "micro-os-plus.iii-drivers",
       "display": "Drivers",
       "description": "The CMSIS++ driver wrappers.",

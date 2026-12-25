@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -333,12 +333,34 @@ namespace os
       start (clock::duration_t period);
 
       /**
+       * @brief Start or restart the timer, with a first expiration.
+       * @details
+       * Useful for a delayed start, for staggering periodic timers, for a
+       * long first timeout followed by a shorter interval, and for timers
+       * that must not drift; see the definition for details.
+       * @param [in] first The time to the first expiration, in clock units
+       *  (ticks or seconds); 0 is adjusted to 1.
+       * @param [in] interval The period after the first expiration, in
+       *  clock units; for a periodic timer, 0 means a single expiration;
+       *  ignored by a one-shot timer.
+       * @retval result::ok The timer has been started or restarted.
+       * @retval ENOTRECOVERABLE Timer could not be started.
+       * @retval ENOTSUP The timers are delegated to the port, which cannot
+       *  have different values for a periodic timer.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       */
+      result_t
+      start (clock::duration_t first, clock::duration_t interval);
+
+      /**
        * @brief Stop the timer.
        * @par Parameters
        *  None.
        * @retval result::ok The timer has been stopped.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-       * @retval EAGAIN The timer is not yet started.
+       * @retval EAGAIN The timer is not running, because it was not
+       *  started, was stopped, or completed; POSIX `timer_settime()` with
+       *  a zero value has no error, so a layer must accept this value.
        * @retval ENOTRECOVERABLE Timer could not be stopped.
        */
       result_t
@@ -381,7 +403,7 @@ namespace os
 #if !defined(OS_USE_RTOS_PORT_TIMER)
 
       void
-      internal_callback (void);
+      internal_expire_ (internal::timestamp_node::deferred_action& deferred);
 
 #endif
 

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -22,6 +22,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -30,6 +33,118 @@ namespace os
 {
   namespace rtos
   {
+    // ------------------------------------------------------------------------
+
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    namespace
+    {
+      /**
+       * @brief Compute the distance between consecutive messages in the
+       * storage of a queue.
+       *
+       * @param [in] msg_size_bytes The size of a message, in bytes.
+       * @return The size of a message, rounded up to a multiple of the
+       * size of a pointer.
+       *
+       * @details
+       * Each free message holds the link to the next free message, so
+       * all messages must be aligned to a pointer. This is also the
+       * size of each message in `compute_allocated_size_bytes()`, so
+       * the messages and the index arrays that follow them fit in the
+       * computed storage.
+       */
+      constexpr std::size_t
+      message_stride_bytes (std::size_t msg_size_bytes)
+      {
+        return (msg_size_bytes + (sizeof (void*) - 1)) & ~(sizeof (void*) - 1);
+      }
+
+      /**
+       * @brief The request of a thread which waits to send or to receive.
+       *
+       * @details
+       * It is on the stack of the waiting thread, and its node points
+       * to it, so that the thread which completes the operation finds the
+       * message, or the buffer. A sender fills in `send_msg`, `nbytes`, and
+       * `mprio`; a receiver fills in `receive_msg`, `nbytes`, and
+       * `mprio_out`, and `send()` stores the priority of the message in
+       * `mprio`.
+       */
+#pragma GCC diagnostic push
+#if defined(__GNUC__) // Both GCC and Clang, since Clang defines it too.
+#pragma GCC diagnostic ignored "-Wpadded"
+#endif // defined(__GNUC__)
+      struct mq_request
+      {
+        /**
+         * @brief The message of a waiting sender.
+         */
+        const void* send_msg;
+
+        /**
+         * @brief The buffer of a waiting receiver.
+         */
+        void* receive_msg;
+
+        /**
+         * @brief The size of the message, or of the buffer, in bytes.
+         */
+        std::size_t nbytes;
+
+        /**
+         * @brief Where a waiting receiver expects the priority, or nullptr.
+         */
+        message_queue::priority_t* mprio_out;
+
+        /**
+         * @brief The priority of the message.
+         */
+        message_queue::priority_t mprio;
+      };
+#pragma GCC diagnostic pop
+
+      /**
+       * @brief Send again the message given to a receiver which was killed.
+       * @param [in] node The node of the killed receiver.
+       * @par Returns
+       *  Nothing.
+       *
+       * @details
+       * Called by `thread::kill()`. The message, still in the buffer on the
+       * stack of the receiver, is sent with `try_send()`, so it goes after
+       * the messages of the same priority; if the queue is full, it is
+       * lost.
+       */
+      void
+      release_received (internal::suspended_thread_node& node)
+      {
+        auto* req = static_cast<mq_request*> (node.granted_data_);
+        auto* queue = static_cast<message_queue*> (node.object_);
+
+        // The buffer of the receiver may be larger than the message.
+        queue->try_send (req->receive_msg, queue->msg_size (), req->mprio);
+      }
+
+      /**
+       * @brief Get the request of the first waiting thread.
+       * @param [in] list A list of waiting threads, which is not empty.
+       * @return The request of the thread at the head of the list.
+       *
+       * @details
+       * Called in a critical section; the node remains in the list.
+       */
+      mq_request*
+      head_request (internal::waiting_threads_list& list)
+      {
+        auto* node = static_cast<internal::suspended_thread_node*> (
+            const_cast<internal::waiting_thread_node*> (list.head ()));
+        return static_cast<mq_request*> (node->granted_data_);
+      }
+    } // namespace
+
+#endif // !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
     // ------------------------------------------------------------------------
 
     /**
@@ -48,9 +163,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `mq_attr`
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -60,6 +175,11 @@ namespace os
      * Set this variable to a user defined memory area large enough
      * to store the message queue. Usually this is a statically
      * allocated array of structures.
+     *
+     * The messages hold the links of the list of free messages, so the
+     * storage is used from the first address aligned to a pointer; with
+     * an address not aligned to a pointer, the storage must be larger
+     * than the queue, by up to the size of a pointer minus one.
      *
      * The default value is `nullptr`, which means there is no
      * user defined message queue.
@@ -157,9 +277,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `mqd_t`
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -229,9 +349,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `mqd_t`
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -602,8 +722,15 @@ namespace os
                                >= (std::size_t)(msgs * msg_size_bytes),
                            EINVAL);
 #else
-          // The queue must fit the storage.
-          os_assert_throw (queue_size_bytes_ >= storage_size, EINVAL);
+          // The messages hold the links of the list of free messages, so
+          // they must be aligned to a pointer, as the blocks of the memory
+          // pools; the storage given by the user may not be aligned.
+          void* p = queue_addr_;
+          std::size_t sz = queue_size_bytes_;
+          queue_addr_ = std::align (alignof (void*), storage_size, p, sz);
+          // The queue must fit the aligned storage.
+          os_assert_throw (queue_addr_ != nullptr, EINVAL);
+          queue_size_bytes_ = sz;
 #endif
         }
 
@@ -623,20 +750,18 @@ namespace os
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-      // The array of prev indexes follows immediately after the content array.
-      prev_array_ = reinterpret_cast<index_t*> (
-          static_cast<char*> (queue_addr_)
-          + msgs
-                * ((msg_size_bytes + (sizeof (void*) - 1))
-                   & ~(sizeof (void*) - 1)));
+      // The array of prev indexes follows immediately after the content
+      // array; the size of the content is a multiple of a pointer, so the
+      // indexes are aligned.
+      index_t* indexes = static_cast<index_t*> (
+          static_cast<void*> (static_cast<char*> (queue_addr_)
+                              + msgs * message_stride_bytes (msg_size_bytes)));
+      prev_array_ = indexes;
       // The array of next indexes follows immediately the prev array.
-      next_array_ = reinterpret_cast<index_t*> (
-          reinterpret_cast<char*> (const_cast<index_t*> (prev_array_))
-          + msgs * sizeof (index_t));
+      next_array_ = indexes + msgs;
       // The array of priorities follows immediately the next array.
-      prio_array_ = reinterpret_cast<priority_t*> (
-          reinterpret_cast<char*> (const_cast<index_t*> (next_array_))
-          + msgs * sizeof (index_t));
+      prio_array_
+          = static_cast<priority_t*> (static_cast<void*> (indexes + 2 * msgs));
 #pragma GCC diagnostic pop
 
 #if !defined(NDEBUG)
@@ -677,8 +802,9 @@ namespace os
       char* p = static_cast<char*> (queue_addr_);
       for (std::size_t i = 1; i < msgs_; ++i)
         {
-          // Compute the address of the next block;
-          char* pn = p + msg_size_bytes_;
+          // Compute the address of the next block; all blocks are
+          // aligned to a pointer.
+          char* pn = p + message_stride_bytes (msg_size_bytes_);
 
           // Make this block point to the next one.
           *(static_cast<void**> (static_cast<void*> (p))) = pn;
@@ -714,6 +840,34 @@ namespace os
     message_queue::internal_try_send_ (const void* msg, std::size_t nbytes,
                                        priority_t mprio)
     {
+      if (!receive_list_.empty ())
+        {
+          // A thread waits to receive, so the queue is empty; copy the
+          // message directly into its buffer.
+          mq_request* req = head_request (receive_list_);
+          // The buffer of the receiver is not smaller than the messages
+          // of the queue, and the message is not larger than them; pad a
+          // shorter message with zeros, as in the queue.
+          std::memcpy (req->receive_msg, msg, nbytes);
+          if (nbytes < msg_size_bytes_)
+            {
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
+#endif
+              std::memset (static_cast<char*> (req->receive_msg) + nbytes,
+                           0x00, msg_size_bytes_ - nbytes);
+#pragma GCC diagnostic pop
+            }
+          req->mprio = mprio;
+          if (req->mprio_out != nullptr)
+            {
+              *req->mprio_out = mprio;
+            }
+          receive_list_.grant_head (req)->resume ();
+          return true;
+        }
+
       if (first_free_ == nullptr)
         {
           // No available space to send the message.
@@ -741,6 +895,7 @@ namespace os
         // interrupts::uncritical_section iucs;
 
         // Copy message from user buffer to queue storage.
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
         std::memcpy (dest, msg, nbytes);
         if (nbytes < msg_size_bytes_)
           {
@@ -764,7 +919,7 @@ namespace os
       // Using the address, compute the index in the array.
       std::size_t msg_ix
           = (static_cast<std::size_t> (dest - static_cast<char*> (queue_addr_))
-             / msg_size_bytes_);
+             / message_stride_bytes (msg_size_bytes_));
       prio_array_[msg_ix] = mprio;
 
       if (head_ == no_index)
@@ -809,9 +964,6 @@ namespace os
       // One more message added to the queue.
       ++count_;
 
-      // Wake-up one thread, if any.
-      receive_list_.resume_one ();
-
       return true;
     }
 
@@ -824,9 +976,11 @@ namespace os
      * Should be called from an interrupts critical section.
      */
     bool
-    message_queue::internal_try_receive_ (void* msg, std::size_t nbytes,
+    message_queue::internal_try_receive_ (void* msg,
+                                          [[maybe_unused]] std::size_t nbytes,
                                           priority_t* mprio)
     {
+      assert (nbytes >= msg_size_bytes_);
 
       if (head_ == no_index)
         {
@@ -838,7 +992,8 @@ namespace os
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-      char* src = static_cast<char*> (queue_addr_) + head_ * msg_size_bytes_;
+      char* src = static_cast<char*> (queue_addr_)
+                  + head_ * message_stride_bytes (msg_size_bytes_);
       priority_t prio = prio_array_[head_];
 #pragma GCC diagnostic pop
 
@@ -877,7 +1032,8 @@ namespace os
         interrupts::uncritical_section iucs;
 
         // Copy message from queue to user buffer.
-        memcpy (msg, src, nbytes);
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+        memcpy (msg, src, msg_size_bytes_);
         if (mprio != nullptr)
           {
             *mprio = prio;
@@ -897,8 +1053,14 @@ namespace os
       // Now this block is the first one.
       first_free_ = src;
 
-      // Wake-up one thread, if any.
-      send_list_.resume_one ();
+      // If a thread waits to send, the queue was full; send its message
+      // into the free block, so that another thread cannot take it.
+      if (!send_list_.empty ())
+        {
+          mq_request* req = head_request (send_list_);
+          internal_try_send_ (req->send_msg, req->nbytes, req->mprio);
+          send_list_.grant_head (req)->resume ();
+        }
 
       return true;
     }
@@ -930,7 +1092,7 @@ namespace os
      * If the specified message queue is full, `send()`
      * shall block
      * until space becomes available to enqueue the message, or
-     * until `send()` is cancelled/interrupted.
+     * until `send()` is interrupted.
      * If more than one
      * thread is waiting to send when space becomes available
      * in the message queue and the Priority Scheduling option is
@@ -939,14 +1101,21 @@ namespace os
      * message. Otherwise, it is unspecified which waiting thread
      * is unblocked.
      *
+     * The message of the unblocked thread is added to the queue by the
+     * `receive()` which made room for it (direct hand-off), so another
+     * thread, even with a higher priority, cannot take that room before
+     * it; the function returns `result::ok` even if the thread was
+     * interrupted before it ran again. If the thread is killed after that,
+     * the message remains in the queue.
+     *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_send()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_send.html)
+     * [`mq_send()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_send.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -988,11 +1157,9 @@ namespace os
 
       if (sent)
         {
-          // internal_try_send_() resumed a waiting receiver. Rescheduling here,
-          // with the kernel lock released, lets it run at once -- as the ARM
-          // ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // internal_try_send_() resumed a waiting receiver. Rescheduling
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::send_retval (this, result::ok);
           return result::ok;
@@ -1003,7 +1170,11 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      // receive() may send the message on behalf of this thread.
+      mq_request req{ msg, nullptr, nbytes, nullptr, mprio };
+      node.object_ = this;
+      node.granted_data_ = &req;
 
       for (;;)
         {
@@ -1014,6 +1185,15 @@ namespace os
             sent = internal_try_send_ (msg, nbytes, mprio);
             if (!sent)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::send_retval (this, EINTR);
+                    return EINTR;
+                  }
+
                 // Add this thread to the message queue send waiting list.
                 scheduler::internal_link_node (
                     send_list_, node,
@@ -1023,10 +1203,15 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Sent: internal_try_send_() may have resumed a waiting
-          // receiver, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the receiver resumed by
+          // internal_try_send_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (sent)
+            {
+              instrumentation::message_queue::send_retval (this, result::ok);
+              return result::ok;
+            }
 
           if (sent)
             {
@@ -1038,6 +1223,17 @@ namespace os
           // if not already removed by receive().
           scheduler::internal_unlink_node (node);
 
+          // receive() sent the message on behalf of this thread, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::message_queue::send_retval (this, result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by receive(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MQUEUE)
@@ -1079,12 +1275,12 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_send()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_send.html)
+     * [`mq_send()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_send.html)
      *  with `O_NONBLOCK` set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - for consistency reasons, EWOULDBLOCK is used, instead of EAGAIN
      *
@@ -1126,11 +1322,9 @@ namespace os
 
       if (sent)
         {
-          // internal_try_send_() resumed a waiting receiver. Rescheduling here,
-          // with the kernel lock released, lets it run at once -- as the ARM
-          // ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // internal_try_send_() resumed a waiting receiver. Rescheduling
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::try_send_retval (this, result::ok);
           return result::ok;
@@ -1163,6 +1357,12 @@ namespace os
      * room in the queue shall be terminated when the specified timeout
      * expires.
      *
+     * If `receive()` added the message to the queue on behalf of the
+     * thread, or if the operation is possible when the thread runs again,
+     * the function succeeds, even if the deadline passed meanwhile. A
+     * message added by `receive()` remains in the queue even if the thread
+     * was interrupted before it ran again.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+timeout).
      * The resolution of the timeout shall be the resolution of the
@@ -1178,18 +1378,22 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_timedsend()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_timedsend.html)
+     * [`mq_timedsend()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedsend.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the timeout is not expressed as an absolute time point, but
      * as a relative number of timer ticks (by default, the SysTick
      * clock for CMSIS).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `send_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++. `mq_timedsend()`,
+     * whose name is similar, has an absolute time.
      */
     result_t
     message_queue::timed_send (const void* msg, std::size_t nbytes,
@@ -1221,6 +1425,80 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_send_ (
+          msg, nbytes, *clock_, clock_->steady_now () + timeout, false, mprio);
+      instrumentation::message_queue::timed_send_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `send_until (…, clock)`, with that clock.
+     */
+    result_t
+    message_queue::send_until (const void* msg, std::size_t nbytes,
+                               clock::timestamp_t timestamp, priority_t mprio)
+    {
+      return send_until (msg, nbytes, timestamp, *clock_, mprio);
+    }
+
+    /**
+     * @details
+     * Same as `timed_send()`, but the deadline is an absolute time. A deadline
+     * which already passed fails with `ETIMEDOUT` without waiting; the
+     * function never fails with a timeout if there is room in the queue.
+     * On an adjustable clock, such as `rtclock`, the deadline follows the
+     * changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`mq_timedsend()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedsend.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    message_queue::send_until (const void* msg, std::size_t nbytes,
+                               clock::timestamp_t timestamp, clock& clk,
+                               priority_t mprio)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+      os_assert_err (msg != nullptr, EINVAL);
+      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+
+#if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      result_t res = port::message_queue::timed_send (this, msg, nbytes,
+                                                      timeout, mprio);
+      return res;
+
+#else
+
+      return internal_timed_send_ (msg, nbytes, clk, timestamp, true, mprio);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    /**
+     * @details
+     * The common part of `timed_send()` and `send_until()`.
+     */
+    result_t
+    message_queue::internal_timed_send_ (const void* msg, std::size_t nbytes,
+                                         clock& clk,
+                                         clock::timestamp_t timestamp,
+                                         bool is_absolute, priority_t mprio)
+    {
       // Extra test before entering the loop, with its inherent weight.
       // Trade size for speed.
       bool sent;
@@ -1234,13 +1512,10 @@ namespace os
 
       if (sent)
         {
-          // internal_try_send_() resumed a waiting receiver. Rescheduling here,
-          // with the kernel lock released, lets it run at once -- as the ARM
-          // ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // internal_try_send_() resumed a waiting receiver. Rescheduling
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
-          instrumentation::message_queue::timed_send_retval (this, result::ok);
           return result::ok;
         }
 
@@ -1249,15 +1524,25 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      // receive() may send the message on behalf of this thread.
+      mq_request req{ msg, nullptr, nbytes, nullptr, mprio };
+      node.object_ = this;
+      node.granted_data_ = &req;
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
 
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
+
+      // The deadline passed while the thread waited.
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -1268,6 +1553,26 @@ namespace os
             sent = internal_try_send_ (msg, nbytes, mprio);
             if (!sent)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    return EINTR;
+                  }
+
+                // Still not available after the deadline; there is no wake-up
+                // to pass on.
+                if (is_expired)
+                  {
+#if defined(OS_TRACE_RTOS_MQUEUE)
+                    trace::printf ("%s(%p,%u,%u,%u) ETIMEDOUT @%p %s\n",
+                                   __func__, msg, nbytes, mprio,
+                                   timeout_timestamp, this, name ());
+#endif
+                    return ETIMEDOUT;
+                  }
+
                 // Add this thread to the semaphore waiting list,
                 // and the clock timeout list.
                 scheduler::internal_link_node (
@@ -1278,10 +1583,14 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Sent: internal_try_send_() may have resumed a waiting
-          // receiver, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the receiver resumed by
+          // internal_try_send_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (sent)
+            {
+              return result::ok;
+            }
 
           if (sent)
             {
@@ -1295,35 +1604,36 @@ namespace os
           // list, if not already removed by the timer.
           scheduler::internal_unlink_node (node, timeout_node);
 
+          // receive() sent the message on behalf of this thread, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              return result::ok;
+            }
+
+          // The thread was not resumed by receive(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u,%u) EINTR @%p %s\n", __func__, msg,
-                             nbytes, mprio, timeout, this, name ());
+                             nbytes, mprio, timeout_timestamp, this, name ());
 #endif
-              instrumentation::message_queue::timed_send_retval (this, EINTR);
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-#if defined(OS_TRACE_RTOS_MQUEUE)
-              trace::printf ("%s(%p,%u,%u,%u) ETIMEDOUT @%p %s\n", __func__,
-                             msg, nbytes, mprio, timeout, this, name ());
-#endif
-              instrumentation::message_queue::timed_send_retval (this,
-                                                                 ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::message_queue::timed_send_retval (this,
-      // ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details
@@ -1336,7 +1646,12 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * A buffer larger than the message size is accepted: only
+     * _msg_size_bytes_ bytes are written, and the rest of the buffer is not
+     * modified. A shorter message was padded with zeros when it was sent.
+     *
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1344,21 +1659,29 @@ namespace os
      *
      * If the message queue is empty, `receive()` shall block
      * until a message is enqueued on the message queue or until
-     * `receive()` is cancelled/interrupted. If more than one thread
+     * `receive()` is interrupted. If more than one thread
      * is waiting to receive a message when a message arrives at
      * an empty queue and the Priority Scheduling option is supported,
      * then the thread of highest priority that has been waiting the
      * longest shall be selected to receive the message. Otherwise,
      * it is unspecified which waiting thread receives the message.
      *
+     * The message is copied directly into the buffer of the waiting
+     * thread by `send()` (direct hand-off), so another thread, even with a
+     * higher priority, cannot take it before it; the function returns
+     * `result::ok` even if the thread was interrupted before it ran again.
+     * If the thread is killed before it returns, the message is sent
+     * again, after the messages of the same priority; if the queue is
+     * full by then, the message is lost.
+     *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_receive()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_receive.html)
+     * [`mq_receive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_receive.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1378,7 +1701,7 @@ namespace os
       os_assert_err (!scheduler::locked (), EPERM);
 
       os_assert_err (msg != nullptr, EINVAL);
-      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
 
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
 
@@ -1403,9 +1726,8 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::receive_retval (this, result::ok);
           return result::ok;
@@ -1416,7 +1738,13 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      // send() may copy a message directly into the buffer; if this thread
+      // is killed before it returns, the message is sent again.
+      mq_request req{ nullptr, msg, nbytes, mprio, 0 };
+      node.release_ = release_received;
+      node.object_ = this;
+      node.granted_data_ = &req;
 
       for (;;)
         {
@@ -1427,6 +1755,16 @@ namespace os
             received = internal_try_receive_ (msg, nbytes, mprio);
             if (!received)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::receive_retval (this,
+                                                                    EINTR);
+                    return EINTR;
+                  }
+
                 // Add this thread to the message queue receive waiting list.
                 scheduler::internal_link_node (
                     receive_list_, node,
@@ -1436,10 +1774,16 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Received: internal_try_receive_() may have resumed a waiting
-          // sender, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the sender resumed by
+          // internal_try_receive_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (received)
+            {
+              instrumentation::message_queue::receive_retval (this,
+                                                              result::ok);
+              return result::ok;
+            }
 
           if (received)
             {
@@ -1452,6 +1796,18 @@ namespace os
           // if not already removed by send().
           scheduler::internal_unlink_node (node);
 
+          // send() copied a message into the buffer, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::message_queue::receive_retval (this,
+                                                              result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by send(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MQUEUE)
@@ -1482,7 +1838,12 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * A buffer larger than the message size is accepted: only
+     * _msg_size_bytes_ bytes are written, and the rest of the buffer is not
+     * modified. A shorter message was padded with zeros when it was sent.
+     *
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1493,12 +1854,12 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_receive()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_receive.html)
+     * [`mq_receive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_receive.html)
      *  with `O_NONBLOCK` set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - for consistency reasons, EWOULDBLOCK is used, instead of EAGAIN
      *
@@ -1516,7 +1877,7 @@ namespace os
 #endif
 
       os_assert_err (msg != nullptr, EINVAL);
-      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
 
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
 
@@ -1543,11 +1904,11 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
-          instrumentation::message_queue::try_receive_retval (this, result::ok);
+          instrumentation::message_queue::try_receive_retval (this,
+                                                              result::ok);
           return result::ok;
         }
 
@@ -1568,7 +1929,12 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * A buffer larger than the message size is accepted: only
+     * _msg_size_bytes_ bytes are written, and the rest of the buffer is not
+     * modified. A shorter message was padded with zeros when it was sent.
+     *
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1576,7 +1942,7 @@ namespace os
      *
      * If the message queue is empty, `timed_receive()` shall block
      * until a message is enqueued on the message queue or until
-     * `timed_receive()` is cancelled/interrupted. If more than one thread
+     * `timed_receive()` is interrupted. If more than one thread
      * is waiting to receive a message when a message arrives at
      * an empty queue and the Priority Scheduling option is supported,
      * then the thread of highest priority that has been waiting the
@@ -1588,6 +1954,11 @@ namespace os
      * for the `receive()` function. However, if no message exists on the
      * queue to satisfy the receive, the wait for such a message shall
      * be terminated when the specified timeout expires.
+     *
+     * If `send()` copied a message into the buffer, or if a message is
+     * available when the thread runs again, the function succeeds, even if
+     * the deadline passed meanwhile. A message copied by `send()` is kept
+     * even if the thread was interrupted before it ran again.
      *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
@@ -1602,22 +1973,26 @@ namespace os
      * timer is used, and the durations are expressed in ticks.
      *
      * Compatible with POSIX `mq_receive()` with O_NONBLOCK set.
-     * http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_receive.html#
+     * https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_receive.html#
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_timedreceive()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_timedreceive.html)
+     * [`mq_timedreceive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedreceive.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the timeout is not expressed as an absolute time point, but
      * as a relative number of timer ticks (by default, the SysTick
      * clock for CMSIS).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `receive_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `mq_timedreceive()`, whose name is similar, has an absolute time.
      */
     result_t
     message_queue::timed_receive (void* msg, std::size_t nbytes,
@@ -1636,7 +2011,7 @@ namespace os
       os_assert_err (!scheduler::locked (), EPERM);
 
       os_assert_err (msg != nullptr, EINVAL);
-      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
 
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
 
@@ -1648,6 +2023,83 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_receive_ (
+          msg, nbytes, *clock_, clock_->steady_now () + timeout, false, mprio);
+      instrumentation::message_queue::timed_receive_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `receive_until (…, clock)`, with that clock.
+     */
+    result_t
+    message_queue::receive_until (void* msg, std::size_t nbytes,
+                                  clock::timestamp_t timestamp,
+                                  priority_t* mprio)
+    {
+      return receive_until (msg, nbytes, timestamp, *clock_, mprio);
+    }
+
+    /**
+     * @details
+     * Same as `timed_receive()`, but the deadline is an absolute time. A
+     * deadline which already passed fails with `ETIMEDOUT` without waiting;
+     * the function never fails with a timeout if a message is available. On
+     * an adjustable clock, such as `rtclock`, the deadline follows the
+     * changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`mq_timedreceive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedreceive.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    message_queue::receive_until (void* msg, std::size_t nbytes,
+                                  clock::timestamp_t timestamp, clock& clk,
+                                  priority_t* mprio)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+      os_assert_err (msg != nullptr, EINVAL);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
+
+#if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      result_t res = port::message_queue::timed_receive (this, msg, nbytes,
+                                                         timeout, mprio);
+      return res;
+
+#else
+
+      return internal_timed_receive_ (msg, nbytes, clk, timestamp, true,
+                                      mprio);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    /**
+     * @details
+     * The common part of `timed_receive()` and `receive_until()`.
+     */
+    result_t
+    message_queue::internal_timed_receive_ (void* msg, std::size_t nbytes,
+                                            clock& clk,
+                                            clock::timestamp_t timestamp,
+                                            bool is_absolute,
+                                            priority_t* mprio)
+    {
       // Extra test before entering the loop, with its inherent weight.
       // Trade size for speed.
       bool received;
@@ -1662,12 +2114,9 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
-          instrumentation::message_queue::timed_receive_retval (this,
-                                                                result::ok);
           return result::ok;
         }
 
@@ -1676,14 +2125,26 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      // send() may copy a message directly into the buffer; if this thread
+      // is killed before it returns, the message is sent again.
+      mq_request req{ nullptr, msg, nbytes, mprio, 0 };
+      node.release_ = release_received;
+      node.object_ = this;
+      node.granted_data_ = &req;
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
+
+      // The deadline passed while the thread waited.
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -1694,6 +2155,26 @@ namespace os
             received = internal_try_receive_ (msg, nbytes, mprio);
             if (!received)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    return EINTR;
+                  }
+
+                // Still not available after the deadline; there is no wake-up
+                // to pass on.
+                if (is_expired)
+                  {
+#if defined(OS_TRACE_RTOS_MQUEUE)
+                    trace::printf ("%s(%p,%u,%u) ETIMEDOUT @%p %s\n", __func__,
+                                   msg, nbytes, timeout_timestamp, this,
+                                   name ());
+#endif
+                    return ETIMEDOUT;
+                  }
+
                 // Add this thread to the message queue receive waiting list,
                 // and the clock timeout list.
                 scheduler::internal_link_node (
@@ -1704,10 +2185,14 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Received: internal_try_receive_() may have resumed a waiting
-          // sender, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the sender resumed by
+          // internal_try_receive_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (received)
+            {
+              return result::ok;
+            }
 
           if (received)
             {
@@ -1721,36 +2206,36 @@ namespace os
           // timeout list, if not already removed by the timer.
           scheduler::internal_unlink_node (node, timeout_node);
 
+          // send() copied a message into the buffer, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              return result::ok;
+            }
+
+          // The thread was not resumed by send(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u) EINTR @%p %s\n", __func__, msg,
-                             nbytes, timeout, this, name ());
+                             nbytes, timeout_timestamp, this, name ());
 #endif
-              instrumentation::message_queue::timed_receive_retval (this,
-                                                                    EINTR);
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-#if defined(OS_TRACE_RTOS_MQUEUE)
-              trace::printf ("%s(%p,%u,%u) ETIMEDOUT @%p %s\n", __func__, msg,
-                             nbytes, timeout, this, name ());
-#endif
-              instrumentation::message_queue::timed_receive_retval (this,
-                                                                    ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::message_queue::timed_receive_retval (this,
-      // ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2017-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2017-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -94,23 +94,23 @@ namespace os
        */
 
     public:
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/tcgetattr.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/tcgetattr.html
       virtual int
       tcgetattr (/* struct */ termios* ptio);
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/tcsetattr.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/tcsetattr.html
       virtual int
       tcsetattr (int options, const /* struct */ termios* ptio);
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/tcflush.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/tcflush.html
       virtual int
       tcflush (int queue_selector);
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/tcsendbreak.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/tcsendbreak.html
       virtual int
       tcsendbreak (int duration);
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/tcdrain.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/tcdrain.html
       virtual int
       tcdrain (void);
 

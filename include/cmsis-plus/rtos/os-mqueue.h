@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -77,7 +77,8 @@ namespace os
        * queues are needed.
        * @ingroup cmsis-plus-rtos-mqueue
        */
-#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
+#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS) \
+    && (OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
       using size_t = uint16_t;
 #else
       using size_t = uint8_t;
@@ -87,7 +88,8 @@ namespace os
        * @brief Maximum queue size.
        * @ingroup cmsis-plus-rtos-mqueue
        */
-      static constexpr message_queue::size_t max_size = 0xFF;
+      static constexpr message_queue::size_t max_size
+          = static_cast<message_queue::size_t> (0 - 1);
 
       /**
        * @brief Type of message size storage.
@@ -236,7 +238,7 @@ namespace os
       class arena
       {
       public:
-        T queue[(msgs * msg_size_bytes + sizeof (T) - 1) / sizeof (T)];
+        T queue[msgs * ((msg_size_bytes + sizeof (T) - 1) / sizeof (T))];
         T links[((2 * msgs) * sizeof (index_t) + sizeof (T) - 1) / sizeof (T)];
         T prios[(msgs * sizeof (priority_t) + sizeof (T) - 1) / sizeof (T)];
       };
@@ -415,6 +417,9 @@ namespace os
        * @retval ENOTRECOVERABLE The message could not be enqueue
        *  (extension to POSIX).
        * @retval EINTR The operation was interrupted.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_send (const void* msg, std::size_t nbytes,
@@ -422,16 +427,55 @@ namespace os
                   priority_t mprio = default_priority);
 
       /**
+       * @brief Send a message to the queue, waiting until an absolute time.
+       * @param [in] msg The address of the message to enqueue.
+       * @param [in] nbytes The length of the message, in bytes.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  object, as returned by its `now()`.
+       * @param [in] mprio The message priority.
+       * @retval result::ok The message was enqueued.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL A parameter is invalid.
+       * @retval EMSGSIZE The message is larger than the queue messages.
+       * @retval ETIMEDOUT The message could not be enqueued before the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      send_until (const void* msg, std::size_t nbytes,
+                  clock::timestamp_t timestamp,
+                  priority_t mprio = default_priority);
+
+      /**
+       * @brief Send a message to the queue, waiting until an absolute time.
+       * @param [in] msg The address of the message to enqueue.
+       * @param [in] nbytes The length of the message, in bytes.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @param [in] mprio The message priority.
+       * @retval result::ok The message was enqueued.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL A parameter is invalid.
+       * @retval EMSGSIZE The message is larger than the queue messages.
+       * @retval ETIMEDOUT The message could not be enqueued before the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      send_until (const void* msg, std::size_t nbytes,
+                  clock::timestamp_t timestamp, clock& clk,
+                  priority_t mprio = default_priority);
+
+      /**
        * @brief Receive a message from the queue.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -446,13 +490,13 @@ namespace os
        * @brief Try to receive a message from the queue.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
        * @retval EBADMSG The implementation has detected a data corruption
@@ -466,14 +510,14 @@ namespace os
        * @brief Receive a message from the queue with timeout.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [in] timeout The timeout duration.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -482,9 +526,53 @@ namespace os
        * @retval EINTR The operation was interrupted.
        * @retval ETIMEDOUT No message arrived on the queue before the
        *  specified timeout expired.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_receive (void* msg, std::size_t nbytes, clock::duration_t timeout,
+                     priority_t* mprio = nullptr);
+
+      /**
+       * @brief Receive a message from the queue, waiting until an absolute time.
+       * @param [out] msg The address where to store the dequeued message.
+       * @param [in] nbytes The size of the buffer, in bytes.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  object, as returned by its `now()`.
+       * @param [out] mprio The address where to store the message priority,
+       *  or `nullptr`.
+       * @retval result::ok The message was received.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL A parameter is invalid.
+       * @retval EMSGSIZE The buffer is smaller than the queue messages.
+       * @retval ETIMEDOUT No message arrived before the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      receive_until (void* msg, std::size_t nbytes,
+                     clock::timestamp_t timestamp,
+                     priority_t* mprio = nullptr);
+
+      /**
+       * @brief Receive a message from the queue, waiting until an absolute time.
+       * @param [out] msg The address where to store the dequeued message.
+       * @param [in] nbytes The size of the buffer, in bytes.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @param [out] mprio The address where to store the message priority,
+       *  or `nullptr`.
+       * @retval result::ok The message was received.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL A parameter is invalid.
+       * @retval EMSGSIZE The buffer is smaller than the queue messages.
+       * @retval ETIMEDOUT No message arrived before the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      receive_until (void* msg, std::size_t nbytes,
+                     clock::timestamp_t timestamp, clock& clk,
                      priority_t* mprio = nullptr);
 
       // TODO: check if some kind of peek() is useful.
@@ -604,7 +692,7 @@ namespace os
        * @brief Internal function used to dequeue a message, if available.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [out] mprio The address where to store the message
        *  priority.
        * @retval true The message was dequeued.
@@ -612,6 +700,24 @@ namespace os
        */
       bool
       internal_try_receive_ (void* msg, std::size_t nbytes, priority_t* mprio);
+
+      /**
+       * @brief Common part of `timed_receive()` and `receive_until()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_receive_ (void* msg, std::size_t nbytes, clock& clk,
+                               clock::timestamp_t timestamp, bool is_absolute,
+                               priority_t* mprio);
+
+      /**
+       * @brief Common part of `timed_send()` and `send_until()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_send_ (const void* msg, std::size_t nbytes, clock& clk,
+                            clock::timestamp_t timestamp, bool is_absolute,
+                            priority_t mprio);
 
 #endif /* !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE) */
 
@@ -963,6 +1069,31 @@ namespace os
                   = message_queue::default_priority);
 
       /**
+       * @brief Send a typed message, waiting until an absolute time.
+       * @details
+       * The deadline is an absolute time, in units of the clock of the queue.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      send_until (const value_type* msg, clock::timestamp_t timestamp,
+                  message_queue::priority_t mprio
+                  = message_queue::default_priority);
+
+      /**
+       * @brief Send a typed message, waiting until an absolute time of a clock.
+       * @details
+       * The deadline is an absolute time, in units of `clk`.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      send_until (const value_type* msg, clock::timestamp_t timestamp,
+                  clock& clk,
+                  message_queue::priority_t mprio
+                  = message_queue::default_priority);
+
+      /**
        * @brief Receive a typed message from the queue.
        * @param [out] msg The address where to store the dequeued message.
        * @param [out] mprio The address where to store the message
@@ -970,7 +1101,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -984,13 +1115,12 @@ namespace os
       /**
        * @brief Try to receive a typed message from the queue.
        * @param [out] msg The address where to store the dequeued message.
-       *  be lower than the value used when creating the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
        * @retval EBADMSG The implementation has detected a data corruption
@@ -1010,7 +1140,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -1022,6 +1152,28 @@ namespace os
        */
       result_t
       timed_receive (value_type* msg, clock::duration_t timeout,
+                     message_queue::priority_t* mprio = nullptr);
+
+      /**
+       * @brief Receive a typed message, waiting until an absolute time.
+       * @details
+       * The deadline is an absolute time, in units of the clock of the queue.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      receive_until (value_type* msg, clock::timestamp_t timestamp,
+                     message_queue::priority_t* mprio = nullptr);
+
+      /**
+       * @brief Receive a typed message, waiting until an absolute time of a clock.
+       * @details
+       * The deadline is an absolute time, in units of `clk`.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      receive_until (value_type* msg, clock::timestamp_t timestamp, clock& clk,
                      message_queue::priority_t* mprio = nullptr);
 
       /**
@@ -1157,6 +1309,28 @@ namespace os
                   priority_t mprio = default_priority);
 
       /**
+       * @brief Send a typed message, waiting until an absolute time.
+       * @details
+       * The deadline is an absolute time, in units of the clock of the queue.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      send_until (const value_type* msg, clock::timestamp_t timestamp,
+                  priority_t mprio = default_priority);
+
+      /**
+       * @brief Send a typed message, waiting until an absolute time of a clock.
+       * @details
+       * The deadline is an absolute time, in units of `clk`.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      send_until (const value_type* msg, clock::timestamp_t timestamp,
+                  clock& clk, priority_t mprio = default_priority);
+
+      /**
        * @brief Receive a typed message from the queue.
        * @param [out] msg The address where to store the dequeued message.
        * @param [out] mprio The address where to store the message
@@ -1164,7 +1338,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -1178,13 +1352,12 @@ namespace os
       /**
        * @brief Try to receive a typed message from the queue.
        * @param [out] msg The address where to store the dequeued message.
-       *  be lower than the value used when creating the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
        * @retval EBADMSG The implementation has detected a data corruption
@@ -1203,7 +1376,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -1215,6 +1388,28 @@ namespace os
        */
       result_t
       timed_receive (value_type* msg, clock::duration_t timeout,
+                     priority_t* mprio = nullptr);
+
+      /**
+       * @brief Receive a typed message, waiting until an absolute time.
+       * @details
+       * The deadline is an absolute time, in units of the clock of the queue.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      receive_until (value_type* msg, clock::timestamp_t timestamp,
+                     priority_t* mprio = nullptr);
+
+      /**
+       * @brief Receive a typed message, waiting until an absolute time of a clock.
+       * @details
+       * The deadline is an absolute time, in units of `clk`.
+       * Same as the relative variant, but a deadline that already
+       * passed fails at once with `ETIMEDOUT`.
+       */
+      result_t
+      receive_until (value_type* msg, clock::timestamp_t timestamp, clock& clk,
                      priority_t* mprio = nullptr);
 
       /**
@@ -1692,6 +1887,78 @@ namespace os
           reinterpret_cast<char*> (msg), sizeof (value_type), timeout, mprio);
     }
 
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::send_until().
+     */
+    template <typename T, typename Allocator>
+    inline result_t
+    message_queue_typed<T, Allocator>::send_until (
+        const value_type* msg, clock::timestamp_t timestamp,
+        message_queue::priority_t mprio)
+    {
+      return message_queue_allocated<allocator_type>::send_until (
+          reinterpret_cast<const char*> (msg), sizeof (value_type), timestamp,
+          mprio);
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::send_until().
+     */
+    template <typename T, typename Allocator>
+    inline result_t
+    message_queue_typed<T, Allocator>::send_until (
+        const value_type* msg, clock::timestamp_t timestamp, clock& clk,
+        message_queue::priority_t mprio)
+    {
+      return message_queue_allocated<allocator_type>::send_until (
+          reinterpret_cast<const char*> (msg), sizeof (value_type), timestamp,
+          clk, mprio);
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::receive_until().
+     */
+    template <typename T, typename Allocator>
+    inline result_t
+    message_queue_typed<T, Allocator>::receive_until (
+        value_type* msg, clock::timestamp_t timestamp,
+        message_queue::priority_t* mprio)
+    {
+      return message_queue_allocated<allocator_type>::receive_until (
+          reinterpret_cast<char*> (msg), sizeof (value_type), timestamp,
+          mprio);
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::receive_until().
+     */
+    template <typename T, typename Allocator>
+    inline result_t
+    message_queue_typed<T, Allocator>::receive_until (
+        value_type* msg, clock::timestamp_t timestamp, clock& clk,
+        message_queue::priority_t* mprio)
+    {
+      return message_queue_allocated<allocator_type>::receive_until (
+          reinterpret_cast<char*> (msg), sizeof (value_type), timestamp, clk,
+          mprio);
+    }
+
     // ========================================================================
 
     /**
@@ -1900,6 +2167,78 @@ namespace os
     {
       return message_queue::timed_receive (
           reinterpret_cast<char*> (msg), sizeof (value_type), timeout, mprio);
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::send_until().
+     */
+    template <typename T, std::size_t N>
+    inline result_t
+    message_queue_inclusive<T, N>::send_until (const value_type* msg,
+                                               clock::timestamp_t timestamp,
+                                               priority_t mprio)
+    {
+      return message_queue::send_until (reinterpret_cast<const char*> (msg),
+                                        sizeof (value_type), timestamp, mprio);
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::send_until().
+     */
+    template <typename T, std::size_t N>
+    inline result_t
+    message_queue_inclusive<T, N>::send_until (const value_type* msg,
+                                               clock::timestamp_t timestamp,
+                                               clock& clk, priority_t mprio)
+    {
+      return message_queue::send_until (reinterpret_cast<const char*> (msg),
+                                        sizeof (value_type), timestamp, clk,
+                                        mprio);
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::receive_until().
+     */
+    template <typename T, std::size_t N>
+    inline result_t
+    message_queue_inclusive<T, N>::receive_until (value_type* msg,
+                                                  clock::timestamp_t timestamp,
+                                                  priority_t* mprio)
+    {
+      return message_queue::receive_until (reinterpret_cast<char*> (msg),
+                                           sizeof (value_type), timestamp,
+                                           mprio);
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the message size.
+     *
+     * @see message_queue::receive_until().
+     */
+    template <typename T, std::size_t N>
+    inline result_t
+    message_queue_inclusive<T, N>::receive_until (value_type* msg,
+                                                  clock::timestamp_t timestamp,
+                                                  clock& clk,
+                                                  priority_t* mprio)
+    {
+      return message_queue::receive_until (reinterpret_cast<char*> (msg),
+                                           sizeof (value_type), timestamp, clk,
+                                           mprio);
     }
 
   } /* namespace rtos */

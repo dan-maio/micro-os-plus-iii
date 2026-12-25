@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -165,8 +165,8 @@ namespace os
        * @brief Storage for a memory pool.
        *
        * @details
-       * Each message is stored in an element
-       * extended to a multiple of pointers. The free lists
+       * Each block is stored in an element
+       * extended to a multiple of pointers. The free list
        * is kept inside the blocks and does not require additional
        * storage.
        */
@@ -174,7 +174,7 @@ namespace os
       class arena
       {
       public:
-        T pool[(blocks * block_size_bytes + sizeof (T) - 1) / sizeof (T)];
+        T pool[blocks * ((block_size_bytes + sizeof (T) - 1) / sizeof (T))];
       };
 
       /**
@@ -319,9 +319,31 @@ namespace os
        * @param [in] timeout Timeout to wait, in clock units (ticks or
        * seconds).
        * @return Pointer to memory block, or `nullptr` if timeout.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       void*
       timed_alloc (clock::duration_t timeout);
+
+      /**
+       * @brief Allocate a memory block, waiting until an absolute time.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  object, as returned by its `now()`.
+       * @return Pointer to memory block, or `nullptr` if the deadline passed.
+       */
+      void*
+      alloc_until (clock::timestamp_t timestamp);
+
+      /**
+       * @brief Allocate a memory block, waiting until an absolute time.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @return Pointer to memory block, or `nullptr` if the deadline passed.
+       */
+      void*
+      alloc_until (clock::timestamp_t timestamp, clock& clk);
 
       /**
        * @brief Free the memory block.
@@ -443,6 +465,23 @@ namespace os
        */
       void*
       internal_try_first_ (void);
+
+      /**
+       * @brief Common part of `timed_alloc()` and `alloc_until()`.
+       * @return The result of the wait.
+       */
+      void*
+      internal_timed_alloc_ (clock& clk, clock::timestamp_t timestamp,
+                             bool is_absolute);
+
+      /**
+       * @brief Free the block given to a thread which was killed.
+       * @param [in] node The node of the killed thread.
+       * @par Returns
+       *  Nothing.
+       */
+      static void
+      internal_release_grant_ (internal::suspended_thread_node& node);
 
       /**
        * @endcond
@@ -728,6 +767,27 @@ namespace os
       timed_alloc (clock::duration_t timeout);
 
       /**
+       * @brief Allocate a memory block, waiting until an absolute time.
+       * @param [in] timestamp The deadline, as returned by the `now()`
+       *  of the clock of the pool.
+       * @return Pointer to memory block, or `nullptr` if the deadline
+       *  passed.
+       */
+      value_type*
+      alloc_until (clock::timestamp_t timestamp);
+
+      /**
+       * @brief Allocate a memory block, waiting until an absolute time
+       *  of a clock.
+       * @param [in] timestamp The deadline, in units of `clk`.
+       * @param [in] clk The clock of the deadline.
+       * @return Pointer to memory block, or `nullptr` if the deadline
+       *  passed.
+       */
+      value_type*
+      alloc_until (clock::timestamp_t timestamp, clock& clk);
+
+      /**
        * @brief Free the memory block.
        * @par Parameters
        *  None.
@@ -864,6 +924,27 @@ namespace os
        */
       value_type*
       timed_alloc (clock::duration_t timeout);
+
+      /**
+       * @brief Allocate a memory block, waiting until an absolute time.
+       * @param [in] timestamp The deadline, as returned by the `now()`
+       *  of the clock of the pool.
+       * @return Pointer to memory block, or `nullptr` if the deadline
+       *  passed.
+       */
+      value_type*
+      alloc_until (clock::timestamp_t timestamp);
+
+      /**
+       * @brief Allocate a memory block, waiting until an absolute time
+       *  of a clock.
+       * @param [in] timestamp The deadline, in units of `clk`.
+       * @param [in] clk The clock of the deadline.
+       * @return Pointer to memory block, or `nullptr` if the deadline
+       *  passed.
+       */
+      value_type*
+      alloc_until (clock::timestamp_t timestamp, clock& clk);
 
       /**
        * @brief Free the memory block.
@@ -1258,6 +1339,37 @@ namespace os
      * Wrapper over the parent method, automatically
      * passing the cast.
      *
+     * @see memory_pool::alloc_until().
+     */
+    template <typename T, typename Allocator>
+    inline typename memory_pool_typed<T, Allocator>::value_type*
+    memory_pool_typed<T, Allocator>::alloc_until (clock::timestamp_t timestamp)
+    {
+      return static_cast<value_type*> (
+          memory_pool_allocated<allocator_type>::alloc_until (timestamp));
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the cast.
+     *
+     * @see memory_pool::alloc_until().
+     */
+    template <typename T, typename Allocator>
+    inline typename memory_pool_typed<T, Allocator>::value_type*
+    memory_pool_typed<T, Allocator>::alloc_until (clock::timestamp_t timestamp,
+                                                  clock& clk)
+    {
+      return static_cast<value_type*> (
+          memory_pool_allocated<allocator_type>::alloc_until (timestamp, clk));
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the cast.
+     *
      * @see memory_pool::free().
      */
     template <typename T, typename Allocator>
@@ -1403,6 +1515,36 @@ namespace os
     memory_pool_inclusive<T, N>::timed_alloc (clock::duration_t timeout)
     {
       return static_cast<value_type*> (memory_pool::timed_alloc (timeout));
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the cast.
+     *
+     * @see memory_pool::alloc_until().
+     */
+    template <typename T, std::size_t N>
+    inline typename memory_pool_inclusive<T, N>::value_type*
+    memory_pool_inclusive<T, N>::alloc_until (clock::timestamp_t timestamp)
+    {
+      return static_cast<value_type*> (memory_pool::alloc_until (timestamp));
+    }
+
+    /**
+     * @details
+     * Wrapper over the parent method, automatically
+     * passing the cast.
+     *
+     * @see memory_pool::alloc_until().
+     */
+    template <typename T, std::size_t N>
+    inline typename memory_pool_inclusive<T, N>::value_type*
+    memory_pool_inclusive<T, N>::alloc_until (clock::timestamp_t timestamp,
+                                              clock& clk)
+    {
+      return static_cast<value_type*> (
+          memory_pool::alloc_until (timestamp, clk));
     }
 
     /**

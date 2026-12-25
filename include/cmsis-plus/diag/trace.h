@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -28,6 +28,7 @@
 #include <sys/types.h>
 
 #include <cmsis-plus/os-bare-metal.h>
+#include <cmsis-plus/os-versions.h>
 
 #if defined(__cplusplus)
 
@@ -46,7 +47,11 @@
 // ----------------------------------------------------------------------------
 
 /**
- * @brief Insert a BKPT0 for debugger usage.
+ * @brief Insert a breakpoint, for debugger usage.
+ *
+ * @details
+ * The instruction is supplied by the port; on the native builds the
+ * function does nothing.
  */
 inline void __attribute__ ((always_inline))
 trace_dbg_bkpt (void)
@@ -169,7 +174,10 @@ namespace os
     // ------------------------------------------------------------------------
 
     /**
-     * @brief Insert a BKPT0 for debugger usage.
+     * @brief Insert a breakpoint, for debugger usage.
+     *
+     * @details
+     * The C++ equivalent of `trace_dbg_bkpt()`.
      */
     inline void __attribute__ ((always_inline))
     dbg_bkpt (void)

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -220,6 +220,21 @@ extern "C"
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+  /**
+   * @brief Clear the scheduler statistics.
+   * @par Parameters
+   *  None.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_sched_stat_clear (void);
+
+#endif
+
   /**
    * @}
    */
@@ -320,6 +335,16 @@ extern "C"
   os_this_thread (void);
 
   /**
+   * @brief Yield execution to the next ready thread.
+   * @par Parameters
+   *  None.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_this_thread_yield (void);
+
+  /**
    * @brief Suspend the current running thread to wait for an event.
    * @par Parameters
    *  None.
@@ -389,6 +414,13 @@ extern "C"
    * @retval EINVAL The mask is outside of the permitted range.
    * @retval EINTR The operation was interrupted.
    * @retval ENOTRECOVERABLE Wait failed.
+   *
+   * @note The timeout is relative, so the name
+   * `os_this_thread_flags_wait_for()` would be more consistent with
+   * `os_clock_sleep_for()`.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_this_thread_flags_timed_wait (os_flags_mask_t mask,
@@ -397,13 +429,39 @@ extern "C"
                                    os_flags_mode_t mode);
 
   /**
+   * @brief Wait for thread event flags, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_this_thread_flags_wait_until (os_flags_mask_t mask,
+                                   os_clock_timestamp_t timestamp,
+                                   os_clock_t* clock, os_flags_mask_t* oflags,
+                                   os_flags_mode_t mode);
+
+  /**
    * @brief Clear thread event flags.
-   * @param [in] mask The OR-ed flags to clear.
+   * @param [in] mask The OR-ed flags to clear; must not be zero.
    * @param [out] oflags Optional pointer where to store the
    *  previous flags; may be `NULL`.
    * @retval os_ok The flags were cleared.
-   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-   * @retval EINVAL The mask is zero.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
+   *
+   * @warning Cannot be invoked from Interrupt Service Routines;
+   *  when `NDEBUG` is not defined an assertion fails, and when
+   *  `NDEBUG` is defined the C++ implementation throws a
+   *  `std::system_error` (or calls `abort()` if exceptions are
+   *  disabled).
    */
   os_result_t
   os_this_thread_flags_clear (os_flags_mask_t mask, os_flags_mask_t* oflags);
@@ -523,10 +581,20 @@ extern "C"
   /**
    * @brief Get the thread current scheduling priority.
    * @param [in] thread Pointer to thread object instance.
-   * @return The thread priority.
+   * @return The thread priority, which is the higher of the assigned
+   *  and of the inherited priority.
    */
   os_thread_prio_t
   os_thread_get_priority (os_thread_t* thread);
+
+  /**
+   * @brief Get the thread assigned scheduling priority.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The priority set at creation or by `os_thread_set_priority()`,
+   *  without the effect of the priority inheritance.
+   */
+  os_thread_prio_t
+  os_thread_get_priority_assigned (os_thread_t* thread);
 
   /**
    * @brief Set the thread dynamic scheduling priority.
@@ -539,6 +607,15 @@ extern "C"
    */
   os_result_t
   os_thread_set_priority (os_thread_t* thread, os_thread_prio_t prio);
+
+  /**
+   * @brief Get the inherited scheduling priority.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The priority inherited from the mutexes owned by the thread,
+   *  or `os_thread_priority_none`.
+   */
+  os_thread_prio_t
+  os_thread_get_priority_inherited (os_thread_t* thread);
 
   /**
    * @brief Force thread termination.
@@ -560,6 +637,39 @@ extern "C"
   os_thread_join (os_thread_t* thread, void** exit_ptr);
 
   /**
+   * @brief Detach a thread.
+   * @param [in] thread Pointer to thread object instance.
+   * @retval os_ok The thread was detached.
+   * @retval EINVAL The thread was already destroyed.
+   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+   */
+  os_result_t
+  os_thread_detach (os_thread_t* thread);
+
+  /**
+   * @brief Set or clear the interrupt flag.
+   * @param [in] thread Pointer to thread object instance.
+   * @param [in] interrupt True to interrupt the thread, false to clear
+   *  the flag.
+   * @return The previous value of the interrupt flag.
+   *
+   * @details
+   * A wait of an interrupted thread returns `EINTR`. The flag remains
+   * set until it is cleared by calling this function with `false`.
+   */
+  bool
+  os_thread_interrupt (os_thread_t* thread, bool interrupt);
+
+  /**
+   * @brief Check if the thread was interrupted.
+   * @param [in] thread Pointer to thread object instance.
+   * @retval true The thread was interrupted.
+   * @retval false The thread was not interrupted.
+   */
+  bool
+  os_thread_is_interrupted (os_thread_t* thread);
+
+  /**
    * @brief Resume the thread.
    * @param [in] thread Pointer to thread object instance.
    * @par Returns
@@ -571,16 +681,31 @@ extern "C"
   /**
    * @brief Raise thread event flags.
    * @param [in] thread Pointer to thread object instance.
-   * @param [in] mask The OR-ed flags to raise.
+   * @param [in] mask The OR-ed flags to raise; must not be zero.
    * @param [out] oflags Optional pointer where to store the
    *  previous flags; may be `NULL`.
    * @retval os_ok The flags were raised.
-   * @retval EINVAL The mask is zero.
-   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
+   *
+   * @note Can be invoked from Interrupt Service Routines.
    */
   os_result_t
   os_thread_flags_raise (os_thread_t* thread, os_flags_mask_t mask,
                          os_flags_mask_t* oflags);
+
+  /**
+   * @brief Get, and possibly clear, the thread event flags.
+   * @param [in] thread Pointer to thread object instance.
+   * @param [in] mask The OR-ed flags to get; if zero, all the flags are
+   *  returned, and none is cleared.
+   * @param [in] mode Mode bits; if `os_flags_mode_clear` is set, the
+   *  selected flags are cleared after reading them.
+   * @return The selected flags.
+   */
+  os_flags_mask_t
+  os_thread_flags_get (os_thread_t* thread, os_flags_mask_t mask,
+                       os_flags_mode_t mode);
 
   /**
    * @brief Get the thread scheduler state.
@@ -589,6 +714,14 @@ extern "C"
    */
   os_thread_state_t
   os_thread_get_state (os_thread_t* thread);
+
+  /**
+   * @brief Get the thread function arguments.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The pointer passed when the thread was created.
+   */
+  void*
+  os_thread_get_function_args (os_thread_t* thread);
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
 
@@ -751,6 +884,20 @@ extern "C"
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+  /**
+   * @brief Clear the thread statistics.
+   * @param [in] thread Pointer to thread object instance.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_thread_stat_clear (os_thread_t* thread);
+
+#endif
+
   /**
    * @}
    */
@@ -847,6 +994,12 @@ extern "C"
    * @retval ETIMEDOUT The sleep lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The duration is added to the present value of the clock, without
+   * considering the part of the present unit (tick or second) that already
+   * elapsed, so the sleep may be shorter than requested by up to one unit.
+   * Where a minimum is required, as for the delays of hardware, sleep one
+   * unit more. POSIX `clock_nanosleep()` shall not be shorter than the
+   * requested time, so a layer must add one unit.
    */
   os_result_t
   os_clock_sleep_for (os_clock_t* clock, os_clock_duration_t duration);
@@ -870,6 +1023,9 @@ extern "C"
    * @retval ETIMEDOUT The wait lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The timeout is added to the present value of the clock, so the
+   * wait may be shorter than requested by up to one unit, as in
+   * `sleep_for()`.
    */
   os_result_t
   os_clock_wait_for (os_clock_t* clock, os_clock_duration_t timeout);
@@ -890,6 +1046,16 @@ extern "C"
    */
   os_clock_offset_t
   os_clock_set_offset (os_clock_t* clock, os_clock_offset_t offset);
+
+  /**
+   * @brief Increase the internal count after a deep sleep.
+   * @param [in] clock Pointer to clock object instance.
+   * @param [in] duration Number of clock units lost during the sleep.
+   * @return The clock current steady timestamp (time units from startup).
+   */
+  os_clock_timestamp_t
+  os_clock_update_for_slept_time (os_clock_t* clock,
+                                  os_clock_duration_t duration);
 
   /**
    * @brief Get `sysclock` (the system clock).
@@ -918,10 +1084,19 @@ extern "C"
    * @brief Tell the current time since startup.
    * @par Parameters
    *  None.
-   * @return The number of SysTick input clocks since startup.
+   * @return The number of SysTick ticks since startup.
    */
   os_clock_timestamp_t
   os_sysclock_now (void);
+
+  /**
+   * @brief Tell the current steady time since startup.
+   * @par Parameters
+   *  None.
+   * @return The number of SysTick ticks since startup, never adjusted.
+   */
+  os_clock_timestamp_t
+  os_sysclock_steady_now (void);
 
   /**
    * @brief Sleep for a relative duration.
@@ -930,6 +1105,12 @@ extern "C"
    * @retval ETIMEDOUT The sleep lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The duration is added to the present value of the clock, without
+   * considering the part of the present unit (tick or second) that already
+   * elapsed, so the sleep may be shorter than requested by up to one unit.
+   * Where a minimum is required, as for the delays of hardware, sleep one
+   * unit more. POSIX `clock_nanosleep()` shall not be shorter than the
+   * requested time, so a layer must add one unit.
    */
   os_result_t
   os_sysclock_sleep_for (os_clock_duration_t duration);
@@ -951,9 +1132,21 @@ extern "C"
    * @retval ETIMEDOUT The wait lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The timeout is added to the present value of the clock, so the
+   * wait may be shorter than requested by up to one unit, as in
+   * `sleep_for()`.
    */
   os_result_t
   os_sysclock_wait_for (os_clock_duration_t timeout);
+
+  /**
+   * @brief Get the frequency of the high resolution clock.
+   * @par Parameters
+   *  None.
+   * @return The frequency of the `hrclock` input clock, in Hz.
+   */
+  uint32_t
+  os_hrclock_get_input_clock_frequency_hz (void);
 
 #pragma GCC diagnostic push
 #if defined(__cplusplus)
@@ -1067,9 +1260,13 @@ extern "C"
    * @param [in] name Pointer to name (may be NULL).
    * @param [in] function Pointer to timer function.
    * @param [in] args Pointer to timer function arguments (may be NULL).
-   * @param [in] attr Pointer to attributes (may be NULL).
+   * @param [in] attr Pointer to attributes (may be NULL, which creates
+   *  a one-shot timer, as in C++).
    * @par Returns
    *  Nothing.
+   *
+   * @note Versions up to 7.1.0 created a periodic timer when _attr_ was
+   *  `NULL`; use `os_timer_attr_get_periodic()` for periodic timers.
    */
   void
   os_timer_construct (os_timer_t* timer, const char* name,
@@ -1090,8 +1287,12 @@ extern "C"
    * @param [in] name Pointer to name (may be NULL).
    * @param [in] function Pointer to timer function.
    * @param [in] args Pointer to timer function arguments (may be NULL).
-   * @param [in] attr Pointer to attributes (may be NULL).
+   * @param [in] attr Pointer to attributes (may be NULL, which creates
+   *  a one-shot timer, as in C++).
    * @return Pointer to new timer object instance.
+   *
+   * @note Versions up to 7.1.0 created a periodic timer when _attr_ was
+   *  `NULL`; use `os_timer_attr_get_periodic()` for periodic timers.
    */
   os_timer_t*
   os_timer_new (const char* name, os_timer_func_t function,
@@ -1135,11 +1336,30 @@ extern "C"
   os_timer_start (os_timer_t* timer, os_clock_duration_t period);
 
   /**
+   * @brief Start or restart the timer, with a first expiration.
+   * @param [in] timer Pointer to timer object instance.
+   * @param [in] first The time to the first expiration, in clock units
+   *  (ticks or seconds); 0 is adjusted to 1.
+   * @param [in] interval The period after the first expiration, in
+   *  clock units; for a periodic timer, 0 means a single expiration;
+   *  ignored by a one-shot timer.
+   * @retval os_ok The timer has been started or restarted.
+   * @retval ENOTRECOVERABLE Timer could not be started.
+   * @retval ENOTSUP The timers are delegated to the port, which cannot
+   *  have different values for a periodic timer.
+   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+   */
+  os_result_t
+  os_timer_start_interval (os_timer_t* timer, os_clock_duration_t first,
+                           os_clock_duration_t interval);
+
+  /**
    * @brief Stop the timer.
    * @param [in] timer Pointer to timer object instance.
    * @retval os_ok The timer has been stopped.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-   * @retval EAGAIN The timer is not yet started.
+   * @retval EAGAIN The timer is not running, because it was not
+   *  started, was stopped, or completed.
    * @retval ENOTRECOVERABLE Timer could not be stopped.
    */
   os_result_t
@@ -1301,12 +1521,14 @@ extern "C"
    *  attribute having the value `os_mutex_protocol_protect` and the
    *  calling thread's priority is higher than the mutex's
    *  current priority ceiling.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the process
-   *  containing the previous owning thread terminated while holding
-   *  the mutex lock. The mutex lock shall be acquired by the calling
-   *  thread and it is up to the new owner to make the state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    * @retval EDEADLK The mutex type is `os_mutex_type_errorcheck` and
    *  the current thread already owns the mutex.
+   * @retval EINTR The thread was interrupted; not returned by a mutex
+   *  created with `mx_interruptible` false.
    */
   os_result_t
   os_mutex_lock (os_mutex_t* mutex);
@@ -1324,10 +1546,10 @@ extern "C"
    *  attribute having the value `os_mutex_protocol_protect` and the
    *  calling thread's priority is higher than the mutex's
    *  current priority ceiling.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the process
-   *  containing the previous owning thread terminated while holding
-   *  the mutex lock. The mutex lock shall be acquired by the calling
-   *  thread and it is up to the new owner to make the state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    * @retval EDEADLK The mutex type is `os_mutex_type_errorcheck` and
    *  the current thread already owns the mutex.
    * @retval EWOULDBLOCK The mutex could not be acquired because it was
@@ -1350,16 +1572,44 @@ extern "C"
    *  maximum number of recursive locks for mutex has been exceeded.
    * @retval EDEADLK The mutex type is `os_mutex_type_errorcheck`
    *  and the current thread already owns the mutex.
-   * @retval EINVAL The process or thread would have blocked, and
-   *  the timeout parameter is invalid.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the process
-   *  containing the previous owning thread terminated while holding
-   *  the mutex lock. The mutex lock shall be acquired by the
-   *  calling thread and it is up to the new owner to make the
-   *  state consistent.
+   * @retval EINVAL The mutex was created with the protocol
+   *  attribute having the value `os_mutex_protocol_protect` and the
+   *  calling thread's priority is higher than the mutex's
+   *  current priority ceiling.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
+   * @retval EINTR The thread was interrupted; not returned by a mutex
+   *  created with `mx_interruptible` false.
+   *
+   * @note The timeout is relative, so the name `os_mutex_lock_for()` would be
+   * more consistent with `os_clock_sleep_for()`. `pthread_mutex_timedlock()`,
+   * whose name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_mutex_timed_lock (os_mutex_t* mutex, os_clock_duration_t timeout);
+
+  /**
+   * @brief Lock the mutex, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_mutex_lock_until (os_mutex_t* mutex, os_clock_timestamp_t timestamp,
+                       os_clock_t* clock);
 
   /**
    * @brief Unlock/release the mutex.
@@ -1604,11 +1854,10 @@ extern "C"
    *  is a robust mutex, and the current thread does not own the mutex.
    * @retval ENOTRECOVERABLE The state protected by the mutex is
    *  not recoverable.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the
-   *  process containing the previous owning thread terminated
-   *  while holding the mutex lock. The mutex lock shall be
-   *  acquired by the calling thread and it is up to the new
-   *  owner to make the state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    * @par Errors
    *  The function shall not fail with an error code of `EINTR`.
    */
@@ -1626,18 +1875,48 @@ extern "C"
    *  is a robust mutex, and the current thread does not own the mutex.
    * @retval ENOTRECOVERABLE The state protected by the mutex is
    *  not recoverable.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the
-   *  process containing the previous owning thread terminated
-   *  while holding the mutex lock. The mutex lock shall be
-   *  acquired by the calling thread and it is up to the new
-   *  owner to make the state consistent.
-   * @retval ETIMEDOUT The timeout has passed.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
+   * @retval ETIMEDOUT The timeout expired before the condition
+   *  variable was signalled.
    * @par Errors
    *  The function shall not fail with an error code of `EINTR`.
+   *
+   * @note A signal received before the timeout expired is reported
+   *  as `os_ok`, even if re-acquiring the mutex takes until after
+   *  the deadline. In all cases the mutex is re-acquired before
+   *  returning.
+   *
+   * @note The timeout is relative, so the name `os_condvar_wait_for()` would
+   * be more consistent with `os_clock_sleep_for()`.
+   * `pthread_cond_timedwait()`, whose name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_condvar_timed_wait (os_condvar_t* condvar, os_mutex_t* mutex,
                          os_clock_duration_t timeout);
+
+  /**
+   * @brief Wait on the condition variable, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_condvar_wait_until (os_condvar_t* condvar, os_mutex_t* mutex,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock);
 
   /**
    * @}
@@ -1875,10 +2154,35 @@ extern "C"
    * @retval ENOTRECOVERABLE Semaphore wait failed (extension to POSIX).
    * @retval EDEADLK A deadlock condition was detected.
    * @retval EINTR The operation was interrupted.
+   *
+   * @note The timeout is relative, so the name `os_semaphore_wait_for()` would
+   * be more consistent with `os_clock_sleep_for()`. `sem_timedwait()`, whose
+   * name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_semaphore_timed_wait (os_semaphore_t* semaphore,
                            os_clock_duration_t timeout);
+
+  /**
+   * @brief Wait for the semaphore, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_semaphore_wait_until (os_semaphore_t* semaphore,
+                           os_clock_timestamp_t timestamp, os_clock_t* clock);
 
   /**
    * @brief Get the semaphore count value.
@@ -2048,9 +2352,33 @@ extern "C"
    * @param [in] mempool Pointer to memory pool object instance.
    * @param [in] timeout Timeout to wait, in clock units (ticks or seconds).
    * @return Pointer to memory block, or `NULL` if timeout.
+   *
+   * @note The timeout is relative, so the name `os_mempool_alloc_for()` would
+   * be more consistent with `os_clock_sleep_for()`.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   void*
   os_mempool_timed_alloc (os_mempool_t* mempool, os_clock_duration_t timeout);
+
+  /**
+   * @brief Allocate a memory block, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  void*
+  os_mempool_alloc_until (os_mempool_t* mempool,
+                          os_clock_timestamp_t timestamp, os_clock_t* clock);
 
   /**
    * @brief Free the memory block.
@@ -2292,23 +2620,49 @@ extern "C"
    * @retval ENOTRECOVERABLE The message could not be enqueue
    *  (extension to POSIX).
    * @retval EINTR The operation was interrupted.
+   *
+   * @note The timeout is relative, so the name `os_mqueue_send_for()` would be
+   * more consistent with `os_clock_sleep_for()`. `mq_timedsend()`, whose name
+   * is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_mqueue_timed_send (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
                         os_clock_duration_t timeout, os_mqueue_prio_t mprio);
 
   /**
+   * @brief Send a message, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_mqueue_send_until (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
+                        os_clock_timestamp_t timestamp, os_clock_t* clock,
+                        os_mqueue_prio_t mprio);
+
+  /**
    * @brief Receive a message from the queue.
    * @param [in] mqueue Pointer to message queue object instance.
    * @param [out] msg The address where to store the dequeued message.
    * @param [in] nbytes The size of the destination buffer. Must
-   *  be lower than the value used when creating the queue.
+   *  be not lower than the message size of the queue.
    * @param [out] mprio The address where to store the message
    *  priority. Enter `NULL` if priorities are not used.
    * @retval os_ok The message was received.
    * @retval EINVAL A parameter is invalid or outside of a permitted range.
    * @retval EMSGSIZE The specified message length, nbytes, is
-   *  greater than the message size attribute of the message queue.
+   *  lower than the message size attribute of the message queue.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval ENOTRECOVERABLE The message could not be dequeued
    *  (extension to POSIX).
@@ -2325,13 +2679,13 @@ extern "C"
    * @param [in] mqueue Pointer to message queue object instance.
    * @param [out] msg The address where to store the dequeued message.
    * @param [in] nbytes The size of the destination buffer. Must
-   *  be lower than the value used when creating the queue.
+   *  be not lower than the message size of the queue.
    * @param [out] mprio The address where to store the message
    *  priority. Enter `NULL` if priorities are not used.
    * @retval os_ok The message was received.
    * @retval EINVAL A parameter is invalid or outside of a permitted range.
    * @retval EMSGSIZE The specified message length, nbytes, is
-   *  greater than the message size attribute of the message queue.
+   *  lower than the message size attribute of the message queue.
    * @retval ENOTRECOVERABLE The message could not be dequeued
    *  (extension to POSIX).
    * @retval EBADMSG The implementation has detected a data corruption
@@ -2347,14 +2701,14 @@ extern "C"
    * @param [in] mqueue Pointer to message queue object instance.
    * @param [out] msg The address where to store the dequeued message.
    * @param [in] nbytes The size of the destination buffer. Must
-   *  be lower than the value used when creating the queue.
+   *  be not lower than the message size of the queue.
    * @param [in] timeout The timeout duration.
    * @param [out] mprio The address where to store the message
    *  priority. Enter `NULL` if priorities are not used.
    * @retval os_ok The message was received.
    * @retval EINVAL A parameter is invalid or outside of a permitted range.
    * @retval EMSGSIZE The specified message length, nbytes, is
-   *  greater than the message size attribute of the message queue.
+   *  lower than the message size attribute of the message queue.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval ENOTRECOVERABLE The message could not be dequeued
    *  (extension to POSIX).
@@ -2363,10 +2717,36 @@ extern "C"
    * @retval EINTR The operation was interrupted.
    * @retval ETIMEDOUT No message arrived on the queue before the
    *  specified timeout expired.
+   *
+   * @note The timeout is relative, so the name `os_mqueue_receive_for()` would
+   * be more consistent with `os_clock_sleep_for()`. `mq_timedreceive()`, whose
+   * name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_mqueue_timed_receive (os_mqueue_t* mqueue, void* msg, size_t nbytes,
                            os_clock_duration_t timeout,
+                           os_mqueue_prio_t* mprio);
+
+  /**
+   * @brief Receive a message, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_mqueue_receive_until (os_mqueue_t* mqueue, void* msg, size_t nbytes,
+                           os_clock_timestamp_t timestamp, os_clock_t* clock,
                            os_mqueue_prio_t* mprio);
 
   /**
@@ -2580,6 +2960,12 @@ extern "C"
    * @retval EINVAL The mask is outside of the permitted range.
    * @retval EINTR The operation was interrupted.
    * @retval ENOTRECOVERABLE Wait failed.
+   *
+   * @note The timeout is relative, so the name `os_evflags_wait_for()` would
+   * be more consistent with `os_clock_sleep_for()`.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_evflags_timed_wait (os_evflags_t* evflags, os_flags_mask_t mask,
@@ -2587,14 +2973,36 @@ extern "C"
                          os_flags_mode_t mode);
 
   /**
+   * @brief Wait for event flags, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_evflags_wait_until (os_evflags_t* evflags, os_flags_mask_t mask,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock,
+                         os_flags_mask_t* oflags, os_flags_mode_t mode);
+
+  /**
    * @brief Raise event flags.
    * @param [in] evflags Pointer to event flags object instance.
-   * @param [in] mask The OR-ed flags to raise.
+   * @param [in] mask The OR-ed flags to raise; must not be zero.
    * @param [out] oflags Optional pointer where to store the
-   *  new value of the flags; may be `NULL`.
+   *  previous value of the flags; may be `NULL`.
    * @retval os_ok The flags were raised.
-   * @retval EINVAL The mask is zero.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
    * @retval ENOTRECOVERABLE Raise failed.
+   *
+   * @note Can be invoked from Interrupt Service Routines.
    */
   os_result_t
   os_evflags_raise (os_evflags_t* evflags, os_flags_mask_t mask,
@@ -2603,11 +3011,14 @@ extern "C"
   /**
    * @brief Clear event flags.
    * @param [in] evflags Pointer to event flags object instance.
-   * @param [in] mask The OR-ed flags to clear. Zero means 'all'.
+   * @param [in] mask The OR-ed flags to clear; must not be zero.
    * @param [out] oflags Optional pointer where to store the
    *  previous value of the flags; may be `NULL`.
    * @retval os_ok The flags were cleared.
-   * @retval EINVAL The mask is zero.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
+   *
+   * @note Can be invoked from Interrupt Service Routines.
    */
   os_result_t
   os_evflags_clear (os_evflags_t* evflags, os_flags_mask_t mask,
@@ -2673,6 +3084,14 @@ extern "C"
   os_memory_get_default (void);
 
   /**
+   * @brief Get the name of the memory resource.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Null terminated string.
+   */
+  const char*
+  os_memory_get_name (os_memory_t* memory);
+
+  /**
    * @brief Allocate a block of memory.
    * @param memory Pointer to a memory resource object instance.
    * @param bytes Number of bytes to allocate.
@@ -2731,6 +3150,14 @@ extern "C"
   os_memory_get_allocated_bytes (os_memory_t* memory);
 
   /**
+   * @brief Get the maximum size of allocated chunks.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of bytes.
+   */
+  size_t
+  os_memory_get_max_allocated_bytes (os_memory_t* memory);
+
+  /**
    * @brief Get the total size of free chunks.
    * @param memory Pointer to a memory resource object instance.
    * @return Number of bytes.
@@ -2753,6 +3180,22 @@ extern "C"
    */
   size_t
   os_memory_get_free_chunks (os_memory_t* memory);
+
+  /**
+   * @brief Get the number of allocations.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of calls to `os_memory_allocate()`.
+   */
+  size_t
+  os_memory_get_allocations (os_memory_t* memory);
+
+  /**
+   * @brief Get the number of deallocations.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of calls to `os_memory_deallocate()`.
+   */
+  size_t
+  os_memory_get_deallocations (os_memory_t* memory);
 
 /**
  * @}

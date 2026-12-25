@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef POSIX_STROPTS_H_
-#define POSIX_STROPTS_H_
+#ifndef CMSIS_PLUS_POSIX_STROPTS_H_
+#define CMSIS_PLUS_POSIX_STROPTS_H_
 
 // ----------------------------------------------------------------------------
 
@@ -28,6 +28,8 @@ extern "C"
 
   // --------------------------------------------------------------------------
 
+  // Removed from POSIX.1-2024 (Issue 8), with the STREAMS, kept for the
+  // devices.
   int
   ioctl (int fildes, int request, ...);
 
@@ -39,4 +41,4 @@ extern "C"
 
 #endif /* defined(_POSIX_VERSION) */
 
-#endif /* POSIX_STROPTS_H_ */
+#endif /* CMSIS_PLUS_POSIX_STROPTS_H_ */

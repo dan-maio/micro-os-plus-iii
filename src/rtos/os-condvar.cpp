@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -41,8 +41,8 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by `pthread_condattr_t` from
-     * [<pthread.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  (IEEE Std 1003.1, 2013 Edition).
+     * [<pthread.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  (IEEE Std 1003.1-2024, Issue 8).
      */
 
     /**
@@ -72,53 +72,14 @@ namespace os
      * priority). Thus, the scheduling policy determines which
      * thread(s) are awakened and allowed to proceed.
      *
-     * @par Cancellation and Condition Wait
+     * @par Interruption and Condition Wait
      *
-     * A condition wait, whether timed or not, is a cancellation
-     * point. That is, the functions `wait()`
-     * or `timed_wait()` are points where a pending
-     * (or concurrent) cancellation request is noticed. The reason
-     * for this is that an indefinite wait is possible at these
-     * points-whatever event is being waited for, even if the
-     * program is totally correct, might never occur; for example,
-     * some input data being awaited might never be sent. By
-     * making condition wait a cancellation point, the thread can
-     * be cancelled and perform its cancellation cleanup handler
-     * even though it may be stuck in some indefinite wait.
-     *
-     * A side-effect of acting on a cancellation request while a
-     * thread is blocked on a condition variable is to re-acquire
-     * the mutex before calling any of the cancellation cleanup
-     * handlers. This is done in order to ensure that the
-     * cancellation cleanup handler is executed in the same
-     * state as the critical code that lies both before and
-     * after the call to the condition wait function. This
-     * rule is also required when interfacing to POSIX threads
-     * from languages, such as Ada or C++, which may choose
-     * to map cancellation onto a language exception; this rule
-     * ensures that each exception handler guarding a critical
-     * section can always safely depend upon the fact that
-     * the associated mutex has already been locked regardless
-     * of exactly where within the critical section the
-     * exception was raised. Without this rule, there would
-     * not be a uniform rule that exception handlers could
-     * follow regarding the lock, and so coding would become
-     * very cumbersome.
-     *
-     * Therefore, since some statement has to be made regarding
-     * the state of the lock when a cancellation is delivered
-     * during a wait, a definition has been chosen that makes
-     * application coding most convenient and error free.
-     *
-     * When acting on a cancellation request while a thread
-     * is blocked on a condition variable, the implementation
-     * is required to ensure that the thread does not consume
-     * any condition signals directed at that condition variable
-     * if there are any other threads waiting on that condition
-     * variable. This rule is specified in order to avoid deadlock
-     * conditions that could occur if these two independent
-     * requests (one acting on a thread and the other acting on
-     * the condition variable) were not processed independently.
+     * Unlike in POSIX, a condition wait is not a cancellation point, since
+     * the threads cannot be cancelled. An indefinite wait can be ended with
+     * `thread::interrupt()`, which, for the functions `wait()` and
+     * `timed_wait()`, has the effect of a spurious wakeup: the mutex is
+     * locked again, and the thread must check its predicate, and
+     * `thread::interrupted()`.
      *
      * @par Performance of Mutexes and Condition Variables
      *
@@ -193,9 +154,9 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by `pthread_cond_t` from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     // ========================================================================
@@ -226,11 +187,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_destroy.html)
+     * [`pthread_cond_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     condition_variable::condition_variable (const attributes& attr)
         : condition_variable{ nullptr, attr }
@@ -264,11 +225,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_destroy.html)
+     * [`pthread_cond_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     condition_variable::condition_variable (const char* name,
                                             const attributes& attr)
@@ -305,11 +266,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_destroy.html)
+     * [`pthread_cond_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     condition_variable::~condition_variable ()
     {
@@ -356,11 +317,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_signal()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_signal.html)
+     * [`pthread_cond_signal()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_signal.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     result_t
     condition_variable::signal ()
@@ -442,11 +403,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_broadcast()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_broadcast.html)
+     * [`pthread_cond_broadcast()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_broadcast.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     result_t
     condition_variable::broadcast ()
@@ -529,40 +490,24 @@ namespace os
      * condition variable and _mutex_ may be removed or replaced
      * between the time a thread is unblocked from a wait on the
      * condition variable and the time that it returns to the
-     * caller or begins cancellation cleanup, the unblocked
-     * thread shall always re-acquire the mutex specified in
-     * the condition wait operation call from which it is returning.
+     * caller, the unblocked thread shall always re-acquire the mutex
+     * specified in the condition wait operation call from which it is
+     * returning.
      *
-     * A condition wait (whether timed or not) is a cancellation
-     * point. When the cancellability type of a thread is set to
-     * PTHREAD_CANCEL_DEFERRED, a side-effect of acting upon a
-     * cancellation request while in a condition wait is that
-     * the mutex is (in effect) re-acquired before calling the
-     * first cancellation cleanup handler. The effect is as if
-     * the thread were unblocked, allowed to execute up to the
-     * point of returning from the call to
-     * `wait()`, but at that point notices
-     * the cancellation request and instead of returning to the
-     * caller of
-     * `wait()`, starts the thread cancellation
-     * activities, which includes calling cancellation cleanup handlers.
-     *
-     * A thread that has been unblocked because it has been cancelled
-     * while blocked in a call to
-     * `wait()` shall not consume any condition
-     * signal that may be directed concurrently at the condition
-     * variable if there are other threads blocked on the condition
-     * variable.
+     * If `thread::interrupt()` is called for a thread which waits, or if the
+     * interrupted flag is already set when the function is called, the wait
+     * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
+     * flag remains set, and can be checked with `thread::interrupted()`.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_wait()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_wait.html)
+     * [`pthread_cond_wait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_wait.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     result_t
     condition_variable::wait (mutex& mutex)
@@ -591,9 +536,10 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
 
       result_t res;
+      bool already_interrupted = false;
       {
         // ----- Enter critical section ---------------------------------------
         // The link and the unlock must be one step for this CPU's scheduler.
@@ -609,31 +555,62 @@ namespace os
           // ----- Enter critical section -------------------------------------
           interrupts::critical_section ics;
 
-          // Add this thread to the condition variable waiting list.
-          scheduler::internal_link_node (
-              list_, node, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
-          // state::suspended set in above link().
+          if (crt_thread.interrupted ())
+            {
+              // The thread was interrupted before it waited; the request
+              // would be lost, so return at once, as for a spurious
+              // wakeup, with the mutex still locked.
+              already_interrupted = true;
+            }
+          else
+            {
+              // Add this thread to the condition variable waiting list.
+              scheduler::internal_link_node (
+                  list_, node,
+                  OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
+              // state::suspended set in above link().
+            }
           // ----- Exit critical section --------------------------------------
         }
+
+        if (already_interrupted)
+          {
+            instrumentation::condition_variable::wait_retval (this,
+                                                              result::ok);
+            return result::ok;
+          }
 
         res = mutex.unlock ();
 
         if (res != result::ok)
           {
-            scheduler::internal_unlink_node (node);
+            {
+              // ----- Enter critical section ---------------------------------
+              interrupts::critical_section ics;
+
+              // The thread did not block; undo internal_link_node(),
+              // otherwise it would continue to run as `suspended` and
+              // be lost at the next context switch.
+              node.unlink ();
+
+              crt_thread.internal_cancel_suspend_ ();
+              // ----- Exit critical section ----------------------------------
+            }
             instrumentation::condition_variable::wait_retval (this, res);
             return res;
           }
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
       // Remove the thread from the condition variable waiting list,
       // if not already removed by signal() / broadcast().
       scheduler::internal_unlink_node (node);
 
-      res = mutex.lock ();
+      // The mutex must be owned when this function returns, so an interrupt()
+      // does not end this wait.
+      res = mutex.internal_lock_ (true);
 
       instrumentation::condition_variable::wait_retval (this, res);
       return res;
@@ -691,30 +668,14 @@ namespace os
      * condition variable and _mutex_ may be removed or replaced
      * between the time a thread is unblocked from a wait on the
      * condition variable and the time that it returns to the
-     * caller or begins cancellation cleanup, the unblocked
-     * thread shall always re-acquire the mutex specified in
-     * the condition wait operation call from which it is returning.
+     * caller, the unblocked thread shall always re-acquire the mutex
+     * specified in the condition wait operation call from which it is
+     * returning.
      *
-     * A condition wait (whether timed or not) is a cancellation
-     * point. When the cancellability type of a thread is set to
-     * PTHREAD_CANCEL_DEFERRED, a side-effect of acting upon a
-     * cancellation request while in a condition wait is that
-     * the mutex is (in effect) re-acquired before calling the
-     * first cancellation cleanup handler. The effect is as if
-     * the thread were unblocked, allowed to execute up to the
-     * point of returning from the call to
-     * `timed_wait()`, but at that point notices
-     * the cancellation request and instead of returning to the
-     * caller of `timed_wait()` or
-     * `wait()`, starts the thread cancellation
-     * activities, which includes calling cancellation cleanup handlers.
-     *
-     * A thread that has been unblocked because it has been cancelled
-     * while blocked in a call to `timed_wait()`
-     * shall not consume any condition
-     * signal that may be directed concurrently at the condition
-     * variable if there are other threads blocked on the condition
-     * variable.
+     * If `thread::interrupt()` is called for a thread which waits, or if the
+     * interrupted flag is already set when the function is called, the wait
+     * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
+     * flag remains set, and can be checked with `thread::interrupted()`.
      *
      * The `timed_wait()` function shall be
      * equivalent to `wait()`, except that an
@@ -727,9 +688,7 @@ namespace os
      *
      * The condition variable shall have a clock attribute which
      * specifies the clock that shall be used to measure the time
-     * specified by the _ticks_ argument. The
-     * `timed_wait()` function is also a
-     * cancellation point.
+     * specified by the _ticks_ argument.
      * The resolution of the timeout shall be the resolution of the
      * clock on which it is based (by default the SysTick clock for CMSIS).
      *
@@ -737,11 +696,15 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_timedwait()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_timedwait.html)
+     * [`pthread_cond_timedwait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_timedwait.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
+     *
+     * @note The timeout is relative, so the name `wait_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `pthread_cond_timedwait()`, whose name is similar, has an absolute time.
      */
     result_t
     condition_variable::timed_wait (mutex& mutex, clock::duration_t timeout)
@@ -768,28 +731,112 @@ namespace os
 
 #if defined(OS_USE_RTOS_PORT_CONDITION_VARIABLE)
 
-      result_t res = port::condition_variable::timed_wait (this, &mutex, timeout);
+      result_t res
+          = port::condition_variable::timed_wait (this, &mutex, timeout);
       instrumentation::condition_variable::timed_wait_retval (this, res);
       return res;
 
 #else
 
+      clock* clk = (clock_ != nullptr) ? clock_ : &sysclock;
+      result_t res = internal_timed_wait_ (
+          mutex, *clk, clk->steady_now () + timeout, false);
+      instrumentation::condition_variable::timed_wait_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the condition
+     * variable. It is the same as `wait_until (mutex, timestamp, clock)`,
+     * with that clock.
+     */
+    result_t
+    condition_variable::wait_until (mutex& mutex, clock::timestamp_t timestamp)
+    {
+      return wait_until (mutex, timestamp,
+                         (clock_ != nullptr) ? *clock_ : sysclock);
+    }
+
+    /**
+     * @details
+     * Same as `timed_wait()`, but the deadline is an absolute time. The
+     * mutex is released and locked again in any case; if the deadline
+     * already passed, the function does not wait, and returns `ETIMEDOUT`
+     * with the mutex locked. On an adjustable clock, such as `rtclock`, the
+     * deadline follows the changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`pthread_cond_clockwait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_clockwait.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    condition_variable::wait_until (mutex& mutex, clock::timestamp_t timestamp,
+                                    clock& clk)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+#if defined(OS_USE_RTOS_PORT_CONDITION_VARIABLE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      return port::condition_variable::timed_wait (this, &mutex, timeout);
+
+#else
+
+      return internal_timed_wait_ (mutex, clk, timestamp, true);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_CONDITION_VARIABLE)
+
+    /**
+     * @details
+     * The common part of `timed_wait()` and `wait_until()`.
+     */
+    result_t
+    condition_variable::internal_timed_wait_ (mutex& mutex, clock& clk,
+                                              clock::timestamp_t timestamp,
+                                              bool is_absolute)
+    {
       thread& crt_thread = this_thread::thread ();
+
+      if (is_absolute && clk.now () >= timestamp)
+        {
+          // The deadline already passed; do not wait, but release and
+          // lock the mutex again, as after a wait.
+          result_t res = mutex.unlock ();
+          if (res != result::ok)
+            {
+              return res;
+            }
+          res = mutex.internal_lock_ (true);
+          return (res == result::ok) ? result_t{ ETIMEDOUT } : res;
+        }
 
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
 
-      clock* clk = (clock_ != nullptr) ? clock_ : &sysclock;
-      internal::clock_timestamps_list& clock_list = clk->steady_list ();
-      clock::timestamp_t timeout_timestamp = clk->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
       result_t res;
+      bool already_interrupted = false;
       {
         // ----- Enter critical section ---------------------------------------
         // Link and unlock as one step for this CPU's scheduler; see wait().
@@ -799,45 +846,92 @@ namespace os
           // ----- Enter critical section -------------------------------------
           interrupts::critical_section ics;
 
-          // Add this thread to the condition variable waiting list,
-          // and the clock timeout list.
-          scheduler::internal_link_node (
-              list_, node, clock_list, timeout_node,
-              OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
-          // state::suspended set in above link().
+          if (crt_thread.interrupted ())
+            {
+              // Interrupted before the wait; see wait().
+              already_interrupted = true;
+            }
+          else
+            {
+              // Add this thread to the condition variable waiting list,
+              // and the clock timeout list.
+              scheduler::internal_link_node (
+                  list_, node, clock_list, timeout_node,
+                  OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
+              // state::suspended set in above link().
+            }
           // ----- Exit critical section --------------------------------------
         }
+
+        if (already_interrupted)
+          {
+            return result::ok;
+          }
 
         res = mutex.unlock ();
 
         if (res != result::ok)
           {
-            scheduler::internal_unlink_node (node, timeout_node);
-            instrumentation::condition_variable::timed_wait_retval (this, res);
+            {
+              // ----- Enter critical section ---------------------------------
+              interrupts::critical_section ics;
+
+              // The thread did not block; undo internal_link_node(),
+              // as in wait(). The timeout may have already expired and
+              // resumed the thread; internal_cancel_suspend_() handles it.
+              timeout_node.thread.clock_node_ = nullptr;
+              timeout_node.unlink ();
+
+              node.unlink ();
+
+              crt_thread.internal_cancel_suspend_ ();
+              // ----- Exit critical section ----------------------------------
+            }
             return res;
           }
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
-      // Remove the thread from the condition variable waiting list,
-      // if not already removed by signal() / broadcast() and from the clock
-      // timeout list, if not already removed by the timer.
-      scheduler::internal_unlink_node (node, timeout_node);
+      bool timed_out;
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
 
-      res = mutex.lock ();
+        // Decide what woke the thread before the nodes are unlinked:
+        // signal() / broadcast() unlink `node`, the clock unlinks
+        // `timeout_node`. A signal takes precedence, since it was
+        // consumed; the time needed to re-acquire the mutex below does
+        // not change the result.
+        timed_out = !node.unlinked () && timeout_node.unlinked ();
 
-      if (res == result::ok && clk->steady_now () >= timeout_timestamp)
+        // Remove the thread from the clock timeout list,
+        // if not already removed by the timer.
+        timeout_node.thread.clock_node_ = nullptr;
+        timeout_node.unlink ();
+
+        // Remove the thread from the condition variable waiting list,
+        // if not already removed by signal() / broadcast().
+        node.unlink ();
+        // ----- Exit critical section ----------------------------------------
+      }
+
+      // The mutex must be owned when this function returns, so an interrupt()
+      // does not end this wait.
+      res = mutex.internal_lock_ (true);
+
+      if (res == result::ok && timed_out)
         {
           res = ETIMEDOUT;
         }
 
-      instrumentation::condition_variable::timed_wait_retval (this, res);
       return res;
 
 #endif
     }
+
+#endif
 
     // ------------------------------------------------------------------------
 

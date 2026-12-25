@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -277,6 +277,11 @@ namespace os
          */
         count_t mx_max_count = max_count;
 
+        /**
+         * @brief Attribute selecting if the lock functions return `EINTR`.
+         */
+        bool mx_interruptible = true;
+
         // Add more attributes here.
 
         /**
@@ -422,12 +427,14 @@ namespace os
        *  attribute having the value `mutex::protocol::protect` and the
        *  calling thread's priority is higher than the mutex's
        *  current priority ceiling.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the calling
-       *  thread and it is up to the new owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck` and
        *  the current thread already owns the mutex.
+       * @retval EINTR The thread was interrupted; not returned by a mutex
+       *  created with `mx_interruptible` false.
        */
       result_t
       lock (void);
@@ -446,10 +453,10 @@ namespace os
        *  attribute having the value `mutex::protocol::protect` and the
        *  calling thread's priority is higher than the mutex's
        *  current priority ceiling.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the calling
-       *  thread and it is up to the new owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck` and
        *  the current thread already owns the mutex.
        * @retval EWOULDBLOCK The mutex could not be acquired because it was
@@ -472,16 +479,51 @@ namespace os
        *  maximum number of recursive locks for mutex has been exceeded.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck`
        *  and the current thread already owns the mutex.
-       * @retval EINVAL The process or thread would have blocked, and
-       *  the timeout parameter is invalid.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the
-       *  calling thread and it is up to the new owner to make the
-       *  state consistent.
+       * @retval EINVAL The mutex was created with the protocol
+       *  attribute having the value `mutex::protocol::protect` and the
+       *  calling thread's priority is higher than the mutex's
+       *  current priority ceiling.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
+       * @retval EINTR The thread was interrupted; not returned by a mutex
+       *  created with `mx_interruptible` false.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_lock (clock::duration_t timeout);
+
+      /**
+       * @brief Lock the mutex, waiting until an absolute time.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  object, as returned by its `now()`.
+       * @retval result::ok The mutex was locked.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The mutex could not be locked before the deadline.
+       * @retval EINTR The operation was interrupted; not returned by a
+       *  mutex created with `mx_interruptible` false.
+       * @retval ENOTRECOVERABLE The mutex is not recoverable.
+       */
+      result_t
+      lock_until (clock::timestamp_t timestamp);
+
+      /**
+       * @brief Lock the mutex, waiting until an absolute time.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @retval result::ok The mutex was locked.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The mutex could not be locked before the deadline.
+       * @retval EINTR The operation was interrupted; not returned by a
+       *  mutex created with `mx_interruptible` false.
+       * @retval ENOTRECOVERABLE The mutex is not recoverable.
+       */
+      result_t
+      lock_until (clock::timestamp_t timestamp, clock& clk);
 
       /**
        * @brief Unlock/release the mutex.
@@ -518,16 +560,15 @@ namespace os
        *  not recoverable..
        * @retval EAGAIN The mutex could not be acquired because the maximum
        *  number of recursive locks for mutex has been exceeded.
-       * @retval EINVAL The mutex was created with the protocol
-       *  attribute having the value `mutex::protocol::protect` and the
-       *  calling thread's priority is higher than the mutex's
-       *  current priority ceiling.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the calling
-       *  thread and it is up to the new owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck` and
        *  the current thread already owns the mutex.
+       *
+       * @note The priority of the calling thread may be higher than the
+       *  present ceiling, and `EINTR` is never returned.
        */
       result_t
       prio_ceiling (thread::priority_t prio_ceiling,
@@ -550,6 +591,9 @@ namespace os
        * @par Parameters
        *  None.
        * @return Pointer to thread or `nullptr` if not owned.
+       *
+       * @details
+       * A stalled mutex whose owner ended remains locked, but has no owner.
        */
       thread*
       owner (void);
@@ -576,6 +620,19 @@ namespace os
       robustness (void);
 
       /**
+       * @brief Check if the protected state is consistent.
+       * @retval true The state is consistent.
+       * @retval false The owner terminated while holding the mutex, and
+       *  `consistent()` was not called yet.
+       *
+       * @details
+       * Allows the callers to avoid the assertion of `consistent()`
+       * for a mutex that does not protect an inconsistent state.
+       */
+      bool
+      is_consistent (void) const;
+
+      /**
        * @brief Reset the mutex.
        * @par Parameters
        *  None.
@@ -589,6 +646,7 @@ namespace os
        */
 
     protected:
+      friend class condition_variable;
       friend class thread;
 
       /**
@@ -610,11 +668,31 @@ namespace os
 
       /**
        * @brief Internal function used to lock the mutex.
-       * @par th Pointer to thread.
+       * @param th Pointer to thread.
+       * @param ignore_ceiling Do not check the priority of the thread; used
+       *  after a wait, and when the mutex is locked again after a wait on a
+       *  condition variable.
        * @retval result::ok The mutex was locked.
        */
       result_t
-      internal_try_lock_ (thread* th);
+      internal_try_lock_ (thread* th, bool ignore_ceiling = false);
+
+      /**
+       * @brief Common part of `timed_lock()` and `lock_until()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_lock_ (clock& clk, clock::timestamp_t timestamp,
+                            bool is_absolute);
+
+      /**
+       * @brief Internal function used to lock the mutex, possibly by waiting.
+       * @param is_relock The mutex is locked again after a wait on a condition
+       *  variable, which must not return without it.
+       * @retval result::ok The mutex was locked.
+       */
+      result_t
+      internal_lock_ (bool is_relock);
 
       /**
        * @brief Internal function used to unlock the mutex.
@@ -624,8 +702,42 @@ namespace os
       result_t
       internal_unlock_ (thread* th);
 
+      /**
+       * @brief Internal function used to compute the inherited priority.
+       * @param th Pointer to the owner thread.
+       * @return The highest priority given by the mutexes owned by the
+       *  thread, or `thread::priority::none`.
+       */
+      static thread::priority_t
+      internal_owned_boost_ (thread* th);
+
+      /**
+       * @brief Internal function used to update the inherited priority.
+       * @param th Pointer to the owner thread; may be `nullptr`.
+       * @par Returns
+       *  Nothing.
+       */
+      static void
+      internal_update_inherited_ (thread* th);
+
+      /**
+       * @brief Internal function used when a waiter leaves without the mutex.
+       * @param woken_by_unlock The waiter was woken by `unlock()`.
+       * @par Returns
+       *  Nothing.
+       */
       void
-      internal_mark_owner_dead_ (void);
+      internal_leave_wait_ (bool woken_by_unlock);
+
+      /**
+       * @brief Internal function used to release the mutex of a thread
+       *  which terminates.
+       * @param th Pointer to the owner thread.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_release_dead_owner_ (thread* th);
 
       /**
        * @endcond
@@ -671,11 +783,15 @@ namespace os
       volatile thread::priority_t initial_prio_ceiling_
           = thread::priority::highest;
       volatile thread::priority_t prio_ceiling_ = thread::priority::highest;
+      // No longer used; the inherited priority is computed from the waiting
+      // lists. Kept only to preserve the layout, also known to the C API.
       volatile thread::priority_t boosted_prio_ = thread::priority::none;
 
       bool owner_dead_ = false;
       bool consistent_ = true;
       bool recoverable_ = true;
+      // When false, the lock functions ignore thread::interrupt().
+      bool interruptible_ = true;
 
       // Constants set during construction.
       const type_t type_; // normal, errorcheck, recursive
@@ -847,6 +963,16 @@ namespace os
     mutex::robustness (void)
     {
       return robustness_;
+    }
+
+    /**
+     * @details
+     * Always true for the mutexes which are not robust.
+     */
+    inline bool
+    mutex::is_consistent (void) const
+    {
+      return consistent_;
     }
 
     // ========================================================================

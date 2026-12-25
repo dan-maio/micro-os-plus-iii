@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -21,10 +21,15 @@
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/rtos/os-c-api.h>
 
+#include <cstring>
+
 // ----------------------------------------------------------------------------
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #endif
@@ -137,6 +142,8 @@ static_assert (sizeof (os_mutex_count_t) == sizeof (mutex::count_t),
                "adjust size of os_mutex_count_t");
 static_assert (alignof (os_mutex_count_t) == alignof (mutex::count_t),
                "adjust align of os_mutex_count_t");
+static_assert (static_cast<os_mutex_count_t> (-1) > 0,
+               "adjust sign of os_mutex_count_t");
 
 static_assert (sizeof (os_mutex_type_t) == sizeof (mutex::type_t),
                "adjust size of os_mutex_type_t");
@@ -246,6 +253,19 @@ static_assert (os_timer_once == timer::run::once, "adjust os_timer_once");
 static_assert (os_timer_periodic == timer::run::periodic,
                "adjust os_timer_periodic");
 
+static_assert (os_timer_state_undefined == timer::state::undefined,
+               "adjust os_timer_state_undefined");
+static_assert (os_timer_state_initialized == timer::state::initialized,
+               "adjust os_timer_state_initialized");
+static_assert (os_timer_state_running == timer::state::running,
+               "adjust os_timer_state_running");
+static_assert (os_timer_state_completed == timer::state::completed,
+               "adjust os_timer_state_completed");
+static_assert (os_timer_state_stopped == timer::state::stopped,
+               "adjust os_timer_state_stopped");
+static_assert (os_timer_state_destroyed == timer::state::destroyed,
+               "adjust os_timer_state_destroyed");
+
 static_assert (os_mutex_protocol_none == mutex::protocol::none,
                "adjust os_mutex_protocol_none");
 static_assert (os_mutex_protocol_inherit == mutex::protocol::inherit,
@@ -266,6 +286,21 @@ static_assert (os_mutex_type_recursive == mutex::type::recursive,
                "adjust os_mutex_type_recursive");
 static_assert (os_mutex_type_default == mutex::type::default_,
                "adjust os_mutex_type_default");
+
+static_assert (os_mutex_max_count == mutex::max_count,
+               "adjust os_mutex_max_count");
+static_assert (os_semaphore_max_count_value == semaphore::max_count_value,
+               "adjust os_semaphore_max_count_value");
+static_assert (os_mempool_max_size == memory_pool::max_size,
+               "adjust os_mempool_max_size");
+static_assert (os_mqueue_max_size == message_queue::max_size,
+               "adjust os_mqueue_max_size");
+static_assert (os_mqueue_max_msg_size == message_queue::max_msg_size,
+               "adjust os_mqueue_max_msg_size");
+static_assert (os_mqueue_default_priority == message_queue::default_priority,
+               "adjust os_mqueue_default_priority");
+static_assert (os_mqueue_max_priority == message_queue::max_priority,
+               "adjust os_mqueue_max_priority");
 
 #pragma GCC diagnostic pop
 
@@ -327,6 +362,9 @@ static_assert (offsetof (rtos::mutex::attributes, mx_type)
                "adjust os_mutex_attr_t members");
 static_assert (offsetof (rtos::mutex::attributes, mx_max_count)
                    == offsetof (os_mutex_attr_t, mx_max_count),
+               "adjust os_mutex_attr_t members");
+static_assert (offsetof (rtos::mutex::attributes, mx_interruptible)
+                   == offsetof (os_mutex_attr_t, mx_interruptible),
                "adjust os_mutex_attr_t members");
 
 static_assert (sizeof (rtos::condition_variable) == sizeof (os_condvar_t),
@@ -547,6 +585,23 @@ os_sched_stat_get_cpu_cycles (void)
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::scheduler::statistics::clear()
+ */
+void
+os_sched_stat_clear (void)
+{
+  scheduler::statistics::clear ();
+}
+
+#endif
+
 // ----------------------------------------------------------------------------
 
 /**
@@ -616,6 +671,10 @@ os_irq_uncritical_exit (os_irq_state_t state)
 #if defined(OS_HAS_INTERRUPTS_STACK) || defined(__DOXYGEN__)
 
 /**
+ * @details
+ * The address and the size of the stack are set when the scheduler
+ * starts; before this, the size is 0 and the address is null.
+ *
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -642,6 +701,18 @@ os_thread_t*
 os_this_thread (void)
 {
   return (os_thread_t*)&this_thread::thread ();
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::this_thread::yield()
+ */
+void
+os_this_thread_yield (void)
+{
+  this_thread::yield ();
 }
 
 /**
@@ -710,7 +781,38 @@ os_this_thread_flags_timed_wait (os_flags_mask_t mask,
 }
 
 /**
- * @warning Cannot be invoked from Interrupt Service Routines.
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::this_thread::flags_wait_until()
+ */
+os_result_t
+os_this_thread_flags_wait_until (os_flags_mask_t mask,
+                                 os_clock_timestamp_t timestamp,
+                                 os_clock_t* clock, os_flags_mask_t* oflags,
+                                 os_flags_mode_t mode)
+{
+  return (os_result_t)(clock == nullptr
+                           ? this_thread::flags_wait_until (mask, timestamp,
+                                                            oflags, mode)
+                           : this_thread::flags_wait_until (
+                                 mask, timestamp,
+                                 reinterpret_cast<rtos::clock&> (*clock),
+                                 oflags, mode));
+}
+
+/**
+ * @details
+ * The mask must not be zero; when `NDEBUG` is not defined a zero mask
+ * triggers an assertion, and when `NDEBUG` is defined the function
+ * returns `EINVAL`.
+ *
+ * @warning Cannot be invoked from Interrupt Service Routines;
+ * when `NDEBUG` is not defined an assertion fails, and when
+ * `NDEBUG` is defined the C++ implementation throws a
+ * `std::system_error` (or calls `abort()` if exceptions are disabled).
  *
  * @par For the complete definition, see
  *  @ref os::rtos::this_thread::flags_clear()
@@ -888,6 +990,34 @@ os_thread_set_priority (os_thread_t* thread, os_thread_prio_t prio)
 }
 
 /**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::priority_assigned()
+ */
+os_thread_prio_t
+os_thread_get_priority_assigned (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (os_thread_prio_t)(reinterpret_cast<rtos::thread&> (*thread))
+      .priority_assigned ();
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::priority_inherited()
+ */
+os_thread_prio_t
+os_thread_get_priority_inherited (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (os_thread_prio_t)(reinterpret_cast<rtos::thread&> (*thread))
+      .priority_inherited ();
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -915,6 +1045,45 @@ os_thread_join (os_thread_t* thread, void** exit_ptr)
 }
 
 /**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::detach()
+ */
+os_result_t
+os_thread_detach (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (os_result_t)(reinterpret_cast<rtos::thread&> (*thread)).detach ();
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::interrupt()
+ */
+bool
+os_thread_interrupt (os_thread_t* thread, bool interrupt)
+{
+  assert (thread != nullptr);
+  return (reinterpret_cast<rtos::thread&> (*thread)).interrupt (interrupt);
+}
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::interrupted()
+ */
+bool
+os_thread_is_interrupted (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (reinterpret_cast<rtos::thread&> (*thread)).interrupted ();
+}
+
+/**
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -928,6 +1097,11 @@ os_thread_resume (os_thread_t* thread)
 }
 
 /**
+ * @details
+ * The mask must not be zero; when `NDEBUG` is not defined a zero mask
+ * triggers an assertion, and when `NDEBUG` is defined the function
+ * returns `EINVAL`.
+ *
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -943,6 +1117,21 @@ os_thread_flags_raise (os_thread_t* thread, os_flags_mask_t mask,
 }
 
 /**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::flags_get()
+ */
+os_flags_mask_t
+os_thread_flags_get (os_thread_t* thread, os_flags_mask_t mask,
+                     os_flags_mode_t mode)
+{
+  assert (thread != nullptr);
+  return (os_flags_mask_t)(reinterpret_cast<rtos::thread&> (*thread))
+      .flags_get (mask, mode);
+}
+
+/**
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -954,6 +1143,19 @@ os_thread_get_state (os_thread_t* thread)
   assert (thread != nullptr);
   return reinterpret_cast<os_thread_state_t> (
       (reinterpret_cast<rtos::thread&> (*thread)).state ());
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::function_args()
+ */
+void*
+os_thread_get_function_args (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (reinterpret_cast<rtos::thread&> (*thread)).function_args ();
 }
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
@@ -1160,6 +1362,24 @@ os_thread_stat_get_cpu_cycles (os_thread_t* thread)
 }
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
+
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::statistics::clear()
+ */
+void
+os_thread_stat_clear (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  (reinterpret_cast<rtos::thread&> (*thread)).statistics ().clear ();
+}
+
+#endif
 
 // ----------------------------------------------------------------------------
 
@@ -1368,6 +1588,21 @@ os_clock_set_offset (os_clock_t* clock, os_clock_offset_t offset)
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
+ *  @ref os::rtos::clock::update_for_slept_time()
+ */
+os_clock_timestamp_t
+os_clock_update_for_slept_time (os_clock_t* clock,
+                                os_clock_duration_t duration)
+{
+  assert (clock != nullptr);
+  return (os_clock_timestamp_t)(reinterpret_cast<rtos::clock&> (*clock))
+      .update_for_slept_time (duration);
+}
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
  *  @ref os::rtos::sysclock
  */
 os_clock_t*
@@ -1415,6 +1650,18 @@ os_sysclock_now (void)
 }
 
 /**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::clock::steady_now()
+ */
+os_clock_timestamp_t
+os_sysclock_steady_now (void)
+{
+  return (os_clock_timestamp_t)sysclock.steady_now ();
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -1448,6 +1695,18 @@ os_result_t
 os_sysclock_wait_for (os_clock_duration_t timeout)
 {
   return (os_result_t)sysclock.wait_for (timeout);
+}
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::clock_highres::input_clock_frequency_hz()
+ */
+uint32_t
+os_hrclock_get_input_clock_frequency_hz (void)
+{
+  return hrclock.input_clock_frequency_hz ();
 }
 
 // ----------------------------------------------------------------------------
@@ -1491,6 +1750,14 @@ os_timer_attr_get_periodic (void)
 }
 
 /**
+ * @details
+ * If _attr_ is `NULL`, a one-shot timer is created, as with the C++
+ * constructor without attributes. To create a periodic timer, pass
+ * `os_timer_attr_get_periodic()`.
+ *
+ * @note Versions up to 7.1.0 created a periodic timer when _attr_ was
+ *  `NULL`; applications that relied on it must now pass
+ *  `os_timer_attr_get_periodic()`.
  * @note Must be paired with `os_timer_destruct()`.
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
@@ -1506,8 +1773,9 @@ os_timer_construct (os_timer_t* timer, const char* name,
   assert (timer != nullptr);
   if (attr == nullptr)
     {
-      // The C++ and CMSIS defaults are one-shot timers; only an explicit
-      // periodic attribute (os_timer_attr_get_periodic()) should repeat.
+      // Same default as the C++ API (one-shot). Releases up to 7.1.0
+      // created periodic timers here, which was wrong; use
+      // os_timer_attr_get_periodic() for periodic timers.
       attr = (const os_timer_attr_t*)&timer::once_initializer;
     }
   new (timer)
@@ -1535,7 +1803,14 @@ os_timer_destruct (os_timer_t* timer)
  * Dynamically allocate the timer object instance using the RTOS
  * system allocator and construct it.
  *
+ * If _attr_ is `NULL`, a one-shot timer is created, as with the C++
+ * constructor without attributes. To create a periodic timer, pass
+ * `os_timer_attr_get_periodic()`.
+ *
  * @note Equivalent of C++ `new timer(...)`.
+ * @note Versions up to 7.1.0 created a periodic timer when _attr_ was
+ *  `NULL`; applications that relied on it must now pass
+ *  `os_timer_attr_get_periodic()`.
  * @note Must be paired with `os_timer_delete()`.
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
@@ -1549,8 +1824,9 @@ os_timer_new (const char* name, os_timer_func_t function,
 {
   if (attr == nullptr)
     {
-      // The C++ and CMSIS defaults are one-shot timers; only an explicit
-      // periodic attribute (os_timer_attr_get_periodic()) should repeat.
+      // Same default as the C++ API (one-shot). Releases up to 7.1.0
+      // created periodic timers here, which was wrong; use
+      // os_timer_attr_get_periodic() for periodic timers.
       attr = (const os_timer_attr_t*)&timer::once_initializer;
     }
   return reinterpret_cast<os_timer_t*> (
@@ -1602,6 +1878,21 @@ os_timer_start (os_timer_t* timer, os_clock_duration_t period)
 {
   assert (timer != nullptr);
   return (os_result_t)(reinterpret_cast<rtos::timer&> (*timer)).start (period);
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::timer::start()
+ */
+os_result_t
+os_timer_start_interval (os_timer_t* timer, os_clock_duration_t first,
+                         os_clock_duration_t interval)
+{
+  assert (timer != nullptr);
+  return (os_result_t)(reinterpret_cast<rtos::timer&> (*timer))
+      .start (first, interval);
 }
 
 /**
@@ -1847,6 +2138,28 @@ os_mutex_timed_lock (os_mutex_t* mutex, os_clock_duration_t timeout)
   assert (mutex != nullptr);
   return (os_result_t)(reinterpret_cast<rtos::mutex&> (*mutex))
       .timed_lock (timeout);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::mutex::lock_until()
+ */
+os_result_t
+os_mutex_lock_until (os_mutex_t* mutex, os_clock_timestamp_t timestamp,
+                     os_clock_t* clock)
+{
+  assert (mutex != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<rtos::mutex&> (*mutex))
+                                 .lock_until (timestamp)
+                           : (reinterpret_cast<rtos::mutex&> (*mutex))
+                                 .lock_until (
+                                     timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock)));
 }
 
 /**
@@ -2133,6 +2446,32 @@ os_condvar_timed_wait (os_condvar_t* condvar, os_mutex_t* mutex,
   assert (condvar != nullptr);
   return (os_result_t)(reinterpret_cast<condition_variable&> (*condvar))
       .timed_wait (reinterpret_cast<rtos::mutex&> (*mutex), timeout);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::condition_variable::wait_until()
+ */
+os_result_t
+os_condvar_wait_until (os_condvar_t* condvar, os_mutex_t* mutex,
+                       os_clock_timestamp_t timestamp, os_clock_t* clock)
+{
+  assert (condvar != nullptr);
+  assert (mutex != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<condition_variable&> (*condvar))
+                                 .wait_until (
+                                     reinterpret_cast<rtos::mutex&> (*mutex),
+                                     timestamp)
+                           : (reinterpret_cast<condition_variable&> (*condvar))
+                                 .wait_until (
+                                     reinterpret_cast<rtos::mutex&> (*mutex),
+                                     timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock)));
 }
 
 // ----------------------------------------------------------------------------
@@ -2434,6 +2773,28 @@ os_semaphore_timed_wait (os_semaphore_t* semaphore,
 }
 
 /**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::semaphore::wait_until()
+ */
+os_result_t
+os_semaphore_wait_until (os_semaphore_t* semaphore,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock)
+{
+  assert (semaphore != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<rtos::semaphore&> (*semaphore))
+                                 .wait_until (timestamp)
+                           : (reinterpret_cast<rtos::semaphore&> (*semaphore))
+                                 .wait_until (
+                                     timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock)));
+}
+
+/**
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -2638,6 +2999,27 @@ os_mempool_timed_alloc (os_mempool_t* mempool, os_clock_duration_t timeout)
 {
   assert (mempool != nullptr);
   return (reinterpret_cast<memory_pool&> (*mempool)).timed_alloc (timeout);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory_pool::alloc_until()
+ */
+void*
+os_mempool_alloc_until (os_mempool_t* mempool, os_clock_timestamp_t timestamp,
+                        os_clock_t* clock)
+{
+  assert (mempool != nullptr);
+  return (
+      clock == nullptr
+          ? (reinterpret_cast<memory_pool&> (*mempool)).alloc_until (timestamp)
+          : (reinterpret_cast<memory_pool&> (*mempool))
+                .alloc_until (timestamp,
+                              reinterpret_cast<rtos::clock&> (*clock)));
 }
 
 /**
@@ -2899,6 +3281,30 @@ os_mqueue_timed_send (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
 }
 
 /**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::message_queue::send_until()
+ */
+os_result_t
+os_mqueue_send_until (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
+                      os_clock_timestamp_t timestamp, os_clock_t* clock,
+                      os_mqueue_prio_t mprio)
+{
+  assert (mqueue != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<message_queue&> (*mqueue))
+                                 .send_until (msg, nbytes, timestamp, mprio)
+                           : (reinterpret_cast<message_queue&> (*mqueue))
+                                 .send_until (
+                                     msg, nbytes, timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock),
+                                     mprio));
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -2941,6 +3347,30 @@ os_mqueue_timed_receive (os_mqueue_t* mqueue, void* msg, size_t nbytes,
   assert (mqueue != nullptr);
   return (os_result_t)(reinterpret_cast<message_queue&> (*mqueue))
       .timed_receive (msg, nbytes, timeout, mprio);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::message_queue::receive_until()
+ */
+os_result_t
+os_mqueue_receive_until (os_mqueue_t* mqueue, void* msg, size_t nbytes,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock,
+                         os_mqueue_prio_t* mprio)
+{
+  assert (mqueue != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<message_queue&> (*mqueue))
+                                 .receive_until (msg, nbytes, timestamp, mprio)
+                           : (reinterpret_cast<message_queue&> (*mqueue))
+                                 .receive_until (
+                                     msg, nbytes, timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock),
+                                     mprio));
 }
 
 /**
@@ -3175,6 +3605,35 @@ os_evflags_timed_wait (os_evflags_t* evflags, os_flags_mask_t mask,
 }
 
 /**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::event_flags::wait_until()
+ */
+os_result_t
+os_evflags_wait_until (os_evflags_t* evflags, os_flags_mask_t mask,
+                       os_clock_timestamp_t timestamp, os_clock_t* clock,
+                       os_flags_mask_t* oflags, os_flags_mode_t mode)
+{
+  assert (evflags != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<event_flags&> (*evflags))
+                                 .wait_until (mask, timestamp, oflags, mode)
+                           : (reinterpret_cast<event_flags&> (*evflags))
+                                 .wait_until (
+                                     mask, timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock),
+                                     oflags, mode));
+}
+
+/**
+ * @details
+ * The mask must not be zero; when `NDEBUG` is not defined a zero mask
+ * triggers an assertion, and when `NDEBUG` is defined the function
+ * returns `EINVAL`.
+ *
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -3190,6 +3649,11 @@ os_evflags_raise (os_evflags_t* evflags, os_flags_mask_t mask,
 }
 
 /**
+ * @details
+ * The mask must not be zero; when `NDEBUG` is not defined a zero mask
+ * triggers an assertion, and when `NDEBUG` is defined the function
+ * returns `EINVAL`.
+ *
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -3245,6 +3709,22 @@ os_memory_get_default (void)
 {
   return reinterpret_cast<os_memory_t*> (
       rtos::memory::get_default_resource ());
+}
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::name()
+ */
+const char*
+os_memory_get_name (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory)).name ();
+#pragma GCC diagnostic pop
 }
 
 /**
@@ -3360,6 +3840,24 @@ os_memory_get_allocated_bytes (os_memory_t* memory)
  * @warning Not thread safe, use a scheduler critical section to protect it.
  *
  * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::max_allocated_bytes()
+ */
+size_t
+os_memory_get_max_allocated_bytes (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
+      .max_allocated_bytes ();
+#pragma GCC diagnostic pop
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ * @warning Not thread safe, use a scheduler critical section to protect it.
+ *
+ * @par For the complete definition, see
  *  @ref os::rtos::memory::memory_resource::free_bytes()
  */
 size_t
@@ -3406,6 +3904,42 @@ os_memory_get_free_chunks (os_memory_t* memory)
 #pragma GCC diagnostic ignored "-Wcast-align"
   return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
       .free_chunks ();
+#pragma GCC diagnostic pop
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ * @warning Not thread safe, use a scheduler critical section to protect it.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::allocations()
+ */
+size_t
+os_memory_get_allocations (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
+      .allocations ();
+#pragma GCC diagnostic pop
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ * @warning Not thread safe, use a scheduler critical section to protect it.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::deallocations()
+ */
+size_t
+os_memory_get_deallocations (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
+      .deallocations ();
 #pragma GCC diagnostic pop
 }
 
@@ -3774,6 +4308,10 @@ osThreadGetPriority (osThreadId thread_id)
  * For a value of 1, the system waits until the next timer tick occurs.
  * That means that the actual time delay may be up to one timer tick less.
  *
+ * The same applies to the other relative timeouts, which may also be
+ * shorter by up to one tick. For a minimum delay of N ticks, wait for
+ * N + 1 ticks.
+ *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
 osStatus
@@ -3785,7 +4323,7 @@ osDelay (uint32_t millisec)
     }
 
   result_t res = sysclock.sleep_for (
-      clock_systick::ticks_cast (((uint64_t) millisec * 1000u)));
+      clock_systick::ticks_cast (((uint64_t)millisec * 1000u)));
 
   if (res == ETIMEDOUT)
     {
@@ -3834,7 +4372,7 @@ osWait (uint32_t millisec)
     }
 
   result_t res = sysclock.wait_for (
-      clock_systick::ticks_cast (((uint64_t) millisec * 1000u)));
+      clock_systick::ticks_cast (((uint64_t)millisec * 1000u)));
 
   // TODO: return events
   if (res == ETIMEDOUT)
@@ -3913,7 +4451,7 @@ osTimerStart (osTimerId timer_id, uint32_t millisec)
 
   result_t res
       = (reinterpret_cast<rtos::timer&> (*timer_id))
-            .start (clock_systick::ticks_cast (((uint64_t) millisec * 1000u)));
+            .start (clock_systick::ticks_cast (((uint64_t)millisec * 1000u)));
 
   if (res == result::ok)
     {
@@ -4097,7 +4635,7 @@ osSignalWait (int32_t signals, uint32_t millisec)
     {
       res = this_thread::flags_timed_wait (
           (flags::mask_t)signals,
-          clock_systick::ticks_cast (((uint64_t) millisec * 1000u)),
+          clock_systick::ticks_cast (((uint64_t)millisec * 1000u)),
           (flags::mask_t*)&event.value.signals);
     }
 
@@ -4208,7 +4746,7 @@ osMutexWait (osMutexId mutex_id, uint32_t millisec)
     {
       ret = (reinterpret_cast<rtos::mutex&> (*mutex_id))
                 .timed_lock (
-                    clock_systick::ticks_cast (((uint64_t) millisec * 1000u)));
+                    clock_systick::ticks_cast (((uint64_t)millisec * 1000u)));
       // osErrorTimeoutResource:
     }
 
@@ -4401,7 +4939,7 @@ osSemaphoreWait (osSemaphoreId semaphore_id, uint32_t millisec)
     {
       res = (reinterpret_cast<rtos::semaphore&> (*semaphore_id))
                 .timed_wait (
-                    clock_systick::ticks_cast (((uint64_t) millisec * 1000u)));
+                    clock_systick::ticks_cast (((uint64_t)millisec * 1000u)));
       if (res == ETIMEDOUT)
         {
           return 0;
@@ -4555,6 +5093,7 @@ osPoolCAlloc (osPoolId pool_id)
   ret = (reinterpret_cast<memory_pool&> (*pool_id)).try_alloc ();
   if (ret != nullptr)
     {
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       memset (ret, 0,
               (reinterpret_cast<memory_pool&> (*pool_id)).block_size ());
     }
@@ -4691,7 +5230,7 @@ osMessagePut (osMessageQId queue_id, uint32_t info, uint32_t millisec)
       res = (reinterpret_cast<message_queue&> (*queue_id))
                 .timed_send (
                     (const char*)&info, sizeof (uint32_t),
-                    clock_systick::ticks_cast (((uint64_t) millisec * 1000u)),
+                    clock_systick::ticks_cast (((uint64_t)millisec * 1000u)),
                     0);
       // osOK, osErrorTimeoutResource, osErrorParameter
     }
@@ -4754,6 +5293,11 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
   osEvent event;
   result_t res;
 
+  // The messages of the legacy queues have the size of a pointer
+  // (see `osMessageQDef()`), and the buffer of a receive cannot be smaller;
+  // `osMessagePut()` stores the 32-bit value in the first bytes.
+  void* item = nullptr;
+
   if (queue_id == nullptr)
     {
       event.status = osErrorParameter;
@@ -4768,14 +5312,13 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
           return event;
         }
       res = (reinterpret_cast<message_queue&> (*queue_id))
-                .receive ((char*)&event.value.v, sizeof (uint32_t), nullptr);
+                .receive ((char*)&item, sizeof (void*), nullptr);
       // result::event_message;
     }
   else if (millisec == 0)
     {
       res = (reinterpret_cast<message_queue&> (*queue_id))
-                .try_receive ((char*)&event.value.v, sizeof (uint32_t),
-                              nullptr);
+                .try_receive ((char*)&item, sizeof (void*), nullptr);
       // result::event_message when message;
       // result::ok when no meessage
     }
@@ -4788,8 +5331,8 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
         }
       res = (reinterpret_cast<message_queue&> (*queue_id))
                 .timed_receive (
-                    (char*)&event.value.v, sizeof (uint32_t),
-                    clock_systick::ticks_cast (((uint64_t) millisec * 1000u)),
+                    (char*)&item, sizeof (void*),
+                    clock_systick::ticks_cast (((uint64_t)millisec * 1000u)),
                     nullptr);
       // result::event_message when message;
       // result::event_timeout when timeout;
@@ -4797,7 +5340,8 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
 
   if (res == result::ok)
     {
-      // Message received, value.p contains the pointer to message.
+      // Message received, value.v contains the 32-bit value.
+      std::memcpy (&event.value.v, &item, sizeof (uint32_t));
       event.status = osEventMessage;
     }
   else if (res == ETIMEDOUT)
@@ -4927,7 +5471,7 @@ osMailAlloc (osMailQId mail_id, uint32_t millisec)
         }
       ret = (reinterpret_cast<memory_pool&> (mail_id->pool))
                 .timed_alloc (
-                    clock_systick::ticks_cast (((uint64_t) millisec * 1000u)));
+                    clock_systick::ticks_cast (((uint64_t)millisec * 1000u)));
     }
 #pragma GCC diagnostic pop
   return ret;
@@ -4967,6 +5511,7 @@ osMailCAlloc (osMailQId mail_id, uint32_t millisec)
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wstrict-aliasing"
 #endif
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       memset (ret, 0,
               (reinterpret_cast<memory_pool&> (mail_id->pool)).block_size ());
 #pragma GCC diagnostic pop
@@ -5090,7 +5635,7 @@ osMailGet (osMailQId mail_id, uint32_t millisec)
       res = (reinterpret_cast<message_queue&> (mail_id->queue))
                 .timed_receive (
                     (char*)&event.value.p, sizeof (void*),
-                    clock_systick::ticks_cast (((uint64_t) millisec * 1000u)),
+                    clock_systick::ticks_cast (((uint64_t)millisec * 1000u)),
                     nullptr);
       // osEventMail for ok, osEventTimeout
     }

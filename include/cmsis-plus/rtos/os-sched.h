@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -35,6 +35,12 @@
 
 // ----------------------------------------------------------------------------
 
+#if defined(OS_USE_SMP_SCHEDULER)
+// The index of the core that runs the caller, from the port.
+extern "C" unsigned
+port_cpu_id (void);
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
+
 namespace os
 {
   namespace rtos
@@ -51,15 +57,25 @@ namespace os
        */
       extern bool is_started_;
 
-      extern bool is_reschedule_pending;
+      // Do not use it directly; with several cores there is one for each
+      // core. Use `is_reschedule_pending()`, and the two functions which
+      // set and clear it.
+      extern bool internal_is_reschedule_pending_;
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
       extern bool is_preemptive_;
+      // Do not use them directly. The SMP ports read `current_thread_`;
+      // the core uses `current_thread()` and `internal_set_current_thread()`.
 #if defined(OS_USE_SMP_SCHEDULER)
       extern thread* volatile current_thread_[OS_NCPU];
+      // One for each core; use `internal_request_rotation()`.
+      extern bool internal_is_rotation_requested_[OS_NCPU];
 #else
       extern thread* volatile current_thread_;
+      // Use `internal_request_rotation()`.
+      extern bool internal_is_rotation_requested_;
 #endif /* defined(OS_USE_SMP_SCHEDULER) */
+      // Used by the core and by the ports.
       extern internal::ready_threads_list ready_threads_list_;
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
@@ -153,14 +169,98 @@ namespace os
       bool
       preemptive (bool state);
 
+      /**
+       * @brief Get the thread running on the current core.
+       * @par Parameters
+       *  None.
+       * @return Pointer to the current thread; in an interrupt handler,
+       *  pointer to the interrupted thread.
+       *
+       * @details
+       * The thread code should use `this_thread::thread()`, which returns
+       * a reference, and checks that it is not called from an interrupt
+       * handler. This function has no checks; it is intended for the
+       * interrupt handlers, the ports, and the instrumentation.
+       *
+       * The result is valid only after the scheduler was started. In a
+       * handler, the thread may no longer be the current one after the
+       * handler returns.
+       */
+      thread*
+      current_thread (void);
+
+      /**
+       * @brief Check if a context switch was requested, but not yet done.
+       * @par Parameters
+       *  None.
+       * @retval true A context switch is pending on the current core.
+       * @retval false No context switch is pending.
+       *
+       * @details
+       * A request remains pending while the scheduler is locked, while the
+       * interrupts are disabled, or until the interrupt handlers return.
+       *
+       * It is intended for the ports, and for the instrumentation; for
+       * example, when a handler returns, it tells if the scheduler runs
+       * next.
+       */
+      bool
+      is_reschedule_pending (void);
+
       // ----------------------------------------------------------------------
 
       /**
        * @cond ignore
        */
 
+      // Request a context switch; all the requests of the core are made
+      // with it, none with `port::scheduler::reschedule()`.
+      void
+      internal_reschedule (void);
+
+      // Called by the core, and by the ports which must delay a request
+      // that they already accepted.
+      void
+      internal_set_reschedule_pending (void);
+
+      // Called by the ports when they perform the context switch, before
+      // `internal_switch_threads()`.
+      void
+      internal_clear_reschedule_pending (void);
+
+      // Called by the ports, with the interrupts disabled, to select the
+      // next thread. The context of the old one must be already saved; see
+      // `port::scheduler::switch_stacks()`.
       void
       internal_switch_threads (void);
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+      // Called once by the ports, in `port::scheduler::start()`, with the
+      // interrupts disabled, to select the thread to be entered first.
+      void
+      internal_select_first_thread (void);
+
+      // Called by the idle thread, and by the ports before they wait for
+      // an interrupt.
+      bool
+      internal_is_any_thread_ready (void);
+
+      // Used only by the core, with the interrupts disabled, or before the
+      // scheduler is started.
+      void
+      internal_set_current_thread (thread* th);
+
+      // Used only by the core, by `this_thread::yield()` and by the clock
+      // tick, to place the running thread after the others of its priority
+      // at the next context switch.
+      void
+      internal_request_rotation (void);
+
+      // Called by the clock tick, to end the time slice of the running
+      // thread (round-robin).
+      void
+      internal_check_time_slice (void);
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       /**
        * @endcond
@@ -858,6 +958,121 @@ namespace os
         return port::scheduler::preemptive ();
 #endif
       }
+
+      /**
+       * @details
+       * Set when a context switch is requested, and cleared by the port when
+       * the switch is done.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      inline bool __attribute__ ((always_inline))
+      is_reschedule_pending (void)
+      {
+        return internal_is_reschedule_pending_;
+      }
+
+      /**
+       * @cond ignore
+       */
+
+      inline void __attribute__ ((always_inline))
+      internal_set_reschedule_pending (void)
+      {
+        internal_is_reschedule_pending_ = true;
+      }
+
+      inline void __attribute__ ((always_inline))
+      internal_clear_reschedule_pending (void)
+      {
+        internal_is_reschedule_pending_ = false;
+      }
+
+      /**
+       * @endcond
+       */
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+      /**
+       * @cond ignore
+       */
+
+      inline bool __attribute__ ((always_inline))
+      internal_is_any_thread_ready (void)
+      {
+        return !ready_threads_list_.empty ();
+      }
+
+      /**
+       * @details
+       * POSIX places the running thread at the tail of the list of its
+       * priority only when it yields, or when its time slice expires; when
+       * it is preempted, it is placed at the head, and continues before the
+       * other threads of its priority. The request is consumed by the next
+       * context switch, in `internal_switch_threads()`.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      inline void __attribute__ ((always_inline))
+      internal_request_rotation (void)
+      {
+#if defined(OS_USE_SMP_SCHEDULER)
+        internal_is_rotation_requested_[port_cpu_id ()] = true;
+#else
+        internal_is_rotation_requested_ = true;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
+      }
+
+      /**
+       * @endcond
+       */
+
+      /**
+       * @details
+       * Return the variable set by the context switches. Before the
+       * scheduler is started, it refers to the last thread created, or,
+       * before the first one, to an internal object, which is not a
+       * thread.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      inline thread* __attribute__ ((always_inline))
+      current_thread (void)
+      {
+#if defined(OS_USE_SMP_SCHEDULER)
+        // Read the core id and that core's current thread with this core's
+        // interrupts masked. With them enabled, a preemption between the
+        // two reads can move the caller to another core, and it would get
+        // back the thread now running on the core it left. The interrupts
+        // critical section also takes the kernel lock, recursively, so a
+        // caller already inside one pays nothing more.
+        interrupts::critical_section ics;
+        return current_thread_[port_cpu_id ()];
+#else
+        return current_thread_;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
+      }
+
+      /**
+       * @cond ignore
+       */
+
+      inline void __attribute__ ((always_inline))
+      internal_set_current_thread (thread* th)
+      {
+#if defined(OS_USE_SMP_SCHEDULER)
+        current_thread_[port_cpu_id ()] = th;
+#else
+        current_thread_ = th;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
+      }
+
+      /**
+       * @endcond
+       */
+
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       /**
        * @details

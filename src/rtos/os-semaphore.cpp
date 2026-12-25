@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -52,9 +52,9 @@ namespace os
      * @par POSIX compatibility
      *  No POSIX similar functionality identified, but inspired by POSIX
      *  attributes used in
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -108,9 +108,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `sem_t`
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -138,11 +138,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -218,11 +218,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_destroy.html)
+     * [`sem_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_destroy.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -300,6 +300,17 @@ namespace os
     }
 
     /**
+     * @details
+     * Called by `kill()`, for a thread which received the token from
+     * `post()`, but was killed before it returned.
+     */
+    void
+    semaphore::internal_release_grant_ (internal::suspended_thread_node& node)
+    {
+      static_cast<semaphore*> (node.object_)->post ();
+    }
+
+    /**
      * @endcond
      */
 
@@ -307,37 +318,33 @@ namespace os
      * @details
      * Perform a post operation on the semaphore, informing
      * the waiting consumers that one more resource is available.
-     * The semaphore count is incremented, up to max_value.
      *
-     * If the semaphore count resulting from this operation is
-     * positive, then no threads were blocked waiting for the
-     * semaphore to become unlocked.
+     * If no thread waits for the semaphore, the count is incremented,
+     * up to `max_value`; when it is already `max_value`, the function
+     * fails with `EAGAIN`.
      *
-     * If the count of the semaphore resulting from this operation
-     * is zero, then one of the threads blocked waiting for the
-     * semaphore shall be allowed to return successfully from its
-     * call to `wait()`.
+     * If threads wait for the semaphore, the count remains zero, and
+     * the token is given directly to the highest priority waiting
+     * thread; if more threads have that priority, to the one which
+     * has been waiting the longest. That thread returns successfully
+     * from its call to `wait()`, `timed_wait()`, or `try_wait()`
+     * (direct hand-off). Another thread, even with a higher priority,
+     * cannot take the token before it, for example with `try_wait()`.
+     * If the thread is killed before it returns, the token is posted
+     * again.
      *
-     * If the Process Scheduling option is supported, the thread
-     * to be unblocked shall be chosen in a manner appropriate to
-     * the scheduling policies and parameters in effect for the
-     * blocked threads. In the case of the schedulers SCHED_FIFO
-     * and SCHED_RR, the highest priority waiting thread shall
-     * be unblocked, and if there is more than one highest
-     * priority thread blocked waiting for the semaphore, then
-     * the highest priority thread that has been waiting the
-     * longest shall be unblocked. If the Process Scheduling
-     * option is not defined, the choice of a thread to unblock
-     * is unspecified. If the scheduling policy is SCHED_SPORADIC,
-     * the semantics are as per SCHED_FIFO.
+     * As a consequence, a binary semaphore used as a lock by threads
+     * which release it and take it again in a loop passes between them
+     * at each `post()`, with a context switch each time; use a mutex
+     * for locking.
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_post()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_post.html)
+     * [`sem_post()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_post.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @note Can be invoked from Interrupt Service Routines.
      *
@@ -365,18 +372,25 @@ namespace os
       // Don't call this from high priority interrupts.
       assert (port::interrupts::is_priority_valid ());
 
+      thread* granted;
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
-        if (count_ >= this->max_value_)
+        // If a thread waits, give it the token directly; the count remains
+        // zero.
+        granted = list_.grant_head (nullptr);
+        if (granted == nullptr)
           {
+            if (count_ >= this->max_value_)
+              {
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
-            trace::printf ("%s() @%p %s EAGAIN\n", __func__, this, name ());
+                trace::printf ("%s() @%p %s EAGAIN\n", __func__, this,
+                               name ());
 #endif
-            instrumentation::semaphore::post_retval (this, EAGAIN);
-            return EAGAIN;
-          }
+                instrumentation::semaphore::post_retval (this, EAGAIN);
+                return EAGAIN;
+              }
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -384,8 +398,9 @@ namespace os
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wvolatile"
 #endif
-        ++count_;
+            ++count_;
 #pragma GCC diagnostic pop
+          }
 
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
         trace::printf ("%s() @%p %s count %u\n", __func__, this, name (),
@@ -394,8 +409,10 @@ namespace os
         // ----- Exit critical section ----------------------------------------
       }
 
-      // Wake-up one thread.
-      list_.resume_one ();
+      if (granted != nullptr)
+        {
+          granted->resume ();
+        }
 
       instrumentation::semaphore::post_retval (this, result::ok);
       return result::ok;
@@ -419,16 +436,18 @@ namespace os
      * be locked and shall remain locked until the `post()`
      * function is executed and returns successfully.
      *
-     * The function is interruptible by the delivery of an external
-     * event (signal, thread cancel, etc).
+     * The function can be interrupted with `thread::interrupt()`.
+     * If `post()` gave the token to the thread before the interrupt
+     * was observed, the token is kept and the function returns
+     * `result::ok`.
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_wait()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_wait.html)
+     * [`sem_wait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_wait.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      *
@@ -477,7 +496,11 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      // post() may give the token directly to this thread; if it is killed
+      // before it returns, the token is posted again.
+      node.release_ = internal_release_grant_;
+      node.object_ = this;
 
       for (;;)
         {
@@ -491,6 +514,15 @@ namespace os
                 return result::ok;
               }
 
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (crt_thread.interrupted ())
+              {
+                instrumentation::semaphore::wait_retval (this, EINTR);
+                return EINTR;
+              }
+
             // Add this thread to the semaphore waiting list.
             scheduler::internal_link_node (
                 list_, node,
@@ -499,12 +531,22 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post().
           scheduler::internal_unlink_node (node);
 
+          // The token was given to this thread, so it is already taken,
+          // even if the thread was interrupted meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::semaphore::wait_retval (this, result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by post(), which gives the token, so
+          // there is no wake-up to pass on.
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
@@ -535,11 +577,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_trywait()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_trywait.html)
+     * [`sem_trywait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_trywait.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @note Can be invoked from Interrupt Service Routines.
      *
@@ -595,6 +637,11 @@ namespace os
      * function, this wait shall be terminated when the specified
      * timeout expires.
      *
+     * If `post()` gave the token to the thread, or if the semaphore has a
+     * token when the thread runs again, the function succeeds, even if the
+     * deadline passed meanwhile. A token given by `post()` is kept even if
+     * the thread was interrupted before it ran again.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
      * The resolution of the timeout shall be the resolution of the
@@ -611,11 +658,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_timedwait()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_timedwait.html)
+     * [`sem_timedwait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_timedwait.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the timeout is not expressed as an absolute time point, but
      * as a relative number of timer ticks (by default, the SysTick
@@ -626,6 +673,10 @@ namespace os
      *
      * @warning Applications using these functions may be subject to priority
      * inversion.
+     *
+     * @note The timeout is relative, so the name `wait_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `sem_timedwait()`, whose name is similar, has an absolute time.
      */
     result_t
     semaphore::timed_wait (clock::duration_t timeout)
@@ -658,6 +709,77 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_wait_ (
+          *clock_, clock_->steady_now () + timeout, false);
+      instrumentation::semaphore::timed_wait_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the semaphore.
+     * It is the same as `wait_until (timestamp, clock)`, with that clock.
+     */
+    result_t
+    semaphore::wait_until (clock::timestamp_t timestamp)
+    {
+      return wait_until (timestamp, *clock_);
+    }
+
+    /**
+     * @details
+     * If the semaphore cannot be locked immediately, wait until it is
+     * posted, or until `clk.now()` reaches the deadline. A deadline which
+     * already passed fails with `ETIMEDOUT` without waiting; the function
+     * never fails with a timeout if the semaphore can be locked
+     * immediately.
+     *
+     * On an adjustable clock, such as `rtclock`, the deadline follows the
+     * changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`sem_clockwait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_clockwait.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    semaphore::wait_until (clock::timestamp_t timestamp, clock& clk)
+    {
+#if defined(OS_TRACE_RTOS_SEMAPHORE)
+      trace::printf ("%s() @%p %s <%u\n", __func__, this, name (), count_);
+#endif
+
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+#if defined(OS_USE_RTOS_PORT_SEMAPHORE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      return port::semaphore::timed_wait (this, timeout);
+
+#else
+
+      return internal_timed_wait_ (clk, timestamp, true);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_SEMAPHORE)
+
+    /**
+     * @details
+     * The common part of `timed_wait()` and `wait_until()`.
+     */
+    result_t
+    semaphore::internal_timed_wait_ (clock& clk, clock::timestamp_t timestamp,
+                                     bool is_absolute)
+    {
       // Extra test before entering the loop, with its inherent weight.
       // Trade size for speed.
       {
@@ -666,7 +788,6 @@ namespace os
 
         if (internal_try_wait_ ())
           {
-            instrumentation::semaphore::timed_wait_retval (this, result::ok);
             return result::ok;
           }
         // ----- Exit critical section ----------------------------------------
@@ -677,14 +798,24 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      // post() may give the token directly to this thread; if it is killed
+      // before it returns, the token is posted again.
+      node.release_ = internal_release_grant_;
+      node.object_ = this;
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
+
+      // The deadline passed while the thread waited.
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -694,9 +825,26 @@ namespace os
 
             if (internal_try_wait_ ())
               {
-                instrumentation::semaphore::timed_wait_retval (this,
-                                                               result::ok);
                 return result::ok;
+              }
+
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (crt_thread.interrupted ())
+              {
+                return EINTR;
+              }
+
+            // Still not available after the deadline; there is no wake-up
+            // to pass on.
+            if (is_expired)
+              {
+#if defined(OS_TRACE_RTOS_SEMAPHORE)
+                trace::printf ("%s() ETIMEDOUT @%p %s\n", __func__, this,
+                               name ());
+#endif
+                return ETIMEDOUT;
               }
 
             // Add this thread to the semaphore waiting list,
@@ -708,54 +856,42 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post() and from the clock
           // timeout list, if not already removed by the timer.
           scheduler::internal_unlink_node (node, timeout_node);
 
+          // The token was given to this thread, so it is already taken,
+          // even if the deadline passed, or the thread was interrupted
+          // meanwhile.
+          if (node.is_granted_)
+            {
+              return result::ok;
+            }
+
+          // The thread was not resumed by post(), which gives the token, so
+          // there is no wake-up to pass on.
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Wuseless-cast"
+              trace::printf ("%s() EINTR @%p %s\n", __func__, this, name ());
 #endif
-              trace::printf ("%s(%u) EINTR @%p %s\n", __func__,
-                             static_cast<unsigned int> (timeout), this,
-                             name ());
-#pragma GCC diagnostic pop
-#endif
-              instrumentation::semaphore::timed_wait_retval (this, EINTR);
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-#if defined(OS_TRACE_RTOS_SEMAPHORE)
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Wuseless-cast"
-#endif
-              trace::printf ("%s(%u) ETIMEDOUT @%p %s\n", __func__,
-                             static_cast<unsigned int> (timeout), this,
-                             name ());
-#pragma GCC diagnostic pop
-#endif
-              instrumentation::semaphore::timed_wait_retval (this, ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::semaphore::timed_wait_retval (this, ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details
@@ -773,11 +909,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_getvalue()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_getvalue.html)
+     * [`sem_getvalue()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_getvalue.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @note Can be invoked from Interrupt Service Routines.
      */

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2018-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2018-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -21,10 +21,14 @@
 
 #include <cmsis-plus/posix/sys/ioctl.h>
 
+#include <algorithm>
 #include <cstring>
 #include <cassert>
 #include <cerrno>
 #include <cstdarg>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 
 // ----------------------------------------------------------------------------
 
@@ -38,6 +42,42 @@ namespace os
 {
   namespace posix
   {
+    /**
+     * @cond ignore
+     */
+
+    namespace
+    {
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif
+
+      // On 32-bit platforms, the size may not fit `std::size_t`.
+      uint64_t
+      device_size_bytes (block_device::blknum_t num_blocks,
+                         std::size_t block_size_bytes)
+      {
+        return static_cast<uint64_t> (num_blocks)
+               * static_cast<uint64_t> (block_size_bytes);
+      }
+
+#pragma GCC diagnostic pop
+
+      // Check if all the blocks are on the device; the sum may overflow.
+      bool
+      is_in_range (block_device::blknum_t blknum, std::size_t nblocks,
+                   block_device::blknum_t num_blocks)
+      {
+        return (blknum <= num_blocks) && (nblocks <= num_blocks - blknum);
+      }
+    } // namespace
+
+    /**
+     * @endcond
+     */
+
     // ========================================================================
 
     block_device::block_device (block_device_impl& impl, const char* name)
@@ -73,7 +113,7 @@ namespace os
                      blknum, nblocks, this);
 #endif
 
-      if (blknum + nblocks > impl ().num_blocks_)
+      if (!is_in_range (blknum, nblocks, impl ().num_blocks_))
         {
           errno = EINVAL;
 
@@ -106,7 +146,7 @@ namespace os
                      blknum, nblocks, this);
 #endif
 
-      if (blknum + nblocks > impl ().num_blocks_)
+      if (!is_in_range (blknum, nblocks, impl ().num_blocks_))
         {
           errno = EINVAL;
 
@@ -144,8 +184,6 @@ namespace os
           instrumentation::posix::block_device::vioctl_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       switch (static_cast<unsigned int> (request))
         {
@@ -197,14 +235,8 @@ namespace os
                 return -1;
               }
 
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Wuseless-cast"
-#endif
-            *sz = (static_cast<uint64_t> (
-                impl ().num_blocks_ * impl ().block_logical_size_bytes_));
-#pragma GCC diagnostic pop
+            *sz = device_size_bytes (impl ().num_blocks_,
+                                     impl ().block_logical_size_bytes_);
 
             instrumentation::posix::block_device::vioctl_retval (this, 0);
             return 0;
@@ -241,6 +273,13 @@ namespace os
 
     // ------------------------------------------------------------------------
 
+    /**
+     * @details
+     * The offset may be set beyond the end of the device, and is not
+     * necessarily aligned to a block; `read()` and `write()` check it.
+     *
+     * If the function fails, the offset remains unchanged.
+     */
     off_t
     block_device_impl::do_lseek (off_t offset, int whence)
     {
@@ -249,39 +288,58 @@ namespace os
                      whence, this);
 #endif
 
-      errno = 0;
-      off_t tmp = offset_;
-
+      uint64_t position = 0;
       switch (whence)
         {
         case SEEK_SET:
-          tmp = offset;
           break;
 
         case SEEK_CUR:
-          tmp += offset;
+          // Never negative.
+          position = static_cast<uint64_t> (offset_);
           break;
 
         case SEEK_END:
-          errno = EINVAL;
-          return -1;
+          position
+              = device_size_bytes (num_blocks_, block_logical_size_bytes_);
+          break;
 
         default:
           errno = EINVAL;
           return -1;
         }
 
-      if (tmp < 0)
+      // Adding a negative offset, converted to unsigned, subtracts it.
+      const uint64_t distance = static_cast<uint64_t> (offset);
+      if ((offset < 0) && (0 - distance > position))
         {
+          // POSIX: The resulting offset would be negative.
           errno = EINVAL;
           return -1;
         }
-      offset_ = tmp;
-      return tmp;
+
+      position += distance;
+      if (position
+          > static_cast<uint64_t> (std::numeric_limits<off_t>::max ()))
+        {
+          // POSIX: The resulting offset cannot be represented in `off_t`.
+          errno = EOVERFLOW;
+          return -1;
+        }
+
+      offset_ = static_cast<off_t> (position);
+      return offset_;
     }
 
     // ------------------------------------------------------------------------
 
+    /**
+     * @details
+     * The offset and the length must be multiples of the size of a block.
+     *
+     * At the end of the device, only the available blocks are read; after
+     * it, the function returns 0.
+     */
     ssize_t
     block_device_impl::do_read (void* buf, std::size_t nbyte)
     {
@@ -303,11 +361,12 @@ namespace os
       blknum_t blknum
           = static_cast<std::size_t> (offset_) / block_logical_size_bytes_;
 
-      if (blknum + nblocks > num_blocks_)
+      if (blknum >= num_blocks_)
         {
-          errno = EINVAL;
-          return -1;
+          // POSIX: At the end of the device, or after it.
+          return 0;
         }
+      nblocks = std::min (nblocks, num_blocks_ - blknum);
 
       ssize_t ret = do_read_block (buf, blknum, nblocks);
       if (ret >= 0)
@@ -317,6 +376,13 @@ namespace os
       return ret;
     }
 
+    /**
+     * @details
+     * The offset and the length must be multiples of the size of a block.
+     *
+     * At the end of the device, only the blocks for which there is room are
+     * written; after it, the function fails with `ENOSPC`.
+     */
     ssize_t
     block_device_impl::do_write (const void* buf, std::size_t nbyte)
     {
@@ -338,11 +404,13 @@ namespace os
       blknum_t blknum
           = static_cast<std::size_t> (offset_) / block_logical_size_bytes_;
 
-      if (blknum + nblocks > num_blocks_)
+      if (blknum >= num_blocks_)
         {
-          errno = EINVAL;
+          // POSIX: There is no room for any bytes to be written.
+          errno = ENOSPC;
           return -1;
         }
+      nblocks = std::min (nblocks, num_blocks_ - blknum);
 
       ssize_t ret = do_write_block (buf, blknum, nblocks);
       if (ret >= 0)

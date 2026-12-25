@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -20,6 +20,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -46,9 +49,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `pthread_mutexattr_t`
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -61,9 +64,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `pthread_mutexattr_t`
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -91,11 +94,32 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setprioceiling()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_getprioceiling.html)
+     * [`pthread_mutexattr_setprioceiling()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_getprioceiling.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
+     */
+
+    /**
+     * @var bool mutex::attributes::mx_interruptible
+     *
+     * @details
+     * The default value of this attribute is `true`: `lock()`,
+     * `timed_lock()`, and `lock_until()` return `EINTR` when the calling
+     * thread is interrupted with `thread::interrupt()`, before or while
+     * waiting for the mutex. When the attribute is `false`, the interrupt
+     * flag of the thread is ignored by these functions, which wait
+     * until the mutex is locked or the deadline expires, and never return
+     * `EINTR`; the flag remains set.
+     *
+     * @par POSIX compatibility
+     *  Extension. `pthread_mutex_lock()`, `pthread_mutex_timedlock()`,
+     *  and `pthread_mutex_clocklock()`
+     *  from
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  shall not return `EINTR`; a POSIX layer sets the attribute to
+     *  `false`.
      */
 
     /**
@@ -108,11 +132,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setprotocol()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_getprotocol.html)
+     * [`pthread_mutexattr_setprotocol()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_getprotocol.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the POSIX default is `mutex::protocol::none`.
      */
@@ -128,11 +152,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setrobust()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_setrobust.html)
+     * [`pthread_mutexattr_setrobust()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_setrobust.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -145,11 +169,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_settype()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_settype.html)
+     * [`pthread_mutexattr_settype()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_settype.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -233,11 +257,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setprotocol()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_getprotocol.html)
+     * [`pthread_mutexattr_setprotocol()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_getprotocol.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -253,15 +277,19 @@ namespace os
      * - `mutex::robustness::stalled`
      *
      *   No special actions are taken if the owner of the mutex
-     *  is terminated while holding the mutex lock. This can
-     *  lead to deadlocks if no other thread can unlock the mutex.
+     *  is terminated while holding the mutex lock, by any method. This
+     *  can lead to deadlocks, since no other thread can unlock the mutex.
      *  This is the default value.
+     *  The mutex remains locked, but has no owner, and `owner()` returns
+     *  `nullptr`; only `reset()`, or the destruction of the object, ends
+     *  this state.
      *
      * - `mutex::robustness::robust`
      *
      *   If the owning thread of a robust
-     *   mutex terminates while holding the mutex lock, the next
-     *   thread that acquires the mutex may be notified about the
+     *   mutex terminates while holding the mutex lock, by any method,
+     *   the mutex is released at once, and the next
+     *   thread that acquires the mutex is notified about the
      *   termination by the return value `EOWNERDEAD`. The notified
      *   thread can then attempt to mark the state protected by
      *   the mutex as consistent again by a call to
@@ -271,17 +299,18 @@ namespace os
      *   other threads. If the mutex is unlocked without a
      *   call to `mutex::consistent()`, it shall be in a
      *   permanently unusable state and all attempts to lock
-     *   the mutex shall fail with the error `ENOTRECOVERABLE`.
+     *   the mutex, including those already waiting, shall fail
+     *   with the error `ENOTRECOVERABLE`.
      *   The only permissible operations on such a mutex are
      *   `mutex::reset()` and the mutex destruction.
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setrobust()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_setrobust.html)
+     * [`pthread_mutexattr_setrobust()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_setrobust.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -304,11 +333,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_settype()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_settype.html)
+     * [`pthread_mutexattr_settype()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_settype.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -430,9 +459,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `pthread_mutex_t`
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -460,11 +489,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_init.html)
+     * [`pthread_mutex_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_init.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -497,11 +526,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_init.html)
+     * [`pthread_mutex_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_init.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -513,6 +542,8 @@ namespace os
           max_count_ ((attr.mx_type == type::recursive) ? attr.mx_max_count
                                                         : 1)
     {
+      interruptible_ = attr.mx_interruptible;
+
       using namespace os;
 
       instrumentation::mutex::create (this);
@@ -566,11 +597,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_destroy.html)
+     * [`pthread_mutex_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -606,16 +637,34 @@ namespace os
     void
     mutex::internal_init_ (void)
     {
+      thread* previous_owner = owner_;
+
       owner_ = nullptr;
       owner_links_.unlink ();
       count_ = 0;
       prio_ceiling_ = initial_prio_ceiling_;
-      boosted_prio_ = thread::priority::none;
       owner_dead_ = false;
       consistent_ = true;
       recoverable_ = true;
 
 #if !defined(OS_USE_RTOS_PORT_MUTEX)
+
+      if (previous_owner != nullptr)
+        {
+          // After reset(), the previous owner no longer owns this mutex,
+          // and does not inherit the priority of the waiting threads, or
+          // the ceiling.
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wdeprecated-volatile"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wvolatile"
+#endif
+          --(previous_owner->acquired_mutexes_);
+#pragma GCC diagnostic pop
+
+          internal_update_inherited_ (previous_owner);
+        }
 
       // Wake-up all threads, if any.
       // Need not be inside the critical section,
@@ -630,21 +679,48 @@ namespace os
      * Should be called from a scheduler critical section.
      */
     result_t
-    mutex::internal_try_lock_ (/* class */ thread* th)
+    mutex::internal_try_lock_ (/* class */ thread* th, bool ignore_ceiling)
     {
       // Save the initial owner for later protocol tests.
       thread* saved_owner = owner_;
 
+      // Prio ceiling must be at least the priority of the highest
+      // priority thread. Checked before anything is taken: a refused
+      // lock must not leave the mutex on the thread's list of owned
+      // mutexes, nor counted in acquired_mutexes_.
+      // POSIX: The error depends only on the priority of the calling thread,
+      // so this is checked when the function is called, even if another
+      // thread owns the mutex. It is not checked again after a wait: a
+      // priority which was raised meanwhile is accepted, since a thread
+      // refused after it was woken by unlock() would leave the other waiting
+      // threads blocked, with the mutex free.
+      if (protocol_ == protocol::protect && !ignore_ceiling
+          && saved_owner != th && th->priority () > prio_ceiling_)
+        {
+#if defined(OS_TRACE_RTOS_MUTEX)
+          trace::printf ("%s() EINVAL @%p %s \n", __func__, this, name ());
+#endif
+          return EINVAL;
+        }
+
       // First lock.
       if (owner_ == nullptr)
         {
-          // Prio ceiling must be at least the priority of the highest
-          // priority thread. Checked before anything is taken: a refused
-          // lock must not leave the mutex on the thread's list of owned
-          // mutexes, nor counted in acquired_mutexes_.
-          if (protocol_ == protocol::protect && th->priority () > prio_ceiling_)
+          // POSIX: If a robust mutex was unlocked without making its state
+          // consistent, all attempts to lock it shall fail with the error
+          // ENOTRECOVERABLE. Tested here, and not only when entering
+          // lock(), since this also applies to the threads which were
+          // already waiting. Such a mutex never has an owner.
+          if (!recoverable_)
             {
-              return EINVAL;
+              return ENOTRECOVERABLE;
+            }
+
+          // Without an owner, but with a count: the owner of a stalled mutex
+          // ended while holding it, and the mutex remains locked.
+          if (count_ != 0)
+            {
+              return EWOULDBLOCK;
             }
 
           // If the mutex has no owner, own it.
@@ -679,15 +755,13 @@ namespace os
               // blocked on any of these robust mutexes or not.
 
               // Boost priority.
-              boosted_prio_ = prio_ceiling_;
-              if (boosted_prio_ > owner_->priority_inherited ())
-                {
-                  // ----- Enter uncritical section ---------------------------
-                  scheduler::kernel_uncritical_section sucs;
-
-                  owner_->priority_inherited (boosted_prio_);
-                  // ----- Exit uncritical section ----------------------------
-                }
+              internal_update_inherited_ (th);
+            }
+          else if (protocol_ == protocol::inherit && !list_.empty ())
+            {
+              // Other threads already wait for this mutex; the new owner
+              // inherits their priority.
+              internal_update_inherited_ (th);
             }
 
 #if defined(OS_TRACE_RTOS_MUTEX)
@@ -760,106 +834,164 @@ namespace os
       else
         {
           // Try to lock when not owner (another thread requested the mutex).
-
-          // POSIX: When a thread makes a call to mutex::lock(), the mutex was
-          // initialised with the protocol attribute having the value
-          // mutex::protocol::inherit, when the calling thread is blocked
-          // because the mutex is owned by another thread, that owner thread
-          // shall inherit the priority level of the calling thread as long
-          // as it continues to own the mutex. The implementation shall
-          // update its execution priority to the maximum of its assigned
-          // priority and all its inherited priorities.
-          // Furthermore, if this owner thread itself becomes blocked on
-          // another mutex with the protocol attribute having the value
-          // mutex::protocol::inherit, the same priority inheritance effect
-          // shall be propagated to this other owner thread, in a recursive
-          // manner.
-          if (protocol_ == protocol::inherit)
-            {
-              thread::priority_t prio = th->priority ();
-              if ((boosted_prio_ == thread::priority::none)
-                  || (prio > boosted_prio_))
-                {
-                  boosted_prio_ = prio;
-                }
-
-              if (owner_links_.unlinked ())
-                {
-                  mutexes_list* th_list
-                      = reinterpret_cast<mutexes_list*> (&owner_->mutexes_);
-                  th_list->link (*this);
-                }
-
-              // Boost owner priority.
-              //
-              // The owner is captured HERE, while the kernel lock is still
-              // held, and the captured pointer -- not the member -- is the
-              // one dereferenced below.
-              //
-              // The reason is the uncritical section itself: it releases the
-              // kernel lock (`priority_inherited()` ends in a yield, which
-              // must not run scheduler-locked), and while it is open the
-              // owner can finish its own `unlock()` on another CPU.
-              // `internal_unlock_()` ends by setting `owner_` to nullptr, so
-              // re-reading the member after the section -- which is exactly
-              // what `owner_->priority_inherited(...)` compiles to -- then
-              // dereferences a null pointer.
-              //
-              // Every SMP port has this window. It was found on the POSIX
-              // host port, where `scheduler::unlock()`/`lock()` is two
-              // `pthread_sigmask()` system calls rather than a handful of
-              // instructions: that widens the window enough to turn a rare
-              // race into the common case (smp_test2 faulted in 21 runs out
-              // of 25 on four CPUs).
-              /* class */ thread* owner = owner_;
-
-              if ((owner != nullptr)
-                  && (boosted_prio_ > owner->priority_inherited ()))
-                {
-                  {
-                    // ----- Enter uncritical section -------------------------
-                    scheduler::kernel_uncritical_section sucs;
-
-                    // Still the owner? If it released the mutex while this
-                    // section was open there is nothing to inherit, and
-                    // boosting it anyway would leave behind an inherited
-                    // priority that no later unlock() would ever clear.
-                    if (owner_ == owner)
-                      {
-                        owner->priority_inherited (boosted_prio_);
-                      }
-                    // ----- Exit uncritical section --------------------------
-                  }
-
-                  // Released while the section was open? Then that unlock()
-                  // found no waiter to hand the mutex to, and blocking now
-                  // would wait for a wake-up that already happened. Decide
-                  // again, back under the lock.
-                  if (owner_ != owner)
-                    {
-                      return internal_try_lock_ (th);
-                    }
-                }
-
+          // With the inherit protocol, the owner inherits the priority of
+          // this thread only if it blocks, not when the function is called
+          // by try_lock(); see `internal_update_inherited_()`.
 #if defined(OS_TRACE_RTOS_MUTEX)
-              trace::printf ("%s() @%p %s boost %u by %p %s \n", __func__,
-                             this, name (), boosted_prio_, th, th->name ());
+          trace::printf ("%s() @%p %s EWOULDBLOCK by %p %s\n", __func__, this,
+                         name (), th, th->name ());
 #endif
-
-              return EWOULDBLOCK;
-            }
         }
 
       // Block anyway.
       return EWOULDBLOCK;
     }
 
+    // Must be called in a scheduler critical section.
+    thread::priority_t
+    mutex::internal_owned_boost_ (thread* th)
+    {
+      mutexes_list* thread_mutexes
+          = reinterpret_cast<mutexes_list*> (&th->mutexes_);
+
+      thread::priority_t max_prio = thread::priority::none;
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Waggregate-return"
+#endif
+      for (auto&& mx : *thread_mutexes)
+        {
+          thread::priority_t prio = thread::priority::none;
+          if (mx.protocol_ == protocol::protect)
+            {
+              prio = mx.prio_ceiling_;
+            }
+          else if (mx.protocol_ == protocol::inherit)
+            {
+              // ----- Enter critical section ---------------------------------
+              interrupts::critical_section ics;
+
+              // The list is ordered by priority.
+              if (!mx.list_.empty ())
+                {
+                  prio = mx.list_.head ()->thread_->priority ();
+                }
+              // ----- Exit critical section ----------------------------------
+            }
+
+          if (prio > max_prio)
+            {
+              max_prio = prio;
+            }
+        }
+#pragma GCC diagnostic pop
+
+      return max_prio;
+    }
+
+    /*
+     * Must be called in a scheduler critical section, each time when the
+     * answer may be different: a thread starts or ends to wait for a mutex,
+     * a mutex is locked or unlocked, or the priority of a waiting thread
+     * changes.
+     *
+     * POSIX: When a thread makes a call to mutex::lock(), the mutex was
+     * initialised with the protocol attribute having the value
+     * mutex::protocol::inherit, when the calling thread is blocked
+     * because the mutex is owned by another thread, that owner thread
+     * shall inherit the priority level of the calling thread as long
+     * as it continues to own the mutex. The implementation shall
+     * update its execution priority to the maximum of its assigned
+     * priority and all its inherited priorities.
+     * Furthermore, if this owner thread itself becomes blocked on
+     * another mutex with the protocol attribute having the value
+     * mutex::protocol::inherit, the same priority inheritance effect
+     * shall be propagated to this other owner thread, in a recursive
+     * manner.
+     *
+     * The priority is always computed from the waiting lists, for both
+     * higher and lower values. The loop ends when a priority does not
+     * change. This also happens when the threads wait for each other in a
+     * circle (a deadlock), since along it the priorities change only in one
+     * direction.
+     */
+    void
+    mutex::internal_update_inherited_ (thread* th)
+    {
+      bool is_changed = false;
+
+      while (th != nullptr)
+        {
+          thread::priority_t prio = internal_owned_boost_ (th);
+          if (prio == th->prio_inherited_)
+            {
+              break;
+            }
+
+          instrumentation::thread::priority_inherited_set (th, prio);
+
+#if defined(OS_TRACE_RTOS_MUTEX)
+          trace::printf ("%s() %u @%p %s\n", __func__, prio, th, th->name ());
+#endif
+
+          thread::priority_t prio_before = th->priority ();
+          th->prio_inherited_ = prio;
+
+          thread* next = nullptr;
+          if (th->priority () != prio_before)
+            {
+              is_changed = true;
+              // If this thread also waits for a mutex, continue with the
+              // owner of that mutex.
+              next = th->internal_priority_changed_ ();
+            }
+
+          instrumentation::thread::priority_inherited_set_retval (th,
+                                                                  result::ok);
+          th = next;
+        }
+
+      if (is_changed)
+        {
+          // Delayed until the end of the critical section.
+          thread::internal_reschedule_if_higher_ ();
+        }
+    }
+
+    // Called by a waiter which leaves lock() or timed_lock() without
+    // the mutex (EINTR, ETIMEDOUT), after its nodes were unlinked.
+    void
+    mutex::internal_leave_wait_ (bool woken_by_unlock)
+    {
+      // ----- Enter critical section -----------------------------------------
+      scheduler::kernel_critical_section scs;
+
+      // unlock() wakes a single waiter and does not hand the mutex
+      // over. If this thread was that waiter and leaves without the
+      // mutex, pass the wake-up on, otherwise the other waiters would
+      // stay blocked on a free mutex.
+      if (woken_by_unlock && owner_ == nullptr)
+        {
+          list_.resume_one ();
+        }
+
+      if (protocol_ == protocol::inherit)
+        {
+          // The owner, if any, no longer inherits the priority of this
+          // thread, but that of the remaining waiting threads.
+          internal_update_inherited_ (owner_);
+        }
+      // ----- Exit critical section ------------------------------------------
+    }
+
     result_t
     mutex::internal_unlock_ (thread* th)
     {
+      // Such a mutex never has an owner.
       if (!recoverable_)
         {
-          return ENOTRECOVERABLE;
+          return EPERM;
         }
 
       {
@@ -901,42 +1033,14 @@ namespace os
             // not linked.
             owner_links_.unlink ();
 
-            if (boosted_prio_ != thread::priority::none)
+            if (th->prio_inherited_ != thread::priority::none)
               {
-                mutexes_list* thread_mutexes
-                    = reinterpret_cast<mutexes_list*> (&owner_->mutexes_);
-
-                thread::priority_t inherited_prio = thread::priority::none;
-                if (!thread_mutexes->empty ())
-                  {
-                    // If the owner thread acquired other mutexes too,
-                    // compute the maximum boosted priority.
-                    thread::priority_t max_prio = 0;
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Waggregate-return"
-#endif
-                    for (auto&& mx : *thread_mutexes)
-                      {
-                        if (mx.boosted_prio_ > max_prio)
-                          {
-                            max_prio = mx.boosted_prio_;
-                          }
-                      }
-#pragma GCC diagnostic pop
-                    if (max_prio > 0)
-                      {
-                        inherited_prio = max_prio;
-                      }
-                  }
-                // Delayed until end of critical section.
-                owner_->priority_inherited (inherited_prio);
-                boosted_prio_ = thread::priority::none;
+                // This mutex no longer counts; if the thread acquired other
+                // mutexes too, it keeps the highest priority given by them.
+                // The context switch is delayed until the end of the
+                // critical section.
+                internal_update_inherited_ (th);
               }
-
-            // Delayed until end of critical section.
-            list_.resume_one ();
 
             // Finally release the mutex.
             owner_ = nullptr;
@@ -958,51 +1062,73 @@ namespace os
                 if (!consistent_)
                   {
                     recoverable_ = false;
+
+                    // There will be no other unlock(), so all the waiting
+                    // threads must be told, not only the first one.
+                    // Delayed until end of critical section.
+                    list_.resume_all ();
+
                     return ENOTRECOVERABLE;
                   }
               }
 
+            // Delayed until end of critical section.
+            list_.resume_one ();
+
             return result::ok;
           }
 
-        // Not owner, or not locked.
-        if (type_ == type::errorcheck || type_ == type::recursive
-            || robustness_ == robustness::robust)
-          {
+          // Not owner, or not locked. For a normal mutex which is not robust
+          // the behaviour is undefined, but the error is reported too.
 #if defined(OS_TRACE_RTOS_MUTEX)
-            trace::printf ("%s() EPERM @%p %s \n", __func__, this, name ());
+        trace::printf ("%s() EPERM @%p %s \n", __func__, this, name ());
 #endif
-            return EPERM;
-          }
-
-          // Normal no-robust mutexes owned by other threads have
-          // undefined behaviour.
-
-#if defined(OS_TRACE_RTOS_MUTEX)
-        trace::printf ("%s() ENOTRECOVERABLE @%p %s \n", __func__, this,
-                       name ());
-#endif
-        return ENOTRECOVERABLE;
+        return EPERM;
         // ----- Exit critical section ----------------------------------------
       }
     }
 
     // Called from thread termination, in a critical section.
     void
-    mutex::internal_mark_owner_dead_ (void)
+    mutex::internal_release_dead_owner_ (thread* th)
     {
-      // May return error if not the rightful owner.
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("%s() @%p %s\n", __func__, this, name ());
 
-      if (robustness_ == mutex::robustness::robust)
+      // No special action for a stalled mutex: it remains locked. The owner
+      // is forgotten, since the thread object may be destroyed, and its
+      // memory reused; the count, not zero, tells that the mutex is locked.
+      if (robustness_ != mutex::robustness::robust)
         {
-          // If the owning thread of a robust mutex terminates
-          // while holding the mutex lock, the next thread that
-          // acquires the mutex may be notified about the termination
-          // by the return value EOWNERDEAD.
-          owner_dead_ = true;
-          consistent_ = false;
+          owner_ = nullptr;
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wdeprecated-volatile"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wvolatile"
+#endif
+          --(th->acquired_mutexes_);
+#pragma GCC diagnostic pop
+          return;
         }
+
+      // A recursive mutex is released completely, regardless how many times
+      // it was locked.
+      count_ = 1;
+
+      // The thread did not abandon the state with unlock(), so the mutex must
+      // remain recoverable, even if the previous owner also terminated, and
+      // this one did not call consistent() yet.
+      owner_dead_ = false;
+      internal_unlock_ (th);
+
+      // A waiting thread may already be ready, but it cannot run, and cannot
+      // see the mutex, before the end of the critical section.
+      // If the owning thread of a robust mutex terminates while holding the
+      // mutex lock, the next thread that acquires the mutex may be notified
+      // about the termination by the return value EOWNERDEAD.
+      owner_dead_ = true;
+      consistent_ = false;
     }
 
     /**
@@ -1045,18 +1171,37 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_lock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_lock.html)
+     * [`pthread_mutex_lock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_lock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t
     mutex::lock (void)
     {
+      return internal_lock_ (false);
+    }
+
+    /**
+     * @cond ignore
+     */
+
+    // Called by lock(), and by the waits on condition variables, to lock the
+    // mutex again. POSIX: Upon successful return, the mutex shall be owned by
+    // the calling thread, and the wait shall not return EINTR. Therefore, in
+    // the second case, continue to wait if interrupt() is called; the only
+    // error returned without the mutex is ENOTRECOVERABLE.
+    result_t
+    mutex::internal_lock_ (bool is_relock)
+    {
       using namespace os;
+
+#if defined(OS_USE_RTOS_PORT_MUTEX)
+      (void)is_relock;
+#endif
 
       instrumentation::mutex::lock (this);
 
@@ -1092,8 +1237,11 @@ namespace os
         // ----- Enter critical section ---------------------------------------
         scheduler::kernel_critical_section scs;
 
-        res = internal_try_lock_ (&crt_thread);
-        if (res != EWOULDBLOCK)
+        res = internal_try_lock_ (&crt_thread, is_relock);
+        // A recursive mutex at its limit returns EAGAIN to its owner,
+        // which equals EWOULDBLOCK, and the owner must not wait.
+        if (res != EWOULDBLOCK
+            || (type_ == type::recursive && owner_ == &crt_thread))
           {
             instrumentation::mutex::lock_retval (this, res);
             return res;
@@ -1104,7 +1252,11 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      if (protocol_ == protocol::inherit)
+        {
+          node.mutex_ = this;
+        }
 
       for (;;)
         {
@@ -1112,11 +1264,24 @@ namespace os
             // ----- Enter critical section -----------------------------------
             scheduler::kernel_critical_section scs;
 
-            res = internal_try_lock_ (&crt_thread);
+            // The ceiling was checked above, do not check it again.
+            res = internal_try_lock_ (&crt_thread, true);
             if (res != EWOULDBLOCK)
               {
                 instrumentation::mutex::lock_retval (this, res);
                 return res;
+              }
+
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (!is_relock && interruptible_ && crt_thread.interrupted ())
+              {
+                // The thread may have waited before; the owner no longer
+                // inherits its priority.
+                internal_leave_wait_ (false);
+                instrumentation::mutex::lock_retval (this, EINTR);
+                return EINTR;
               }
 
             {
@@ -1129,20 +1294,32 @@ namespace os
               // state::suspended set in above link().
               // ----- Exit critical section ------------------------------
             }
+
+            if (protocol_ == protocol::inherit)
+              {
+                // This thread is now blocked, so the owner inherits its
+                // priority.
+                internal_update_inherited_ (owner_);
+              }
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
-          // Remove the thread from the semaphore waiting list,
-          // if not already removed by unlock().
-          scheduler::internal_unlink_node (node);
+          // Remove the thread from the mutex waiting list,
+          // if not already removed by unlock(), which wakes a single
+          // waiter by removing it.
+          bool woken_by_unlock = scheduler::internal_unlink_node (node);
 
-          if (crt_thread.interrupted ())
+          // When locked again after a wait on a condition variable, an
+          // interrupt() is only a spurious wake-up, and the flag remains set.
+          if (!is_relock && interruptible_ && crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MUTEX)
               trace::printf ("%s() EINTR @%p %s\n", __func__, this, name ());
 #endif
+              internal_leave_wait_ (woken_by_unlock);
+
               instrumentation::mutex::lock_retval (this, EINTR);
               return EINTR;
             }
@@ -1154,6 +1331,10 @@ namespace os
 
 #endif
     }
+
+    /**
+     * @endcond
+     */
 
     /**
      * @details
@@ -1179,11 +1360,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_trylock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_trylock.html)
+     * [`pthread_mutex_trylock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_trylock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - for consistency reasons, EWOULDBLOCK is used, instead of EBUSY
      *
@@ -1242,6 +1423,9 @@ namespace os
      * unlock the mutex, this wait shall be terminated when the specified
      * timeout expires.
      *
+     * If the mutex is free when the thread runs again, the function
+     * succeeds, even if the deadline passed meanwhile.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
      * The resolution of the timeout shall be the resolution of the
@@ -1265,17 +1449,22 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_timedlock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_timedlock.html)
+     * [`pthread_mutex_timedlock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_timedlock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the timeout is not expressed as an absolute time point, but
      * as a relative number of timer ticks (by default, the SysTick
      * clock for Cortex-M).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `lock_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `pthread_mutex_timedlock()`, whose name is similar, has an absolute
+     * time.
      */
     result_t
     mutex::timed_lock (clock::duration_t timeout)
@@ -1314,6 +1503,76 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_lock_ (
+          *clock_, clock_->steady_now () + timeout, false);
+      instrumentation::mutex::timed_lock_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `lock_until (…, clock)`, with that clock.
+     */
+    result_t
+    mutex::lock_until (clock::timestamp_t timestamp)
+    {
+      return lock_until (timestamp, *clock_);
+    }
+
+    /**
+     * @details
+     * Same as `timed_lock()`, but the deadline is an absolute time. A deadline
+     * which already passed fails with `ETIMEDOUT` without waiting; the
+     * function never fails with a timeout if the mutex can be locked
+     * immediately. On an adjustable clock, such as `rtclock`, the deadline
+     * follows the changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`pthread_mutex_clocklock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_clocklock.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    mutex::lock_until (clock::timestamp_t timestamp, clock& clk)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't try to lock a non-recursive mutex again.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+      if (!recoverable_)
+        {
+          return ENOTRECOVERABLE;
+        }
+
+#if defined(OS_USE_RTOS_PORT_MUTEX)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      result_t res = port::mutex::timed_lock (this, timeout);
+      return res;
+
+#else
+
+      return internal_timed_lock_ (clk, timestamp, true);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_MUTEX)
+
+    /**
+     * @details
+     * The common part of `timed_lock()` and `lock_until()`.
+     */
+    result_t
+    mutex::internal_timed_lock_ (clock& clk, clock::timestamp_t timestamp,
+                                 bool is_absolute)
+    {
       thread& crt_thread = this_thread::thread ();
 
       result_t res;
@@ -1325,9 +1584,10 @@ namespace os
         scheduler::kernel_critical_section scs;
 
         res = internal_try_lock_ (&crt_thread);
-        if (res != EWOULDBLOCK)
+        // As in internal_lock_(), the owner must not wait.
+        if (res != EWOULDBLOCK
+            || (type_ == type::recursive && owner_ == &crt_thread))
           {
-            instrumentation::mutex::timed_lock_retval (this, res);
             return res;
           }
         // ----- Exit critical section ----------------------------------------
@@ -1336,14 +1596,24 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
+      if (protocol_ == protocol::inherit)
+        {
+          node.mutex_ = this;
+        }
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
+
+      // The deadline passed while the thread waited.
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -1351,11 +1621,36 @@ namespace os
             // ----- Enter critical section -----------------------------------
             scheduler::kernel_critical_section scs;
 
-            res = internal_try_lock_ (&crt_thread);
+            // The ceiling was checked above, do not check it again.
+            res = internal_try_lock_ (&crt_thread, true);
             if (res != EWOULDBLOCK)
               {
-                instrumentation::mutex::timed_lock_retval (this, res);
                 return res;
+              }
+
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (interruptible_ && crt_thread.interrupted ())
+              {
+                // The thread may have waited before; the owner no longer
+                // inherits its priority.
+                internal_leave_wait_ (false);
+                return EINTR;
+              }
+
+            // Still not available after the deadline; there is no wake-up
+            // to pass on.
+            if (is_expired)
+              {
+#if defined(OS_TRACE_RTOS_MUTEX)
+                trace::printf ("%s() ETIMEDOUT @%p %s \n", __func__, this,
+                               name ());
+#endif
+                // The owner no longer inherits the priority of this thread.
+                internal_leave_wait_ (false);
+
+                return ETIMEDOUT;
               }
 
             {
@@ -1370,74 +1665,46 @@ namespace os
               // state::suspended set in above link().
               // ----- Exit critical section ------------------------------
             }
+
+            if (protocol_ == protocol::inherit)
+              {
+                // This thread is now blocked, so the owner inherits its
+                // priority.
+                internal_update_inherited_ (owner_);
+              }
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
-          // Remove the thread from the semaphore waiting list,
-          // if not already removed by unlock() and from the clock
-          // timeout list, if not already removed by the timer.
-          scheduler::internal_unlink_node (node, timeout_node);
+          // Remove the thread from the mutex waiting list,
+          // if not already removed by unlock() (which wakes a single
+          // waiter by removing it), and from the clock timeout list,
+          // if not already removed by the timer.
+          bool woken_by_unlock
+              = scheduler::internal_unlink_node (node, timeout_node);
 
-          res = result::ok;
-
-          if (crt_thread.interrupted ())
+          if (interruptible_ && crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MUTEX)
               trace::printf ("%s() EINTR @%p %s \n", __func__, this, name ());
 #endif
-              res = EINTR;
-            }
-          else if (clock_->steady_now () >= timeout_timestamp)
-            {
-#if defined(OS_TRACE_RTOS_MUTEX)
-              trace::printf ("%s() ETIMEDOUT @%p %s \n", __func__, this,
-                             name ());
-#endif
-              res = ETIMEDOUT;
-            }
-          if (res != result::ok)
-            {
-              if (boosted_prio_ != thread::priority::none)
-                {
-                  // If the priority was boosted, it must be restored
-                  // to the highest priority of the waiting threads, if any.
+              internal_leave_wait_ (woken_by_unlock);
 
-                  thread::priority_t max_prio = thread::priority::none;
-
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Waggregate-return"
-#endif
-                  for (auto&& th : list_)
-                    {
-                      thread::priority_t prio = th.priority ();
-                      if (prio > max_prio)
-                        {
-                          max_prio = prio;
-                        }
-                    }
-#pragma GCC diagnostic pop
-
-                  if (max_prio != thread::priority::none)
-                    {
-                      boosted_prio_ = max_prio;
-                      owner_->priority (boosted_prio_);
-                    }
-                }
-              instrumentation::mutex::timed_lock_retval (this, res);
-              return res;
+              return EINTR;
             }
+
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::mutex::timed_lock_retval (this, ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details
@@ -1454,11 +1721,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_unlock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_unlock.html)
+     * [`pthread_mutex_unlock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_unlock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1499,11 +1766,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_getprioceiling()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_getprioceiling.html)
+     * [`pthread_mutex_getprioceiling()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_getprioceiling.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1532,7 +1799,9 @@ namespace os
      * @details
      * Attempt to lock the mutex as if by a call to `lock()`,
      * except that the process of locking the mutex need not adhere
-     * to the priority protect protocol. On acquiring the mutex
+     * to the priority protect protocol; the priority of the calling
+     * thread may be higher than the present ceiling, and `EINTR` is
+     * never returned. On acquiring the mutex
      * it shall change the mutex's priority ceiling and then
      * release the mutex as if by a call to `unlock()`.
      * When the change is successful, the previous value of
@@ -1543,11 +1812,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_setprioceiling()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_setprioceiling.html)
+     * [`pthread_mutex_setprioceiling()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_setprioceiling.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1574,8 +1843,10 @@ namespace os
 
 #else
 
-      // TODO: lock() must not adhere to the priority protocol.
-      result_t res = lock ();
+      // Lock without testing the ceiling, and without returning EINTR, as
+      // POSIX requires: the calling thread may have a priority higher
+      // than the present ceiling, which is probably why it changes it.
+      result_t res = internal_lock_ (true);
       if (res != result::ok)
         {
           instrumentation::mutex::prio_ceiling_set_retval (this, res);
@@ -1620,11 +1891,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_consistent()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_consistent.html)
+     * [`pthread_mutex_consistent()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_consistent.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

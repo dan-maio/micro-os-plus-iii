@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -27,9 +27,7 @@
 #include <cmsis-plus/rtos/internal/os-flags.h>
 #include <cmsis-plus/diag/instrumentation.h>
 
-#include <cmsis-plus/os-bare-metal.h>
-
-#if !defined(OS_BARE_METAL)
+#if !defined(OS_IS_CROSS_BUILD)
 #include <memory>
 #endif
 
@@ -39,6 +37,9 @@
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
 #pragma clang diagnostic ignored "-Wdocumentation-unknown-command"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -176,6 +177,9 @@ namespace os
        * @retval EINVAL The mask is outside of the permitted range.
        * @retval EINTR The operation was interrupted.
        * @retval ENOTRECOVERABLE Wait failed.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       flags_timed_wait (flags::mask_t mask, clock::duration_t timeout,
@@ -184,13 +188,64 @@ namespace os
                         = flags::mode::all | flags::mode::clear);
 
       /**
+       * @brief Wait for thread event flags, until an absolute time.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  thread, as returned by its `now()`.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The expected condition did not occur before the
+       *  deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        flags::mask_t* oflags = nullptr,
+                        flags::mode_t mode
+                        = flags::mode::all | flags::mode::clear);
+
+      /**
+       * @brief Wait for thread event flags, until an absolute time of a
+       *  given clock.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The expected condition did not occur before the
+       *  deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        clock& clk, flags::mask_t* oflags = nullptr,
+                        flags::mode_t mode
+                        = flags::mode::all | flags::mode::clear);
+
+      /**
        * @brief Clear thread event flags.
-       * @param [in] mask The OR-ed flags to clear.
+       * @param [in] mask The OR-ed flags to clear; must not be zero.
        * @param [out] oflags Optional pointer where to store the
        *  previous flags; may be `nullptr`.
        * @retval result::ok The flags were cleared.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-       * @retval EINVAL The mask is zero.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines;
+       *  when `NDEBUG` is not defined an assertion fails, and when
+       *  `NDEBUG` is defined a `std::system_error` with `EPERM` is
+       *  thrown (or `abort()` is called if exceptions are disabled).
        */
       result_t
       flags_clear (flags::mask_t mask, flags::mask_t* oflags = nullptr);
@@ -220,6 +275,23 @@ namespace os
       int*
       __errno (void);
 #pragma GCC diagnostic pop
+
+#if defined(OS_IS_CROSS_BUILD)
+
+      /**
+       * @cond ignore
+       */
+
+      // The C++ exception state of the current thread, for the language
+      // support library; see `__cxa_get_globals()`.
+      void*
+      internal_eh_globals (void);
+
+      /**
+       * @endcond
+       */
+
+#endif // defined(OS_IS_CROSS_BUILD)
 
     } /* namespace this_thread */
 
@@ -867,7 +939,8 @@ namespace os
          * stack, in bytes.
          *
          * @details
-         * If 0, the default is `thread::stack::default_size()`.
+         * A value smaller than `thread::stack::min_size()`, such as 0,
+         * selects `thread::stack::default_size()`.
          *
          * A convenient and explicit variant to this attribute
          * is to call `thread::stack::default_size (std::size_t)` just before
@@ -1140,16 +1213,6 @@ namespace os
        */
 
       /**
-       * @brief Cancel thread execution.
-       * @par Parameters
-       *  None.
-       * @retval result::ok The cancel request was sent to the thread.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-       */
-      result_t
-      cancel (void);
-
-      /**
        * @brief Detach a thread.
        * @par Parameters
        *  None.
@@ -1169,6 +1232,28 @@ namespace os
       result_t
       join (void** exit_ptr = nullptr);
 
+      /**
+       * @brief Wait for thread termination, unless interrupted.
+       * @param [in] exit_ptr Pointer to thread exit value. (Optional, may be
+       * nullptr).
+       * @retval result::ok The thread was terminated.
+       * @retval EINTR The calling thread was interrupted, or its interrupted
+       *  flag was set; the target thread was not joined, and can be joined
+       *  later.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       *
+       * @details
+       * Same as `join()`, but ended by `interrupt()`, as the other waits
+       * are. It is used by `pthread_join()` of the POSIX layer, which must
+       * be ended by the cancellation of the calling thread, while the public
+       * `join()` never returns `EINTR`, as `pthread_join()` does not. The
+       * interrupted flag is not cleared.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines.
+       */
+      result_t
+      join_interruptible (void** exit_ptr = nullptr);
+
       // Accessors & mutators.
 
       /**
@@ -1181,6 +1266,54 @@ namespace os
        */
       result_t
       priority (priority_t prio);
+
+      /**
+       * @brief Set the assigned priority, and place the thread after the
+       *  threads of its priority.
+       * @param [in] prio New priority.
+       * @retval result::ok The priority was set.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The value of prio is invalid.
+       *
+       * @details
+       * Unlike `priority (prio)`, which places a ready thread whose priority
+       * was lowered before the threads of its new priority, and leaves a
+       * thread whose priority does not change in its place, this function
+       * always places the thread at the tail, as `pthread_setschedparam()`
+       * requires. The calling thread yields, unless the scheduler is locked.
+       */
+      result_t
+      priority_to_tail (priority_t prio);
+
+      /**
+       * @brief Check if the thread shares its priority in time slices.
+       * @par Parameters
+       *  None.
+       * @retval true The thread is preempted at the end of its time slice.
+       * @retval false The thread keeps the processor until it is blocked,
+       *  yields, or a thread of a higher priority is ready.
+       *
+       * @details
+       * The default is `true`, the round robin policy.
+       */
+      bool
+      time_slicing (void) const;
+
+      /**
+       * @brief Enable or disable the time slices of the thread.
+       * @param [in] state The new state.
+       * @return The previous state.
+       *
+       * @details
+       * Without time slices, the other threads of the same priority run
+       * only after this thread is blocked, or yields, as the `SCHED_FIFO`
+       * policy of POSIX requires. A thread of a higher priority preempts it
+       * as usual, and it then continues before the threads of its priority.
+       * With the scheduler of the port (`OS_USE_RTOS_PORT_SCHEDULER`), the
+       * value is only stored.
+       */
+      bool
+      time_slicing (bool state);
 
       /**
        * @brief Set the inherited scheduling priority.
@@ -1197,10 +1330,21 @@ namespace os
        * @brief Get the current scheduling priority.
        * @par Parameters
        *  None.
-       * @return The thread priority.
+       * @return The thread priority, which is the higher of the assigned
+       *  and of the inherited priority.
        */
       priority_t
       priority (void);
+
+      /**
+       * @brief Get the assigned scheduling priority.
+       * @par Parameters
+       *  None.
+       * @return The priority set at creation or by `priority (prio)`,
+       *  without the effect of the priority inheritance.
+       */
+      priority_t
+      priority_assigned (void);
 
       /**
        * @brief Get the inherited scheduling priority.
@@ -1222,16 +1366,9 @@ namespace os
 #if 0
       // ???
       result_t
-      set_cancel_state (int, int*);
-      result_t
-      set_cancel_type (int, int*);
-
-      result_t
       get_sched_param (int*, struct sched_param*);
       result_t
       set_sched_param (int, const struct sched_param*);
-
-      //void test_cancel(void);
 #endif
 
       // TODO: study how to integrate signals and POSIX cancellation.
@@ -1296,12 +1433,14 @@ namespace os
 
       /**
        * @brief Raise thread event flags.
-       * @param [in] mask The OR-ed flags to raise.
+       * @param [in] mask The OR-ed flags to raise; must not be zero.
        * @param [out] oflags Optional pointer where to store the
        *  previous flags; may be `nullptr`.
        * @retval result::ok The flags were raised.
-       * @retval EINVAL The mask is zero.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
        */
       result_t
       flags_raise (flags::mask_t mask, flags::mask_t* oflags = nullptr);
@@ -1314,6 +1453,17 @@ namespace os
 
       // This is a kludge required to support CMSIS RTOS V1
       // public osSignalClear().
+      /**
+       * @brief Clear thread event flags.
+       * @param [in] mask The OR-ed flags to clear; must not be zero.
+       * @param [out] oflags Optional pointer where to store the
+       *  previous flags; may be `nullptr`.
+       * @retval result::ok The flags were cleared.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
       result_t
       flags_clear (flags::mask_t mask, flags::mask_t* oflags);
 
@@ -1321,6 +1471,10 @@ namespace os
 
       /**
        * @brief Force thread termination.
+       * @details
+       * The thread ends at once, without calling the destructors of the C++
+       * objects of its stack. It is not related to `pthread_kill()`, which
+       * sends a signal.
        * @par Parameters
        *  None.
        * @retval result::ok The tread was terminated.
@@ -1381,6 +1535,18 @@ namespace os
                                      flags::mode_t mode);
 
       friend result_t
+      this_thread::flags_wait_until (flags::mask_t mask,
+                                     clock::timestamp_t timestamp,
+                                     flags::mask_t* oflags,
+                                     flags::mode_t mode);
+
+      friend result_t
+      this_thread::flags_wait_until (flags::mask_t mask,
+                                     clock::timestamp_t timestamp, clock& clk,
+                                     flags::mask_t* oflags,
+                                     flags::mode_t mode);
+
+      friend result_t
       this_thread::flags_clear (flags::mask_t mask, flags::mask_t* oflags);
 
       friend flags::mask_t
@@ -1389,24 +1555,29 @@ namespace os
       friend int*
       this_thread::__errno (void);
 
-      friend void
-      scheduler::internal_link_node (internal::waiting_threads_list& list,
-                                     internal::waiting_thread_node& node,
-                                     unsigned int cause);
+#if defined(OS_IS_CROSS_BUILD)
+      friend void*
+      this_thread::internal_eh_globals (void);
+#endif
 
       friend void
-      scheduler::internal_unlink_node (internal::waiting_thread_node& node);
+      scheduler::internal_link_node (internal::waiting_threads_list& list,
+                                     internal::suspended_thread_node& node,
+                                     unsigned int cause);
+
+      friend bool
+      scheduler::internal_unlink_node (internal::suspended_thread_node& node);
 
       friend void
       scheduler::internal_link_node (
           internal::waiting_threads_list& list,
-          internal::waiting_thread_node& node,
+          internal::suspended_thread_node& node,
           internal::clock_timestamps_list& timeout_list,
           internal::timeout_thread_node& timeout_node, unsigned int cause);
 
-      friend void
+      friend bool
       scheduler::internal_unlink_node (
-          internal::waiting_thread_node& node,
+          internal::suspended_thread_node& node,
           internal::timeout_thread_node& timeout_node);
 
       friend void
@@ -1426,6 +1597,7 @@ namespace os
       friend class internal::ready_threads_list;
       friend class internal::thread_children_list;
       friend class internal::waiting_threads_list;
+      friend class internal::suspended_thread_node;
       friend class internal::clock_timestamps_list;
       friend class internal::terminated_threads_list;
 
@@ -1473,6 +1645,16 @@ namespace os
        */
       void
       internal_suspend_ (unsigned int cause);
+
+      /**
+       * @brief Undo a suspend of the current thread that did not block.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_cancel_suspend_ (void);
 
       /**
        * @brief Terminate thread by itself.
@@ -1553,6 +1735,45 @@ namespace os
                                   flags::mask_t* oflags, flags::mode_t mode);
 
       /**
+       * @brief Internal wait for event flags, until an absolute time of
+       *  the clock of the thread.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] timestamp The deadline, as returned by `now()`.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval ETIMEDOUT The expected condition did not occur before
+       *  the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      internal_flags_wait_until_ (flags::mask_t mask,
+                                  clock::timestamp_t timestamp,
+                                  flags::mask_t* oflags, flags::mode_t mode);
+
+      /**
+       * @brief Common part of the waits for event flags with a timeout.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] clk The clock of the deadline.
+       * @param [in] timestamp The deadline.
+       * @param [in] is_absolute True if the deadline is compared with
+       *  `now()`, false if with `steady_now()`.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_flags_wait_ (flags::mask_t mask, clock& clk,
+                            clock::timestamp_t timestamp, bool is_absolute,
+                            flags::mask_t* oflags, flags::mode_t mode);
+
+      /**
        * @brief Internal wait for event flags.
        * @param [in] mask The expected flags (OR-ed bit-mask);
        *  may be zero.
@@ -1569,12 +1790,15 @@ namespace os
 
       /**
        * @brief Clear thread event flags.
-       * @param [in] mask The OR-ed flags to clear. Zero means 'all'
+       * @param [in] mask The OR-ed flags to clear; must not be zero.
        * @param [out] oflags Optional pointer where to store the
        *  previous flags; may be `nullptr`.
        * @retval result::ok The flags were cleared.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-       * @retval EINVAL The mask is zero.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @note Can be invoked from Interrupt Service Routines; the callers
+       *  that cannot (`this_thread::flags_clear()`) check it themselves.
        */
       result_t
       internal_flags_clear_ (flags::mask_t mask, flags::mask_t* oflags);
@@ -1603,13 +1827,94 @@ namespace os
       internal_destroy_ (void);
 
       /**
+       * @brief Destroy this thread, if it is terminated.
+       * @par Parameters
+       *  None.
+       * @retval true The thread was destroyed by this call.
+       * @retval false The thread did not terminate yet, or it is destroyed
+       *  by another thread.
+       */
+      bool
+      internal_reap_ (void);
+
+      /**
+       * @brief Wait for thread termination.
+       * @param [in] exit_ptr Pointer to thread exit value, or `nullptr`.
+       * @param [in] interruptible `true` if `interrupt()` ends the wait.
+       * @retval result::ok The thread was terminated.
+       * @retval EINTR The wait was interrupted; only if `interruptible`.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       *
+       * @details
+       * The common code of `join()` and `join_interruptible()`.
+       */
+      result_t
+      internal_join_ (void** exit_ptr, bool interruptible);
+
+      /**
+       * @brief Make ready the thread which waits to join this one.
        * @par Parameters
        *  None.
        * @par Returns
        *  Nothing.
        */
       void
-      internal_relink_running_ (void);
+      internal_ready_joiner_ (void);
+
+      /**
+       * @brief Move the thread in the lists where it is linked, after its
+       *  priority changed.
+       * @param [in] is_lowered `true` if the assigned priority was lowered
+       *  by `priority()`; a ready thread is then placed before the others
+       *  of its new priority.
+       * @return Pointer to the thread which inherits the priority of this
+       *  one, or `nullptr`.
+       */
+      thread*
+      internal_priority_changed_ (bool is_lowered = false);
+
+      /**
+       * @brief Request a context switch if a thread with a higher priority
+       *  than the running one is ready.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      static void
+      internal_reschedule_if_higher_ (void);
+
+      /**
+       * @brief Move the threads created by this one to the list of the top
+       *  level threads, when this thread terminates.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_orphan_children_ (void);
+
+      /**
+       * @brief Release the mutexes owned by this thread, which terminates.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_release_mutexes_ (void);
+
+      /**
+       * @brief Place the thread which leaves the processor in the list of
+       *  the ready threads, if it is still running.
+       * @param [in] is_rotation `true` to place it after the other threads
+       *  of its priority, `false` to place it before them.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_relink_running_ (bool is_rotation);
 
       /**
        * @par Parameters
@@ -1666,8 +1971,9 @@ namespace os
       // Thread waiting to join.
       thread* joiner_ = nullptr;
 
-      // Pointer to waiting node (stored on stack)
-      internal::waiting_thread_node* waiting_node_ = nullptr;
+      // Pointer to the waiting node (stored on stack), until the function
+      // which waits returns, not only while the thread is suspended.
+      internal::suspended_thread_node* waiting_node_ = nullptr;
 
       // Pointer to timeout node (stored on stack)
       internal::timeout_thread_node* clock_node_ = nullptr;
@@ -1722,7 +2028,19 @@ namespace os
 
       bool volatile interrupted_ = false;
 
+      // False for a thread which is not preempted at the end of its time
+      // slice.
+      bool volatile time_slicing_ = true;
+
       internal::event_flags event_flags_;
+
+#if defined(OS_IS_CROSS_BUILD)
+      // The storage for the `__cxa_eh_globals` structure of the C++ ABI:
+      // the stack of caught exceptions, the number of uncaught exceptions,
+      // and, only with the Arm EABI, the propagating exceptions. It must be
+      // zero when the thread starts.
+      void* eh_globals_[3] = { nullptr, nullptr, nullptr };
+#endif
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
       os_thread_user_storage_t user_storage_;
@@ -1933,6 +2251,39 @@ namespace os
 
 #pragma GCC diagnostic pop
 
+    // ========================================================================
+
+    namespace internal
+    {
+      /**
+       * @brief Called by a thread which ends.
+       * @param [in] th The thread, which is the calling one.
+       *
+       * @details
+       * Called when the function of the thread returns, or the thread calls
+       * `this_thread::exit()`, while it can still run code; not called for a
+       * killed thread, or by the C `exit()`, which ends the application.
+       * The definition of the core is weak and does nothing; the POSIX layer
+       * defines it, to call the destructors of the thread-specific data.
+       */
+      void
+      thread_exit_hook (thread& th);
+
+      /**
+       * @brief Called when a thread is destroyed.
+       * @param [in] th The thread.
+       *
+       * @details
+       * Called once for each thread which ends or is killed, with the
+       * scheduler locked, before the thread object can be used for another
+       * thread; it may run in the context of another thread, and must not
+       * block. The definition of the core is weak and does nothing; the
+       * POSIX layer defines it, to release what it keeps for the thread.
+       */
+      void
+      thread_destroy_hook (thread& th);
+    } /* namespace internal */
+
   } /* namespace rtos */
 } /* namespace os */
 
@@ -2029,6 +2380,12 @@ namespace os
        * returned are automatically cleared.
        *
        * @warning Cannot be invoked from Interrupt Service Routines.
+       *
+       * @note The timeout is relative, so the name `flags_wait_for()` would be
+       * more consistent with `clock::sleep_for()` and with ISO C++.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       inline result_t
       flags_timed_wait (flags::mask_t mask, clock::duration_t timeout,
@@ -2036,6 +2393,39 @@ namespace os
       {
         return this_thread::thread ().internal_flags_timed_wait_ (
             mask, timeout, oflags, mode);
+      }
+
+      /**
+       * @details
+       * Same as `flags_timed_wait()`, but the deadline is an absolute time.
+       * A deadline which already passed fails with `ETIMEDOUT` without
+       * waiting; the function never fails with a timeout if the flags are
+       * already raised.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines.
+       */
+      inline result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        flags::mask_t* oflags, flags::mode_t mode)
+      {
+        return this_thread::thread ().internal_flags_wait_until_ (
+            mask, timestamp, oflags, mode);
+      }
+
+      /**
+       * @details
+       * Same as `flags_wait_until()`, with the deadline in units of the
+       * given clock. On an adjustable clock, such as `rtclock`, the
+       * deadline follows the changes of the offset.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines.
+       */
+      inline result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        clock& clk, flags::mask_t* oflags, flags::mode_t mode)
+      {
+        return this_thread::thread ().internal_flags_wait_ (
+            mask, clk, timestamp, true, oflags, mode);
       }
 
       /**
@@ -2059,14 +2449,12 @@ namespace os
        * @details
        * Terminate the calling thread and make the value _value_ptr_
        * available to any successful join with the terminating thread.
-       * Any cancellation cleanup handlers that have been pushed and
-       * not yet popped shall be popped in the reverse order that
-       * they were pushed and then executed. After all cancellation
-       * cleanup handlers have been executed, if the thread has any
-       * thread-specific data, appropriate destructor functions
-       * shall be called in an unspecified order. Thread termination
+       * Unlike in POSIX, there are no cancellation cleanup handlers,
+       * and no thread-specific data. The C++ objects on the stack of
+       * the thread are not destructed. Thread termination
        * does not release any application visible process resources,
-       * including, but not limited to, mutexes and file descriptors,
+       * including, but not limited to, file descriptors and mutexes
+       * (except the robust ones),
        * nor does it perform any process-level cleanup actions,
        * including, but not limited to, calling any `atexit()` routines
        * that may exist.
@@ -2075,10 +2463,6 @@ namespace os
        * from the start routine that was used to create it.
        * The function's return value shall serve as the thread's
        * exit code.
-       * The behaviour of `internal_exit_()` is undefined if called from a
-       * cancellation cleanup handler or destructor function that
-       * was invoked as a result of either an implicit or explicit
-       * call to `exit()`.
        * After a thread has terminated, the result of access to
        * local (auto) variables of the thread is undefined.
        * Thus, references to local variables of the exiting
@@ -2087,11 +2471,11 @@ namespace os
        *
        * @par POSIX compatibility
        *  Inspired by
-       * [`pthread_exit()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_exit.html)
+       * [`pthread_exit()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_exit.html)
        *  from
-       * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-       *  ([IEEE Std 1003.1, 2013
-       * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+       * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+       *  ([IEEE Std 1003.1-2024,
+       * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
        *
        * @warning Cannot be invoked from Interrupt Service Routines.
        */
@@ -2122,6 +2506,30 @@ namespace os
           }
         return &this_thread::thread ().errno_;
       }
+
+#if defined(OS_IS_CROSS_BUILD)
+
+      /**
+       * @details
+       * Before the scheduler starts, there is a single flow of execution,
+       * which uses a static storage.
+       *
+       * The exceptions thrown and caught in an interrupt handler use the
+       * storage of the interrupted thread; since they must not leave the
+       * handler, the storage is left as it was.
+       */
+      inline void*
+      internal_eh_globals (void)
+      {
+        if (!scheduler::started ())
+          {
+            static void* startup_eh_globals[3];
+            return startup_eh_globals;
+          }
+        return scheduler::current_thread ()->eh_globals_;
+      }
+
+#endif // defined(OS_IS_CROSS_BUILD)
 
     } /* namespace this_thread */
 
@@ -2355,7 +2763,7 @@ namespace os
      * Identical threads should have the same memory address.
      *
      * Compatible with POSIX pthread_equal().
-     * http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_equal.html
+     * https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_equal.html
      */
     inline bool
     thread::operator== (const thread& rhs) const
@@ -2426,8 +2834,26 @@ namespace os
     // Runs during context switches, on the
     // scheduler timer interrupt context, for the thread being
     // switched out.
+    //
+    // As required by POSIX, a thread which yields, or whose time slice
+    // expired, goes after the other threads of its priority; a thread
+    // which is preempted goes before them, and continues first.
+    inline bool
+    thread::time_slicing (void) const
+    {
+      return time_slicing_;
+    }
+
+    inline bool
+    thread::time_slicing (bool state)
+    {
+      const bool previous = time_slicing_;
+      time_slicing_ = state;
+      return previous;
+    }
+
     inline void
-    thread::internal_relink_running_ (void)
+    thread::internal_relink_running_ (bool is_rotation)
     {
       if (state_ == state::running)
         {
@@ -2436,7 +2862,16 @@ namespace os
           internal::waiting_thread_node& crt_node = ready_node_;
           if (crt_node.next () == nullptr)
             {
-              rtos::scheduler::ready_threads_list_.link (crt_node);
+              if (is_rotation)
+                {
+                  rtos::scheduler::ready_threads_list_.link (
+                      crt_node);
+                }
+              else
+                {
+                  rtos::scheduler::ready_threads_list_.link_head (
+                      crt_node);
+                }
               // Ready state set in above link().
             }
 
@@ -2446,6 +2881,7 @@ namespace os
             {
               // The `\n` is intentional, to make the message more readable,
               // since it can occur inside another message.
+              // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
               trace::printf ("\n%s() @%p %s\n", __func__, this, name ());
               assert (stack ().check_bottom_magic ());
               abort ();
@@ -2525,11 +2961,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -2577,11 +3013,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -2595,7 +3031,7 @@ namespace os
       trace::printf ("%s @%p %s\n", __func__, this, this->name ());
 #endif
       if (attr.th_stack_address != nullptr
-          && attr.th_stack_size_bytes > stack::min_size ())
+          && attr.th_stack_size_bytes >= stack::min_size ())
         {
           internal_construct_ (function, args, attr, nullptr, 0);
         }
@@ -2603,7 +3039,7 @@ namespace os
         {
           allocator_ = &allocator;
 
-          if (attr.th_stack_size_bytes > stack::min_size ())
+          if (attr.th_stack_size_bytes >= stack::min_size ())
             {
               allocated_stack_size_elements_
                   = (attr.th_stack_size_bytes
@@ -2735,11 +3171,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -2792,11 +3228,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

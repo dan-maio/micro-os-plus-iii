@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -112,9 +112,11 @@ namespace os
         attributes (const attributes&) = default;
         attributes (attributes&&) = default;
         attributes&
-        operator= (const attributes&) = default;
+        operator= (const attributes&)
+            = default;
         attributes&
-        operator= (attributes&&) = default;
+        operator= (attributes&&)
+            = default;
 
         /**
          * @brief Destruct the semaphore attributes object instance.
@@ -163,9 +165,9 @@ namespace os
        * @par POSIX compatibility
        *  No POSIX similar functionality identified, but inspired by POSIX
        *  attributes used in
-       * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-       *  ([IEEE Std 1003.1, 2013
-       * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+       * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+       *  ([IEEE Std 1003.1-2024,
+       * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
        */
       class attributes_binary : public attributes
       {
@@ -185,9 +187,11 @@ namespace os
         attributes_binary (const attributes_binary&) = default;
         attributes_binary (attributes_binary&&) = default;
         attributes_binary&
-        operator= (const attributes_binary&) = default;
+        operator= (const attributes_binary&)
+            = default;
         attributes_binary&
-        operator= (attributes_binary&&) = default;
+        operator= (attributes_binary&&)
+            = default;
 
         /**
          * @brief Destruct the semaphore attributes object instance.
@@ -233,9 +237,11 @@ namespace os
         attributes_counting (const attributes_counting&) = default;
         attributes_counting (attributes_counting&&) = default;
         attributes_counting&
-        operator= (const attributes_counting&) = default;
+        operator= (const attributes_counting&)
+            = default;
         attributes_counting&
-        operator= (attributes_counting&&) = default;
+        operator= (attributes_counting&&)
+            = default;
 
         /**
          * @brief Destruct the semaphore attributes object instance.
@@ -290,9 +296,11 @@ namespace os
       semaphore (const semaphore&) = delete;
       semaphore (semaphore&&) = delete;
       semaphore&
-      operator= (const semaphore&) = delete;
+      operator= (const semaphore&)
+          = delete;
       semaphore&
-      operator= (semaphore&&) = delete;
+      operator= (semaphore&&)
+          = delete;
 
       /**
        * @endcond
@@ -384,9 +392,42 @@ namespace os
        * @retval ENOTRECOVERABLE Semaphore wait failed (extension to POSIX).
        * @retval EDEADLK A deadlock condition was detected.
        * @retval EINTR The operation was interrupted.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_wait (clock::duration_t timeout);
+
+      /**
+       * @brief Wait to lock the semaphore until an absolute time.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  semaphore, as returned by its `now()`.
+       * @retval result::ok The calling process successfully
+       *  performed the semaphore lock operation.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The semaphore could not be locked before
+       *  the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      wait_until (clock::timestamp_t timestamp);
+
+      /**
+       * @brief Wait to lock the semaphore until an absolute time of a
+       *  given clock.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @retval result::ok The calling process successfully
+       *  performed the semaphore lock operation.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The semaphore could not be locked before
+       *  the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      wait_until (clock::timestamp_t timestamp, clock& clk);
 
       /**
        * @brief Get the semaphore count value.
@@ -449,6 +490,27 @@ namespace os
 
       bool
       internal_try_wait_ (void);
+
+      /**
+       * @brief Wait for the semaphore, until a deadline.
+       * @param [in] clk The clock of the deadline.
+       * @param [in] timestamp The deadline.
+       * @param [in] is_absolute True if the deadline is compared with
+       *  `now()`, false if with `steady_now()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_wait_ (clock& clk, clock::timestamp_t timestamp,
+                            bool is_absolute);
+
+      /**
+       * @brief Return the token given to a thread which was killed.
+       * @param [in] node The node of the killed thread.
+       * @par Returns
+       *  Nothing.
+       */
+      static void
+      internal_release_grant_ (internal::suspended_thread_node& node);
 
       /**
        * @endcond
@@ -533,9 +595,11 @@ namespace os
       semaphore_binary (const semaphore_binary&) = delete;
       semaphore_binary (semaphore_binary&&) = delete;
       semaphore_binary&
-      operator= (const semaphore_binary&) = delete;
+      operator= (const semaphore_binary&)
+          = delete;
       semaphore_binary&
-      operator= (semaphore_binary&&) = delete;
+      operator= (semaphore_binary&&)
+          = delete;
 
       /**
        * @endcond
@@ -608,9 +672,11 @@ namespace os
       semaphore_counting (const semaphore_counting&) = delete;
       semaphore_counting (semaphore_counting&&) = delete;
       semaphore_counting&
-      operator= (const semaphore_counting&) = delete;
+      operator= (const semaphore_counting&)
+          = delete;
       semaphore_counting&
-      operator= (semaphore_counting&&) = delete;
+      operator= (semaphore_counting&&)
+          = delete;
 
       /**
        * @endcond
@@ -716,11 +782,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -778,11 +844,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -804,11 +870,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -831,11 +897,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_destroy.html)
+     * [`sem_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_destroy.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -858,11 +924,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -885,11 +951,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -913,11 +979,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_destroy.html)
+     * [`sem_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_destroy.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

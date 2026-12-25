@@ -49,6 +49,17 @@ namespace
 #endif /* defined(OS_HAS_INTERRUPTS_STACK) */
 } // namespace
 
+extern "C" bool __attribute__ ((weak))
+os_rtos_thread_switch_out_hook (os::rtos::thread*, void*, bool magic_ok)
+{
+  return magic_ok;
+}
+
+extern "C" void __attribute__ ((weak))
+os_rtos_thread_switch_in_hook (os::rtos::thread*)
+{
+}
+
 namespace os
 {
   /**
@@ -952,6 +963,11 @@ namespace os
                   }
               }
 
+            if (scheduler::current_thread_[cpu] != nullptr)
+              {
+                os_rtos_thread_switch_in_hook (scheduler::current_thread_[cpu]);
+              }
+
             instrumentation::thread::active (scheduler::current_thread_[cpu]);
 #else
             instrumentation::thread::suspended (
@@ -975,6 +991,8 @@ namespace os
                 time_slice_thread_ = scheduler::current_thread ();
               }
             is_time_slice_rotation_ = false;
+
+            os_rtos_thread_switch_in_hook (scheduler::current_thread ());
 
             instrumentation::thread::active (scheduler::current_thread ());
 #endif /* defined(OS_USE_SMP_SCHEDULER) */

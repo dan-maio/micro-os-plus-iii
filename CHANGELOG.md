@@ -8,6 +8,9 @@ and close existing issues and pull requests.
 
 ## 2026-12-25
 
+- the idle thread no longer takes a thread from an empty list of terminated
+  threads, when another thread destroyed it first, for example in `join()`,
+  which could crash (#208).
 - a thread killed while it waits at a barrier, or to lock a read-write lock
   for writing, no longer leaves a damaged entry in the list of the waiting
   threads, on which a later call could crash;

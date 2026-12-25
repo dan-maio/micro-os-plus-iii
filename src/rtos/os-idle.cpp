@@ -92,6 +92,13 @@ os_rtos_idle_actions (void)
         {
           // ----- Enter critical section -------------------------------------
           interrupts::critical_section ics;
+          // The test of the loop condition is not protected; before the
+          // scheduler was locked, another thread may have preempted idle
+          // and destroyed the thread, for example in join().
+          if (scheduler::terminated_threads_list_.empty ())
+            {
+              break;
+            }
           node = const_cast<internal::waiting_thread_node*> (
               scheduler::terminated_threads_list_.head ());
           thread* th = node->thread_;

@@ -331,7 +331,8 @@ private:
 
 static ThreadPool g_pool;
 static char pool_thread_names[POOL_SIZE][16];
-static thread::stack::element_t pool_stacks[POOL_SIZE][512];
+alignas (thread::stack::allocation_element_t) static thread::stack::element_t
+    pool_stacks[POOL_SIZE][512];
 static thread* pool_threads[POOL_SIZE];
 static int pool_worker_index[POOL_SIZE];
 
@@ -479,7 +480,8 @@ static float x_classic[N];
 static float LU_k_T[B][B];
 static int pivot_k_T[B];
 
-static thread::stack::element_t solver_stacks[OS_NCPU][1024];
+alignas (thread::stack::allocation_element_t) static thread::stack::element_t
+    solver_stacks[OS_NCPU][1024];
 // The hart each solver thread actually ran on, read from mhartid by the
 // thread itself: the proof that the work was spread over the cores.
 static volatile unsigned solver_mhartid[OS_NCPU];

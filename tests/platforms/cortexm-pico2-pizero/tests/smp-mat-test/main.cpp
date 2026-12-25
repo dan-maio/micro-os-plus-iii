@@ -301,7 +301,8 @@ private:
 
 static ThreadPool g_pool;
 static char pool_thread_names[POOL_SIZE][16];
-static thread::stack::element_t pool_stacks[POOL_SIZE][512];
+alignas (thread::stack::allocation_element_t) static thread::stack::element_t
+    pool_stacks[POOL_SIZE][512];
 static thread* pool_threads[POOL_SIZE];
 
 static void*
@@ -408,7 +409,8 @@ static float x_classic[N];
 static float LU_k_T[B][B];
 static int pivot_k_T[B];
 
-static thread::stack::element_t solver_stacks[OS_NCPU][1024];
+alignas (thread::stack::allocation_element_t) static thread::stack::element_t
+    solver_stacks[OS_NCPU][1024];
 static thread* solver_threads[OS_NCPU];
 static char solver_thread_names[OS_NCPU][16];
 

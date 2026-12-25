@@ -75,13 +75,13 @@ and do not propose to change them:
 ## Header Self-Containment
 
 The headers need the application configuration, the platform, and a
-port; take the flags from the `unit` test of a native test build:
+port; take the flags from the `unit-cpp-api` test of a native test build:
 
 ```sh
 B=tests/build/synthetic-posix-cmake-clang-debug
 FLAGS=$(node -e 'const c = require(process.argv[1] +
   "/compile_commands.json").find((e) =>
-  e.file.endsWith("unit/src/test-rtos.cpp"));
+  e.file.endsWith("unit-cpp-api/src/main.cpp"));
   console.log(c.command.match(
   / (-[ID]\S+|-isysroot \S+|-stdlib=\S+)/g).join(""))' "$PWD/$B")
 CXX=$B/xpacks/.bin/clang++ node \

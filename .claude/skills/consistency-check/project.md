@@ -54,7 +54,7 @@ match `tests/package.json`:
   STM32 device packages, the Raspberry Pi device package, or the Pico
   SDK.
 - The test applications are in the tests package, which `tests-templates.json`
-  and the platform files name (`rtos-apis`, `unit`, `mutex-stress`, and
+  and the platform files name (`rtos-apis`, the `unit-*` tests, `mutex-stress`, and
   `cmsis-os-validator`); each exists in the package
   (`tests/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/`), and
   the READMEs name the platforms that build it.

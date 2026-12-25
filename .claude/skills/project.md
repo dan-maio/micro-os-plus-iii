@@ -114,10 +114,10 @@ default QEMU platform is the Cortex-M33.
   linked submodules first.
 - The runs take minutes; run them in the background when they may
   exceed the tool timeout.
-- The functional tests of a fix or a new behaviour go into the `unit`
-  test, which is in the tests package, not in this repository
-  (`sources/unit/src/test-rtos.cpp`, `test-c-api.c`, and
-  `test-memory.cpp`; in the suite, `tests/sources/sources/unit/src/`);
+- The functional tests of a fix or a new behaviour go into the µTest++
+  program of the API (`unit-cpp-api`, `unit-c-api`, `unit-posix-io`, or
+  `unit-posix-layer`), which is in the tests package, not in this
+  repository (in the suite, `tests/sources/sources/unit-*/src/`);
   `rtos-apis` only checks that the API calls are present and compile.
   A change to the tests package is a commit in its own repository, to
   be listed with the commit of this one.
@@ -127,9 +127,9 @@ default QEMU platform is the Cortex-M33.
 This overrides the default: the sources cannot be compiled alone,
 since they need a port, the application configuration
 (`<cmsis-plus/os-app-config.h>`), and the platform files. A probe is
-compiled with the flags of the `unit` test of an existing test build
-folder, linked with the objects of `unit-test` (except those of the
-`unit` test itself), and run, natively or on QEMU:
+compiled with the flags of the `unit-cpp-api` test of an existing test
+build folder, linked with the objects of `unit-cpp-api-test` (except
+those of the test itself), and run, natively or on QEMU:
 
 ```sh
 node .github/skills/review-and-fix/scripts/build-probe.mjs \
@@ -145,13 +145,13 @@ node .github/skills/review-and-fix/scripts/build-probe.mjs \
   `qemu-cortex-m33-cmake-gcc-debug` for Armv8-M Mainline,
   `qemu-cortex-m55-cmake-gcc-debug` for Armv8.1-M with MVE, and
   `qemu-cortex-m0-cmake-gcc-debug` for Armv6-M; the QEMU probes run
-  exactly as `ctest` runs `unit-test`.
+  exactly as `ctest` runs `unit-cpp-api-test`.
 - `--no-run` only compiles and links; extra compiler flags for the
   probe follow `--` (for example `-- -fno-exceptions -DP_CASE_2`). The
   flags apply to the probe only; the library objects are those of the
   test build, so a probe cannot change a configuration macro of the
   library (that needs a test configuration, or a temporary change to
-  the `unit` `os-app-config.h`, reverted afterwards).
+  the `unit-cpp-api` `os-app-config.h`, reverted afterwards).
 - On macOS, `synthetic-posix-cmake-gcc` uses `/usr/bin/g++`, which is
   Apple clang; GCC itself is tested by the `synthetic-posix-cmake-gcc<N>`
   configurations (or on the Linux test host).

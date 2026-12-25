@@ -605,7 +605,7 @@ Each port shows what is missing from the core in two stages:
 
 - it starts, prints a message with semihosting, and exits: this checks the
   startup part of the contract, and semihosting;
-- it passes `rtos-apis` and `unit` on QEMU: this checks the part used by the
+- it passes `rtos-apis` and the `unit-*` tests on QEMU: this checks the part used by the
   scheduler, that is, the contexts, the critical sections, the interrupts, and
   the clock.
 

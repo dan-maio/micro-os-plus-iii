@@ -584,8 +584,8 @@ and with the update of the review, of the mapping, and of this plan.
 ## Tests
 
 - a test for each function: the success, each error that POSIX lists, and the
-  order of the waiters; they are added to the `unit` test of the tests package,
-  or to a new test application, `posix-layer`, in the same package;
+  order of the waiters; they are added to the `unit-posix-layer` test of the tests
+  package;
 - the Open POSIX Test Suite is a possible source of tests; its licence and the
   fit with these platforms were not checked;
 - the host builds use `posix-layer/redefinitions.h`; the cross builds use the

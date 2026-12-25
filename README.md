@@ -247,7 +247,9 @@ target_link_libraries(your-target PRIVATE
 
 - `tests/rtos-apis` - simple test to exercise the µOS++ RTOS C++ API,
 the C API and the ISO C++ API
-- `tests/unit` - functional tests of the RTOS (behaviour in specific
+- `tests/unit-cpp-api`, `tests/unit-c-api`, `tests/unit-posix-io`, and
+`tests/unit-posix-layer` - functional tests of the C++ API, the C API,
+the POSIX I/O, and the POSIX layer, with µTest++ (behaviour in specific
 scenarios, regression tests of the fixed bugs)
 - `tests/mutex-stress` - a stress test with 10 threads fighting for a mutex
 - `tests/cmsis-os-validator` - the Arm CMSIS OS validator

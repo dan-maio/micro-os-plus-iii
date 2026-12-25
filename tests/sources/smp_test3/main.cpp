@@ -35,7 +35,7 @@ extern "C" unsigned port_cpu_id (void);
 using namespace os::rtos;
 
 // A slot of at least sizeof(void*): AArch64 needs it.
-static message_queue g_mq{ "mq", 8, sizeof (void*) };
+static message_queue g_mq{ "mq", 8, sizeof (std::uint32_t) };
 static mutex g_print{ "print" }; // stdout is one stream for all cores
 static std::atomic<std::uint32_t> g_produced{ 0 }, g_consumed{ 0 }, g_primes{ 0 };
 static std::atomic<int> g_prod_core{ -1 }, g_cons_core{ -1 }, g_log_core{ -1 };

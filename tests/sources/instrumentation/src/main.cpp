@@ -70,13 +70,10 @@ os_main (int argc, char* argv[])
   sysclock.sleep_for (1);
 
   {
-    // A message slot must hold a pointer: the queue keeps its free list in
-    // the free slots (os-mqueue.cpp asserts msg_size_bytes >= sizeof
-    // (void*)). sizeof (int) satisfied that only on 32-bit targets; the
-    // RISC-V RV64 port was the first 64-bit run of this suite. The messages
-    // sent are still ints.
-    message_queue* mqueue = new message_queue (
-        "my-mqueue", 7, sizeof (int) > sizeof (void*) ? sizeof (int) : sizeof (void*));
+    // The queue rounds its slots up to a multiple of the pointer size
+    // (message_stride_bytes()), so the messages may be smaller than a
+    // pointer; the receive buffer must be at least the message size (#200).
+    message_queue* mqueue = new message_queue ("my-mqueue", 7, sizeof (int));
 
     int value = 1234;
     mqueue->send (&value, sizeof (value));

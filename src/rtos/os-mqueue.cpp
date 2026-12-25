@@ -661,21 +661,23 @@ namespace os
 #if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
       clock_ = attr.clock != nullptr ? attr.clock : &sysclock;
 #endif
-      // Each message slot starts with the pointer of the free list, which is
-      // read and written as a word: round the slot size up to a multiple of
-      // the pointer size, so that every slot is aligned (ARMv6-M, i.e.
-      // Cortex-M0/M0+, faults on unaligned word accesses). The storage size
-      // (compute_allocated_size_bytes()) and the layout below already assume
-      // this rounding.
-      msg_size_bytes_ = static_cast<message_queue::msg_size_t> (
-          (msg_size_bytes + (sizeof (void*) - 1)) & ~(sizeof (void*) - 1));
-      assert (msg_size_bytes_ >= msg_size_bytes);
+      // The size of the messages, as given; the receive functions require a
+      // buffer at least this large, as mq_receive() does (#200).
+      msg_size_bytes_
+          = static_cast<message_queue::msg_size_t> (msg_size_bytes);
+      assert (msg_size_bytes_ == msg_size_bytes);
       assert (msg_size_bytes_ > 0);
 
-      // in order for the list of free messages to not consume additional
-      // memory, the pointers are stored at the beginning of the messages, thus
-      // messages should be large enough to fit a pointer
-      assert (msg_size_bytes_ >= sizeof (void*));
+      // Each message slot starts with the pointer of the free list, which is
+      // read and written as a word: the slots are message_stride_bytes()
+      // apart, the size rounded up to a multiple of the pointer size, so that
+      // every slot is aligned (ARMv6-M, i.e. Cortex-M0/M0+, faults on
+      // unaligned word accesses). The storage size
+      // (compute_allocated_size_bytes()) and the layout below assume this
+      // rounding. The list of free messages does not consume additional
+      // memory, since the pointers are stored at the beginning of the slots,
+      // which are large enough to hold one.
+      assert (message_stride_bytes (msg_size_bytes_) >= sizeof (void*));
 
       msgs_ = static_cast<message_queue::size_t> (msgs);
       assert (msgs_ == msgs);

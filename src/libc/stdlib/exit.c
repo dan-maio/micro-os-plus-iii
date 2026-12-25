@@ -27,10 +27,6 @@
 #include <cmsis-plus/rtos/os-hooks.h>
 #include <cmsis-plus/rtos/port/os-c-inlines.h>
 #include <cmsis-plus/diag/trace.h>
-#if defined(DEBUG) && defined(OS_ENABLE_BKPT_ON_EXIT) \
-    && (defined(__ARM_ARCH_7M__) || defined(__ARM_ARCH_7EM__))
-#include <cmsis_device.h>
-#endif
 
 #include <cmsis-plus/diag/instrumentation.h>
 
@@ -137,13 +133,11 @@ _Exit (int code)
 // to terminate properly.
 #if defined(DEBUG) && defined(OS_ENABLE_BKPT_ON_EXIT)
 
-#if defined(__ARM_ARCH_7M__) || defined(__ARM_ARCH_7EM__)
-  if ((CoreDebug->DHCSR & CoreDebug_DHCSR_C_DEBUGEN_Msk) != 0)
+  // Break only if the debugger is connected.
+  if (os_port_debug_is_connected ())
     {
-      // Break only if the debugger is connected.
-      __BKPT (0);
+      os_port_debug_break ();
     }
-#endif /* defined(__ARM_ARCH_7M__) || defined(__ARM_ARCH_7EM__) */
 
 #endif /* defined(DEBUG) */
 

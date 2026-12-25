@@ -32,8 +32,6 @@
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/diag/trace.h>
 
-#include <cmsis_device.h>
-
 #include "SEGGER_RTT.h"
 
 // ----------------------------------------------------------------------------
@@ -49,21 +47,9 @@ namespace os
     {
       SEGGER_RTT_Init ();
 
-      // Clear the SLEEPDEEP.
-      // This does not guarantee that the WFI will not prevent
-      // the J-Link to read the RTT buffer, but it is the best it
-      // can be done at this level.
-#if defined(__GNUC__)
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#else
-#pragma GCC diagnostic ignored "-Wold-style-cast"
-#endif
-#endif
-      SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
-#if defined(__GNUC__)
-#pragma GCC diagnostic pop
-#endif
+      // Allow the J-Link to read the RTT buffer while the core sleeps,
+      // as far as this can be done without knowing the device.
+      os_port_debug_keep_accessible ();
     }
 
     // --------------------------------------------------------------------

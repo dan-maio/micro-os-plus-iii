@@ -30,6 +30,8 @@
 #include <cmsis-plus/os-bare-metal.h>
 #include <cmsis-plus/os-versions.h>
 
+#include <cmsis-plus/rtos/port/os-c-inlines.h> // If missing, update the port.
+
 #if defined(__cplusplus)
 
 // To be effective, <stdio.h> must be included *before* this patch.
@@ -56,13 +58,7 @@
 inline void __attribute__ ((always_inline))
 trace_dbg_bkpt (void)
 {
-#if defined(__ARM_EABI__)
-  __asm__ volatile ("bkpt 0");
-#elif defined(OS_BARE_METAL) && defined(__riscv)
-  __asm__ volatile ("ebreak");
-#elif defined(OS_BARE_METAL) && defined(__aarch64__)
-  __asm__ volatile ("brk #0");
-#endif
+  os_port_debug_break ();
 }
 
 #if defined(TRACE)

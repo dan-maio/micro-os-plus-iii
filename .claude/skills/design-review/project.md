@@ -144,7 +144,7 @@ This extends section 7 of `SKILL.md`:
 
 - Measure the size with the release builds of the QEMU platforms
   (`qemu-cortex-m0-cmake-gcc-release` and
-  `qemu-cortex-m7f-cmake-gcc-release`), comparing
+  `qemu-cortex-m7-cmake-gcc-release`), comparing
   `arm-none-eabi-size` of `platform-bin/*-test.elf` before and after
   the change; to show that a refactoring does not change the code, use
   `.github/skills/review-and-fix/scripts/hash-builds.sh`.

@@ -1,0 +1,116 @@
+# platforms/qemu-cortex-m4
+
+> DO NOT EDIT! Automatically generated from template file:
+> build-helper/templates/common/_micro-os-plus-iii/tests/platforms/qemu-cortex-m4/README-liquid.md
+
+Support files for building the Cortex-M4 tests to run on the QEMU
+`mps2-an386` emulated board, with the `cortex-m4` CPU.
+
+The device definitions (the interrupt vectors, `<cmsis_device.h>`, and the
+linker scripts) are in the
+`@micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm` package (CMake
+target `micro-os-plus::iii-device-qemu-cortexm`).
+
+The code is compiled with `-mcpu=cortex-m4` and `-mfloat-abi=hard`.
+
+## Prerequisites
+
+- QEMU (`qemu-system-arm`, from `@xpack-dev-tools/qemu-arm`, installed by
+  `xpm`)
+
+## CMake library
+
+The platform is the CMake interface library `micro-os-plus::platform`
+(target `micro-os-plus-platform-interface`), defined in `CMakeLists.txt`. It
+has no sources of its own; it sets the compiler and linker options of the
+tests.
+
+It defines the `MICRO_OS_PLUS_PLATFORM_QEMU_CORTEX_M4` macro, and links:
+
+- `micro-os-plus::iii-architecture-cortexm`, the Cortex-M port
+- `micro-os-plus::iii-device-qemu-cortexm`, the device
+
+The device macro, `MICRO_OS_PLUS_DEVICE_QEMU_CORTEX_M4`, is set in
+`cmake/definitions.cmake`, with the folder and the name of the linker
+script.
+
+## Include folders
+
+The folders passed to the compiler are:
+
+- `include`, with `<cmsis-plus/platform.h>`, and the headers used only by
+  the optional tests:
+  - the blinky test, `<blink-led.h>` and `<qemu-cortex-m4/led-green.h>` (the
+    `platform::led_green` driver of the first LED of the board, `USERLED0`,
+    at 0x4002_8000)
+  - the tiny-usart test, `<test-tiny-usart.h>` and `<qemu-cortex-m4/tiny-usart.h>` (the
+    `platform::tiny_usart` driver of the first UART of the board, `UART0`, at
+    0x4000_4000)
+
+## Source files
+
+None; the platform has no source files of its own.
+
+## Memory range
+
+The tests are built for the following memory range:
+
+- FLASH: 0x0000_0000-0x003F_FFFF (4 MB)
+- RAM: 0x2000_0000-0x203F_FFFF (4 MB)
+- stack: 0x2040_0000 (top of `RAM`)
+
+The main stack (3 KB) is at the top of `RAM`; the free store is between the
+end of the static data and the main stack.
+
+The memory map is in `linker-scripts/mem-mps2-an386.ld`, and the sections
+are in `linker-scripts/sections-flash.ld`, both in the device package.
+
+## QEMU invocation
+
+The tests are run by CTest, with `add_qemu_test()`
+(`cmake/common-functions.cmake`); the arguments are in
+`cmake/artefacts.cmake`. To run a test manually, pass the ELF file and the
+arguments:
+
+```sh
+qemu-system-arm --machine mps2-an386 --cpu cortex-m4 --kernel unit-cpp-api-test.elf --nographic -d unimp,guest_errors --semihosting-config enable=on,target=native,arg=unit-cpp-api-test -D unit-cpp-api-test-qemu.log
+```
+
+For a debug session, start QEMU as a GDB server, halted, by passing both
+`-s` and `-S`:
+
+```sh
+qemu-system-arm --machine mps2-an386 --cpu cortex-m4 --kernel unit-cpp-api-test.elf --nographic -d unimp,guest_errors --semihosting-config enable=on,target=native,arg=unit-cpp-api-test -s -S
+```
+
+## Blinky test
+
+The blinky test (`blinky-test`) is disabled by default; to enable it,
+configure the build with `-D XPACK_ENABLE_BLINKY_TEST=ON`.
+
+QEMU does not display the LED. The test is run with
+`-trace led_change_intensity`, so that QEMU writes each change of an LED to
+`blinky-test-qemu.log`; then `blinky-test-led` counts the changes of the LED
+(`cmake/check-led-changes.cmake`).
+
+## USART test
+
+The `tiny-usart` test (`tiny-usart-test`) is disabled by default; to enable it,
+configure the build with `-D XPACK_ENABLE_TINY_USART_TEST=ON`.
+
+The test sends a few lines of text through `UART0`, with the minimal
+`platform::tiny_usart` driver (`open()`, `write()`, and `close()`, by polling, for
+the Arm CMSDK APB UART emulated by QEMU). The test is run with
+`-monitor none -chardev stdio,id=uart0,logfile=tiny-usart-test-serial.log -serial
+chardev:uart0`, so that QEMU writes the characters sent to `UART0` both to
+the terminal and to a file (the monitor is disabled, since `--nographic`
+already connects it to the terminal); then `tiny-usart-test-output` compares the
+file with `expected-output.txt` of the test sources
+(`cmake/check-file-content.cmake`).
+
+The driver uses no interrupts, no DMA, and no buffers, and cannot receive.
+
+## Links
+
+- [QEMU Arm](https://www.qemu.org/docs/master/system/target-arm.html)
+- [Arm MPS2 and MPS3 boards](https://www.qemu.org/docs/master/system/arm/mps2.html)

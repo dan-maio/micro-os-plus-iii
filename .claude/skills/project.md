@@ -30,7 +30,7 @@ one architecture port, from a separate repository. In the µOS++ IIIe
 Suite the ports are submodules, siblings of `rtos/`:
 
 - `../targets/architectures/cortexm` (`micro-os-plus::iii-architecture-cortexm`),
-  used by the QEMU and the board platforms;
+  used by the QEMU and the Raspberry Pi Pico 2 platforms;
 - `../targets/architectures/synthetic-posix`
   (`micro-os-plus::iii-architecture-synthetic-posix`), used by the `synthetic-posix`
   platform;
@@ -66,7 +66,7 @@ default QEMU platform is the Cortex-M33.
 - After major changes (the scheduler, the synchronisation objects, the
   clocks, the startup, the C API, or the port contract), run
   `xpm run test-selected -C tests`, which runs the native tests with
-  clang and the QEMU Cortex-M0 (Armv6-M Baseline), Cortex-M7F
+  clang and the QEMU Cortex-M0 (Armv6-M Baseline), Cortex-M7
   (Armv7E-M Mainline), Cortex-M33 (Armv8-M Mainline), and Cortex-M55
   (Armv8.1-M Mainline, with MVE) tests.
 
@@ -85,26 +85,8 @@ default QEMU platform is the Cortex-M33.
   configuration that was never installed needs
   `xpm install --config <name> -C tests` first (or the matching
   `install-*` action).
-- The physical boards (`test-nucleo-f411re-cmake-gcc`,
-  `test-nucleo-f767zi-cmake-gcc`, `test-nucleo-h745zi-cm7-cmake-gcc`,
-  `test-nucleo-h745zi-cm4-cmake-gcc`,
-  `test-nucleo-h533re-cmake-gcc`,
-  `test-nucleo-f411re-cubemx-cmake-gcc`,
-  `test-nucleo-f411re-cubemx-startup-cmake-gcc`,
-  `test-nucleo-f767zi-cubemx-cmake-gcc`,
-  `test-nucleo-f767zi-cubemx-startup-cmake-gcc`,
-  `test-nucleo-h533re-cubemx-cmake-gcc`,
-  `test-nucleo-h533re-cubemx-startup-cmake-gcc`,
-  `test-nucleo-h745zi-cm7-cubemx-cmake-gcc`,
-  `test-nucleo-h745zi-cm7-cubemx-startup-cmake-gcc`,
-  `test-nucleo-h745zi-cm4-cubemx-cmake-gcc`,
-  `test-nucleo-h745zi-cm4-cubemx-startup-cmake-gcc`,
-  `test-raspberry-pi-pico-cmake-gcc`,
-  `test-raspberry-pi-pico-sdk-cmake-gcc`,
-  `test-raspberry-pi-pico-2-arm-cmake-gcc`,
-  `test-raspberry-pi-pico-2-arm-sdk-cmake-gcc`) are
-  run only after the user confirms that the board is connected and
-  powered.
+- The physical board (`test-raspberry-pi-pico-2-arm-cmake-gcc`) is used
+  only after the user confirms that it is connected and powered.
 - When the ports, the devices, and the tests package are linked to the
   writable folders of the suite, run
   `xpm run link-dependencies -C tests` (or
@@ -141,7 +123,7 @@ node .github/skills/review-and-fix/scripts/build-probe.mjs \
 - Build the test folder first
   (`xpm run build --config <name> -C tests`). Use
   `synthetic-posix-cmake-clang-debug` (or `synthetic-posix-cmake-gcc-debug`)
-  natively, `qemu-cortex-m7f-cmake-gcc-debug` for Armv7E-M,
+  natively, `qemu-cortex-m7-cmake-gcc-debug` for Armv7E-M,
   `qemu-cortex-m33-cmake-gcc-debug` for Armv8-M Mainline,
   `qemu-cortex-m55-cmake-gcc-debug` for Armv8.1-M with MVE, and
   `qemu-cortex-m0-cmake-gcc-debug` for Armv6-M; the QEMU probes run
@@ -174,8 +156,8 @@ This overrides the default:
   `tests/config/tests-templates.json`: the files with a
   `DO NOT EDIT!` header (`tests/CMakeLists.txt`, `tests/cmake/`, the
   toolchain files, `tests/scripts/`, and all the platform files,
-  except `cmake/definitions.cmake`, `cmake/artefacts.cmake`, and the
-  `.jdebug` files of `nucleo-f411re`) are never edited; a change goes
+  except `cmake/definitions.cmake` and `cmake/artefacts.cmake`) are
+  never edited; a change goes
   into the template, or into `tests-templates.json`. The test
   applications are not in this repository (they are in the tests
   package), and have no Meson or xCDL files here

@@ -26,8 +26,9 @@ match `tests/package.json`:
 - Each platform and toolchain has one `test-<platform>-cmake[-<toolchain>]`
   action, which prepares, builds, and tests both configurations; the
   groups are `test-synthetic-posix-cmake-all` and
-  `test-qemu-cortex-cmake-all`, and the boards have
-  `install-`, `build-`, `test-`, and `clean-nucleo-*-cmake-gcc` actions.
+  `test-qemu-cortex-cmake-all`, and the board has
+  `install-`, `build-`, `test-`, and
+  `clean-raspberry-pi-pico-2-arm-cmake-gcc` actions.
   The actions and the configurations are generated from
   `tests/config/tests-templates.json`; check that the list of platforms
   there matches the folders of `tests/platforms/`.
@@ -50,9 +51,8 @@ match `tests/package.json`:
   the right port (`micro-os-plus-iii-architecture-cortexm` or
   `micro-os-plus-iii-architecture-synthetic-posix`) from the configuration's `xpacks/`
   folder; the QEMU platforms use the devices of the
-  `micro-os-plus-iii-devices-qemu-cortexm` package, and the boards the
-  STM32 device packages, the Raspberry Pi device package, or the Pico
-  SDK.
+  `micro-os-plus-iii-devices-qemu-cortexm` package, and
+  `raspberry-pi-pico-2-arm` the Raspberry Pi device package.
 - The test applications are in the tests package, which `tests-templates.json`
   and the platform files name (`rtos-apis`, the `unit-*` tests, `mutex-stress`, and
   `cmsis-os-validator`); each exists in the package

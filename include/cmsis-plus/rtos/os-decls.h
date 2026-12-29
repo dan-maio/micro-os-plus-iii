@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -22,6 +22,12 @@
 #endif
 // Include the non-portable portable types, enums and constants declarations.
 #include <cmsis-plus/rtos/port/os-decls.h>
+
+#if !defined(OS_INTEGER_RTOS_PORT_CONTRACT_VERSION) \
+    || (OS_INTEGER_RTOS_PORT_CONTRACT_VERSION != 2)
+#error \
+    "This version of the RTOS requires an architecture port with the port contract version 2; update the RTOS and the port together."
+#endif
 // Port compat (develop/xpack-development): the C-ABI declarations were split
 // out of the C++ <os.h> chain, but kernel C++ sources (os_systick_handler in
 // os-clocks.cpp) and the ports (os_thread_t) still rely on them being visible
@@ -836,6 +842,55 @@ namespace os
         bool
         in_handler_mode (void);
 
+        /**
+         * @brief Enable all the interrupts.
+         *
+         * @details
+         * Mandatory for the cross builds; the native ports do not have
+         * to define it. It is called by `_start()`, after the DATA and
+         * BSS initialisation, to enable the interrupts which the reset
+         * entry masked.
+         *
+         * It acts on the global interrupts mask of the core, unlike the
+         * critical sections, which may mask only the interrupts up to a
+         * given priority, and it does not restore a previous state.
+         */
+        void
+        enable (void);
+
+        /**
+         * @brief Disable all the interrupts.
+         *
+         * @details
+         * Mandatory for the cross builds; the native ports do not have
+         * to define it. It is called when the application terminates,
+         * so that no handler runs afterwards. It is the opposite of
+         * `enable()`, and it does not return the previous state.
+         */
+        void
+        disable (void);
+
+        /**
+         * @brief Set the hardware limit of the main (interrupts) stack.
+         *
+         * @param [in] bottom Address of the lowest byte of the main
+         * stack (the end of the memory area, towards the heap).
+         *
+         * @details
+         * Called once, at the very beginning of `_start()`, before the
+         * DATA and BSS initialisation, with the bottom of the stack
+         * that is used since reset and, after the scheduler is started,
+         * by the interrupt handlers. Ports with a hardware stack limit
+         * register (Armv8-M) use it to turn a stack overflow into a
+         * fault, instead of silently overwriting the memory below the
+         * stack; the other ports provide an empty inline function.
+         *
+         * Since it runs before the static data is initialised, an
+         * implementation must not use any global variable.
+         */
+        void
+        set_stack_limit (const void* bottom);
+
         // ====================================================================
 
         class critical_section
@@ -872,27 +927,71 @@ namespace os
 
       // ----------------------------------------------------------------------
 
+      /*
+       * With several cores, `greeting()`, `initialize()`, and the start of
+       * the clocks run only on the first core. All the other functions act
+       * on the core which calls them, so they must not assume that there is
+       * only one; `start()` is called once on each core.
+       */
       namespace scheduler
       {
 
+        /**
+         * @brief Display the configuration of the port.
+         */
         void
         greeting (void);
 
+        /**
+         * @brief Initialise the port, before any thread is created.
+         * @retval result::ok The port was initialised.
+         */
         result_t
         initialize (void);
 
+        /**
+         * @brief Select the first thread, and enter it.
+         *
+         * @details
+         * Call `rtos::scheduler::internal_select_first_thread()` with the
+         * interrupts disabled, then enter the function of the
+         * `current_thread()`, with the initial context prepared by
+         * `context::create()`, and with the interrupts enabled. The stack
+         * of the caller is no longer used.
+         */
         [[noreturn]] void
         start (void);
 
+        /**
+         * @brief Lock the scheduler.
+         * @return The previous state of the lock.
+         */
         port::scheduler::state_t
         lock (void);
 
+        /**
+         * @brief Unlock the scheduler.
+         * @return The previous state of the lock.
+         *
+         * @details
+         * The core performs the pending context switch after it.
+         */
         port::scheduler::state_t
         unlock (void);
 
+        /**
+         * @brief Set the state of the scheduler lock.
+         * @param [in] state The new state.
+         * @return The previous state of the lock.
+         */
         port::scheduler::state_t
         locked (port::scheduler::state_t state);
 
+        /**
+         * @brief Check if the scheduler is locked.
+         * @retval true No context switch is allowed.
+         * @retval false The context switches are allowed.
+         */
         bool
         locked (void);
 
@@ -906,14 +1005,73 @@ namespace os
         port::scheduler::state_t
         kernel_locked (port::scheduler::state_t state);
 
+        /**
+         * @brief Perform a context switch, as soon as it is possible.
+         *
+         * @details
+         * Called only by the core, in `internal_reschedule()`, after it
+         * checked that the scheduler is started and not locked, and, in a
+         * handler, that it is preemptive. The pending flag is already set;
+         * the port clears it when it performs the switch.
+         *
+         * - In a thread, with the interrupts enabled, it is **synchronous**:
+         *   it returns only after the thread was selected to run again. The
+         *   functions which wait link the thread in a list, call it, and then
+         *   remove the thread from the list; if it returned too early, the
+         *   wake-up would be lost. Therefore, do not use an interrupt
+         *   requested by a write to a peripheral, which may be delayed,
+         *   unless the architecture can guarantee that the interrupt is
+         *   taken before the function returns.
+         * - In a thread, with the interrupts disabled, the switch is delayed
+         *   until they are enabled. The thread is not waiting in this case.
+         * - In a handler, the switch is delayed until the outermost handler
+         *   returns.
+         *
+         * Several requests may result in a single switch. After a
+         * switch, the same thread may continue to run.
+         */
         void
         reschedule (void);
 
+        /**
+         * @brief Select the next thread, and switch the stacks.
+         * @param [in] sp The stack pointer of the old thread, after its
+         * context was saved.
+         * @return The stack pointer of the new thread.
+         *
+         * @details
+         * Called only by the port, with the interrupts disabled, when it
+         * performs the switch. It clears the pending flag, stores `sp` in the
+         * context of the old thread, calls
+         * `rtos::scheduler::internal_switch_threads()`, and returns the
+         * pointer stored in the context of the `current_thread()`.
+         *
+         * Before `internal_switch_threads()` is called, the context of the
+         * old thread **must be completely saved**, and its stack **must no
+         * longer be used**: this code runs on a stack of the core, for
+         * example that of the interrupts. The old thread may already be in
+         * the list of the ready threads when the function returns, so, with
+         * several cores, another core may enter it immediately.
+         *
+         * A port which cannot leave the stack, for example one which uses
+         * the threads of a host, must ensure in another way that the old
+         * thread is not entered until it is stopped.
+         */
         stack::element_t*
         switch_stacks (stack::element_t* sp);
 
+        /**
+         * @brief Wait until an interrupt occurs.
+         *
+         * @details
+         * Called by the idle thread. If the interrupts which make threads
+         * ready can be lost between a test and the wait, use
+         * `rtos::scheduler::internal_is_any_thread_ready()`, with the
+         * interrupts disabled. It may return at any time, without
+         * a reason.
+         */
         void
-        _wait_for_interrupt (void);
+        wait_for_interrupt (void);
 
         bool
         preemptive (void);
@@ -949,6 +1107,27 @@ namespace os
 
         static void
         create (void* context, void* func, void* args);
+
+#if defined(OS_HAS_PORT_CONTEXT_DESTROY)
+
+        /**
+         * @brief Release the resources used by a thread context.
+         *
+         * @param [in] context Pointer to the context of the thread that
+         * is destroyed, as passed to `create()`.
+         *
+         * @details
+         * Optional; a port that needs it defines
+         * `OS_HAS_PORT_CONTEXT_DESTROY` in its `port/os-decls.h`. It is
+         * called with the scheduler locked, after the thread was
+         * terminated or removed from all lists, and before its stack is
+         * checked and deallocated, so after it returns the port must no
+         * longer use the stack. The context may have never been created.
+         */
+        static void
+        destroy (void* context);
+
+#endif /* defined(OS_HAS_PORT_CONTEXT_DESTROY) */
       };
       /* class context */
 

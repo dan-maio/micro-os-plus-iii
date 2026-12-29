@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -23,6 +23,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -36,6 +39,7 @@ namespace os
 
     first_fit_top::~first_fit_top ()
     {
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("first_fit_top::%s() @%p %s\n", __func__, this, name ());
     }
 
@@ -121,7 +125,6 @@ namespace os
     first_fit_top::do_allocate (std::size_t bytes, std::size_t alignment)
     {
       using namespace os;
-
 
       if (bytes > total_bytes_)
         {
@@ -457,7 +460,7 @@ namespace os
     {
       // Recover the chunk header placed immediately before the payload.
       chunk_t* chunk = reinterpret_cast<chunk_t*> (static_cast<char*> (addr)
-                                                    - chunk_offset);
+                                                   - chunk_offset);
 
       // For an aligned block, the adjusted header stores the (negative)
       // alignment offset as its size; step back to the real chunk header
@@ -472,9 +475,9 @@ namespace os
       // Usable bytes are those from the given address to the end of the
       // chunk; this naturally accounts for any alignment slack between the
       // chunk payload and the returned pointer.
-      return static_cast<std::size_t> (
-          reinterpret_cast<char*> (chunk) + chunk->size
-          - static_cast<char*> (addr));
+      return static_cast<std::size_t> (reinterpret_cast<char*> (chunk)
+                                       + chunk->size
+                                       - static_cast<char*> (addr));
     }
 #pragma GCC diagnostic pop
 

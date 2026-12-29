@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,9 +9,12 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#include <cmsis-plus/os-bare-metal.h>
+#ifndef LIBC_STDLIB_ATEXIT_H_
+#define LIBC_STDLIB_ATEXIT_H_
 
-#if defined(OS_BARE_METAL)
+#include <cmsis-plus/os-versions.h>
+
+#if defined(OS_IS_CROSS_BUILD)
 
 // ----------------------------------------------------------------------------
 
@@ -52,4 +55,8 @@ extern "C"
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(OS_BARE_METAL) */
+#endif /* defined(OS_IS_CROSS_BUILD) */
+
+// ----------------------------------------------------------------------------
+
+#endif /* LIBC_STDLIB_ATEXIT_H_ */

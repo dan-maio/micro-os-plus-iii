@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -13,19 +13,20 @@
 #pragma clang diagnostic ignored "-Wempty-translation-unit"
 #endif
 
-#include <cmsis-plus/os-bare-metal.h>
-
-#if defined(OS_BARE_METAL)
-
-// ----------------------------------------------------------------------------
-
 #if defined(OS_USE_OS_APP_CONFIG_H)
 #include <cmsis-plus/os-app-config.h>
 #endif
+#include <cmsis-plus/os-versions.h>
+
+// Part of the bare-metal runtime, compiled for all cross (embedded)
+// builds; the native builds use the host C library.
+#if defined(OS_IS_CROSS_BUILD)
+
+// ----------------------------------------------------------------------------
 
 #include <cmsis-plus/rtos/os-hooks.h>
+#include <cmsis-plus/rtos/port/os-c-inlines.h>
 #include <cmsis-plus/diag/trace.h>
-#include <cmsis_device.h>
 
 #include <cmsis-plus/diag/instrumentation.h>
 
@@ -92,7 +93,8 @@ exit (int code)
   // If it does not want o die, loop.
   while (true)
     {
-      __NOP ();
+      // Prevent the compiler from removing the loop.
+      __asm__ volatile ("");
     }
   /* NOTREACHED */
 }
@@ -131,13 +133,11 @@ _Exit (int code)
 // to terminate properly.
 #if defined(DEBUG) && defined(OS_ENABLE_BKPT_ON_EXIT)
 
-#if defined(__ARM_ARCH_7M__) || defined(__ARM_ARCH_7EM__)
-  if ((CoreDebug->DHCSR & CoreDebug_DHCSR_C_DEBUGEN_Msk) != 0)
+  // Break only if the debugger is connected.
+  if (os_port_debug_is_connected ())
     {
-      // Break only if the debugger is connected.
-      __BKPT (0);
+      os_port_debug_break ();
     }
-#endif /* defined(__ARM_ARCH_7M__) || defined(__ARM_ARCH_7EM__) */
 
 #endif /* defined(DEBUG) */
 
@@ -146,7 +146,8 @@ _Exit (int code)
 
   while (true)
     {
-      __NOP ();
+      // Prevent the compiler from removing the loop.
+      __asm__ volatile ("");
     }
   /* NOTREACHED */
 }
@@ -163,25 +164,13 @@ _exit (int status);
 
 // ----------------------------------------------------------------------------
 
-// Semihosting defines this function to terminate the semihosting session.
+// Semihosting defines `os_terminate()` to terminate the session. Otherwise,
+// resetting the core depends on the architecture, so the default definition
+// is in a header of the port, included only here.
 #if !defined(OS_USE_SEMIHOSTING_SYSCALLS)
-
-/**
- * @details
- * The freestanding version of this function resets the MCU core,
- * using the NVIC features.
- */
-void __attribute__ ((noreturn, weak))
-os_terminate (int code __attribute__ ((unused)))
-{
-  NVIC_SystemReset ();
-  while (1)
-    ;
-  /* NOTREACHED */
-}
-
-#endif
+#include <cmsis-plus/rtos/port/terminate.h>
+#endif // !defined(OS_USE_SEMIHOSTING_SYSCALLS)
 
 // ----------------------------------------------------------------------------
 
-#endif /* defined(OS_BARE_METAL) */
+#endif /* defined(OS_IS_CROSS_BUILD) */

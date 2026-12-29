@@ -1,5 +1,6 @@
 # -----------------------------------------------------------------------------
-# DO NOT EDIT! Automatically generated from template file: xcdl-package.jsonc
+# DO NOT EDIT! Automatically generated from template file:
+# xcdl-package.jsonc
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
 # Copyright (c) 2021-2026 Liviu Ionescu. All rights reserved.
@@ -14,33 +15,15 @@
 
 # This file is intended to be used by applications via:
 #
-# `add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii")`
+# `add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii-rtos")`
 #
 # This creates libraries that can be linked to a target with:
 #
 # ~~~
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-posix-io)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-drivers)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-startup)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-newlib-reent)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-semihosting)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-trace-itm)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-trace-semihosting)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-trace-segger-rtt)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-port-smp-decls)
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii-test-support)
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-rtos)
 # ~~~
 
 # -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/
-cmake_minimum_required (VERSION 3.20)
-project (
-  micro-os-plus-micro-os-plus-iii
-  DESCRIPTION "A source code library with the portable part of µOS++ IIIe"
-  LANGUAGES C CXX ASM
-)
 
 # To access the optional functions, include the
 # `cmake/micro-os-plus-build-helper.cmake` file from the
@@ -58,31 +41,72 @@ endif ()
 
 # -----------------------------------------------------------------------------
 
+if (CMAKE_VERSION VERSION_LESS 3.20)
+  message (
+    FATAL_ERROR
+      "@micro-os-plus/micro-os-plus-iii-rtos requires CMake 3.20 or later;"
+      "found ${CMAKE_VERSION}"
+  )
+endif ()
+
+# -----------------------------------------------------------------------------
+
+# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
 # Interface libraries are the main targets, which consumers (like embedded
 # applications) link against. It defines the public API and properties of the
 # library; sources are propagated to and compiled by each consumer.
+#
+# When the XCDL component requests them in `cdlArtefacts`, an objects library
+# and/or a static library are also defined, each built independently from the
+# same public and private parts, so that the sources are compiled once for all
+# the consumers, with their private settings, which do not reach them.
+#
+# The objects and static libraries carry no configuration of their own (the
+# target options, the application configuration headers); the consumer must
+# provide it to each of them that it uses (for example by prepending the
+# compile options common to all its targets).
 
-# They are aliased using namespaced syntax (Project::Target). This is the
-# canonical pattern for consumption via target_link_libraries(), whether the
-# dependency is added via add_subdirectory(), FetchContent, or an installed
-# package via find_package(). Using "::" lets CMake detect an invalid or
-# misspelled target name at configure time, rather than silently passing it
-# through to the linker as a plain string or flag. Note: alias targets are
-# read-only; properties must be set on the underlying target, not on the alias
-# itself.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
 # Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
 # properties up to targets that link against it; PUBLIC does both.
-add_library (micro-os-plus-iii-interface INTERFACE EXCLUDE_FROM_ALL)
+
+# -----------------------------------------------------------------------------
+
+# µOS++ IIIe, a modern C++ framework for embedded platforms.
+
+# The XCDL definitions are split into two libraries, one public and one private.
+
+# The public part: the definitions also needed by the consumers, and the
+# public parts of the dependencies.
+add_library (micro-os-plus-iii-rtos-public-interface INTERFACE EXCLUDE_FROM_ALL)
 
 target_include_directories (
-  micro-os-plus-iii-interface INTERFACE "include" "include/cmsis-plus/legacy"
+  micro-os-plus-iii-rtos-public-interface INTERFACE "include"
+                                                    "include/cmsis-plus/legacy"
+)
+
+# The private part: the sources, and the definitions used only to compile
+# them.
+add_library (
+  micro-os-plus-iii-rtos-private-interface INTERFACE EXCLUDE_FROM_ALL
 )
 
 target_sources (
-  micro-os-plus-iii-interface
-  INTERFACE "src/diag/trace.cpp"
+  micro-os-plus-iii-rtos-private-interface
+  INTERFACE "src/diag/trace-itm.cpp"
+            "src/diag/trace-segger-rtt.cpp"
+            "src/diag/trace-semihosting.cpp"
+            "src/diag/trace.cpp"
+            "src/driver/common.cpp"
+            "src/driver/serial.cpp"
+            "src/libc/_sbrk.c"
+            "src/libc/newlib/c-newlib-reent.cpp"
+            "src/libc/stdlib/assert.c"
+            "src/libc/stdlib/atexit.cpp"
+            "src/libc/stdlib/atexit.h"
+            "src/libc/stdlib/exit.c"
+            "src/libc/stdlib/init-fini.c"
+            "src/libc/stdlib/malloc.cpp"
+            "src/libc/stdlib/timegm.c"
             "src/libcpp/chrono.cpp"
             "src/libcpp/condition-variable.cpp"
             "src/libcpp/cxx.cpp"
@@ -90,61 +114,12 @@ target_sources (
             "src/libcpp/mutex.cpp"
             "src/libcpp/new.cpp"
             "src/libcpp/system-error.cpp"
+            "src/libcpp/thread-cpp.h"
             "src/libcpp/thread.cpp"
-            "src/libc/_sbrk.c"
-            "src/libc/stdlib/assert.c"
-            "src/libc/stdlib/atexit.cpp"
-            "src/libc/stdlib/exit.c"
-            "src/libc/stdlib/init-fini.c"
-            "src/libc/stdlib/malloc.cpp"
-            "src/libc/stdlib/timegm.c"
             "src/memory/block-pool.cpp"
             "src/memory/first-fit-top.cpp"
             "src/memory/lifo.cpp"
-            "src/rtos/internal/os-flags.cpp"
-            "src/rtos/internal/os-lists.cpp"
-            "src/rtos/os-clocks.cpp"
-            "src/rtos/os-condvar.cpp"
-            "src/rtos/os-core.cpp"
-            "src/rtos/os-c-wrapper.cpp"
-            "src/rtos/os-evflags.cpp"
-            "src/rtos/os-idle.cpp"
-            "src/rtos/os-main.cpp"
-            "src/rtos/os-memory.cpp"
-            "src/rtos/os-mempool.cpp"
-            "src/rtos/os-mqueue.cpp"
-            "src/rtos/os-mutex.cpp"
-            "src/rtos/os-semaphore.cpp"
-            "src/rtos/os-thread.cpp"
-            "src/rtos/os-timer.cpp"
-            "src/startup/initialise-free-store.cpp"
-            "src/utils/lists.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (micro-os-plus::iii ALIAS micro-os-plus-iii-interface)
-message (VERBOSE "> micro-os-plus::iii -> micro-os-plus-iii-interface")
-
-add_library (micro-os-plus::iii-core ALIAS micro-os-plus-iii-interface)
-message (VERBOSE "> micro-os-plus::iii-core -> micro-os-plus-iii-interface")
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (micro-os-plus-iii-posix-io-interface INTERFACE EXCLUDE_FROM_ALL)
-
-target_sources (
-  micro-os-plus-iii-posix-io-interface
-  INTERFACE "src/posix-io/block-device-partition.cpp"
+            "src/posix-io/block-device-partition.cpp"
             "src/posix-io/block-device.cpp"
             "src/posix-io/c-syscalls-posix.cpp"
             "src/posix-io/char-device.cpp"
@@ -157,308 +132,63 @@ target_sources (
             "src/posix-io/net-stack.cpp"
             "src/posix-io/socket.cpp"
             "src/posix-io/tty.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-posix-io-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-posix-io ALIAS micro-os-plus-iii-posix-io-interface
-)
-message (VERBOSE
-         "> micro-os-plus::iii-posix-io -> micro-os-plus-iii-posix-io-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (micro-os-plus-iii-drivers-interface INTERFACE EXCLUDE_FROM_ALL)
-
-target_sources (
-  micro-os-plus-iii-drivers-interface INTERFACE "src/driver/common.cpp"
-                                                "src/driver/serial.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-drivers-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-drivers ALIAS micro-os-plus-iii-drivers-interface
-)
-message (VERBOSE
-         "> micro-os-plus::iii-drivers -> micro-os-plus-iii-drivers-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (micro-os-plus-iii-startup-interface INTERFACE EXCLUDE_FROM_ALL)
-
-target_sources (
-  micro-os-plus-iii-startup-interface
-  INTERFACE "src/startup/exception-handlers.c"
-            "src/startup/initialize-hardware.c" "src/startup/reset-hardware.c"
+            "src/rtos/internal/os-flags.cpp"
+            "src/rtos/internal/os-lists.cpp"
+            "src/rtos/os-c-wrapper.cpp"
+            "src/rtos/os-clocks.cpp"
+            "src/rtos/os-condvar.cpp"
+            "src/rtos/os-core.cpp"
+            "src/rtos/os-evflags.cpp"
+            "src/rtos/os-idle.cpp"
+            "src/rtos/os-main.cpp"
+            "src/rtos/os-memory.cpp"
+            "src/rtos/os-mempool.cpp"
+            "src/rtos/os-mqueue.cpp"
+            "src/rtos/os-mutex.cpp"
+            "src/rtos/os-semaphore.cpp"
+            "src/rtos/os-thread.cpp"
+            "src/rtos/os-timer.cpp"
+            "src/semihosting/c-syscalls-semihosting.cpp"
+            "src/startup/exception-handlers.c"
+            "src/startup/initialise-free-store.cpp"
+            "src/startup/initialize-hardware.c"
+            "src/startup/reset-hardware.c"
             "src/startup/startup.cpp"
+            "src/utils/lists.cpp"
+)
+
+# The full interface library: the public and the private parts, and the full
+# interface libraries of the dependencies; the sources are compiled by each
+# consumer.
+add_library (micro-os-plus-iii-rtos-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_link_libraries (
+  micro-os-plus-iii-rtos-interface
+  INTERFACE micro-os-plus-iii-rtos-public-interface
+            micro-os-plus-iii-rtos-private-interface
 )
 
 if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-startup-interface)
+  xpack_display_target_lists (micro-os-plus-iii-rtos-public-interface)
+  xpack_display_target_lists (micro-os-plus-iii-rtos-private-interface)
+  xpack_display_target_lists (micro-os-plus-iii-rtos-interface)
 endif ()
 
 # -----------------------------------------------------------------------------
 # Alias.
 
+# Export an alias target using namespaced syntax (Project::Target). This is the
+# canonical pattern for consumption via target_link_libraries(), whether the
+# dependency is added via add_subdirectory(), FetchContent, or an installed
+# package via find_package(). Using "::" lets CMake detect an invalid or
+# misspelled target name at configure time, rather than silently passing it
+# through to the linker as a plain string or flag. Note: alias targets are
+# read-only; properties must be set on the underlying target, not on the alias
+# itself.
 # https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-startup ALIAS micro-os-plus-iii-startup-interface
-)
+add_library (micro-os-plus::iii-rtos ALIAS micro-os-plus-iii-rtos-interface)
 message (VERBOSE
-         "> micro-os-plus::iii-startup -> micro-os-plus-iii-startup-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (
-  micro-os-plus-iii-newlib-reent-interface INTERFACE EXCLUDE_FROM_ALL
-)
-
-target_sources (
-  micro-os-plus-iii-newlib-reent-interface
-  INTERFACE "src/libc/newlib/c-newlib-reent.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-newlib-reent-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-newlib-reent ALIAS
-  micro-os-plus-iii-newlib-reent-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::iii-newlib-reent -> micro-os-plus-iii-newlib-reent-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (micro-os-plus-iii-semihosting-interface INTERFACE EXCLUDE_FROM_ALL)
-
-target_sources (
-  micro-os-plus-iii-semihosting-interface
-  INTERFACE "src/semihosting/c-syscalls-semihosting.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-semihosting-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-semihosting ALIAS micro-os-plus-iii-semihosting-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::iii-semihosting -> micro-os-plus-iii-semihosting-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (micro-os-plus-iii-trace-itm-interface INTERFACE EXCLUDE_FROM_ALL)
-
-target_sources (
-  micro-os-plus-iii-trace-itm-interface INTERFACE "src/diag/trace-itm.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-trace-itm-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-trace-itm ALIAS micro-os-plus-iii-trace-itm-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::iii-trace-itm -> micro-os-plus-iii-trace-itm-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (
-  micro-os-plus-iii-trace-semihosting-interface INTERFACE EXCLUDE_FROM_ALL
-)
-
-target_sources (
-  micro-os-plus-iii-trace-semihosting-interface
-  INTERFACE "src/diag/trace-semihosting.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-trace-semihosting-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-trace-semihosting ALIAS
-  micro-os-plus-iii-trace-semihosting-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::iii-trace-semihosting -> micro-os-plus-iii-trace-semihosting-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (
-  micro-os-plus-iii-trace-segger-rtt-interface INTERFACE EXCLUDE_FROM_ALL
-)
-
-target_sources (
-  micro-os-plus-iii-trace-segger-rtt-interface
-  INTERFACE "src/diag/trace-segger-rtt.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-trace-segger-rtt-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-trace-segger-rtt ALIAS
-  micro-os-plus-iii-trace-segger-rtt-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::iii-trace-segger-rtt -> micro-os-plus-iii-trace-segger-rtt-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (
-  micro-os-plus-iii-port-smp-decls-interface INTERFACE EXCLUDE_FROM_ALL
-)
-
-target_include_directories (
-  micro-os-plus-iii-port-smp-decls-interface INTERFACE "port/smp-common"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-port-smp-decls-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-port-smp-decls ALIAS
-  micro-os-plus-iii-port-smp-decls-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::iii-port-smp-decls -> micro-os-plus-iii-port-smp-decls-interface"
-)
-
-add_library (
-  micro-os-plus::port-smp-decls ALIAS
-  micro-os-plus-iii-port-smp-decls-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::port-smp-decls -> micro-os-plus-iii-port-smp-decls-interface"
-)
-
-# -----------------------------------------------------------------------------
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
-# Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
-# properties up to targets that link against it; PUBLIC does both.
-add_library (
-  micro-os-plus-iii-test-support-interface INTERFACE EXCLUDE_FROM_ALL
-)
-
-target_include_directories (
-  micro-os-plus-iii-test-support-interface
-  INTERFACE "tests/smp-support/include"
-)
-
-target_sources (
-  micro-os-plus-iii-test-support-interface
-  INTERFACE "tests/smp-support/src/board-contract.cpp"
-)
-
-if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-test-support-interface)
-endif ()
-
-# -----------------------------------------------------------------------------
-# Alias.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (
-  micro-os-plus::iii-test-support ALIAS
-  micro-os-plus-iii-test-support-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::iii-test-support -> micro-os-plus-iii-test-support-interface"
-)
-
-add_library (
-  micro-os-plus::test-support ALIAS micro-os-plus-iii-test-support-interface
-)
-message (
-  VERBOSE
-  "> micro-os-plus::test-support -> micro-os-plus-iii-test-support-interface"
+         "> micro-os-plus::iii-rtos -> micro-os-plus-iii-rtos-interface"
 )
 
 # -----------------------------------------------------------------------------

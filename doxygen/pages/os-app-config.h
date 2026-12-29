@@ -82,6 +82,23 @@
 #define OS_EXCLUDE_DYNAMIC_MEMORY_ALLOCATIONS
 
 /**
+ * @brief Do not define the locks used by the C library.
+ *
+ * @details
+ * For the cross builds, if newlib was configured with retargetable locks,
+ * the RTOS defines the `__retarget_lock_*()` functions, so that several
+ * threads can use the same stream. Each open stream allocates a mutex;
+ * the other common data of the library use a single mutex.
+ *
+ * Define this macro if the application has its own definitions, or if
+ * the streams are used by a single thread.
+ *
+ * @par Default
+ *  Define the locks.
+ */
+#define OS_EXCLUDE_LIBC_LOCKS
+
+/**
  * @brief Ask for separate RTOS dynamic memory and define its size.
  *
  * @details
@@ -407,13 +424,14 @@
  *
  * @details
  * For embedded applications the message queues are
- * optimised for small messages, up to 256 bytes.
+ * optimised for a small number of messages, up to 255.
  *
- * If larger messages are needed, this option extends the
- * message size to 65536 bytes.
+ * If longer queues are needed, this option extends the
+ * number of messages to 65535. The size of a message is
+ * limited to 65535 bytes in both cases.
  *
  * @par Default
- *  False (short messages).
+ *  False (short queues).
  */
 #define OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS  (false)
 
@@ -513,6 +531,12 @@
 
 /**
  * @brief Always initialise the hardware FPU.
+ *
+ * @details
+ * The FPU is initialised anyway when the compiler is configured to use
+ * it; this option is necessary only when it is enabled for other reasons.
+ *
+ * @note This option is available only for Cortex-M.
  */
 #define OS_INCLUDE_STARTUP_INIT_FP
 
@@ -569,15 +593,33 @@
  * @brief Disable setting MSP during startup.
  *
  * @details
- * On Cortex-M, during startup, the MSP register is set to the stack
- * pointer available in the first word pointed by VTOR.
- * Some platforms run custom firmware (like Nordic's soft radio)
- * that take control of VTOR and set it to a location which does
- * point to the valid interrupt stack. It is perfectly acceptable
- * to not reset MSP, and leave it to the location where it reached
- * before switching to PSP, just that some stack space is wasted.
+ * On Cortex-M, when the scheduler starts, the MSP register is reset
+ * to `__stack`, the top of the interrupt stack defined by the linker
+ * script (the value also stored in the first word of the vector table).
+ * Previously it was read from the first word pointed by VTOR (or from
+ * address 0 on Armv6-M), hence the name.
+ * If the platform requires a different interrupt stack, it is perfectly
+ * acceptable to not reset MSP, and leave it to the location where it
+ * reached before switching to PSP, just that some stack space is wasted.
  */
 #define OS_DISABLE_CORTEXM_SET_MSP_VIA_VTOR
+
+/**
+ * @brief Disable the Cortex-M7 r0p1 erratum 837070 workaround.
+ *
+ * @details
+ * On Cortex-M7 r0p1, a write that raises BASEPRI may not take effect
+ * immediately, so an interrupt that should be masked can still be taken
+ * right after it (Arm erratum 837070). When the critical sections use
+ * BASEPRI (`OS_INTEGER_RTOS_CRITICAL_SECTION_INTERRUPT_PRIORITY`),
+ * the Cortex-M port raises BASEPRI with interrupts disabled, as
+ * recommended by Arm, on all Cortex-M7 builds.
+ *
+ * Devices with a Cortex-M7 r1p0 or later (for example STM32F76x/F77x
+ * and STM32H7) are not affected and may define this macro to avoid the
+ * few extra instructions in each critical section.
+ */
+#define OS_DISABLE_CORTEXM7_ERRATUM_837070_WORKAROUND
 
 /**
  * @}
@@ -711,6 +753,9 @@
  *
  * This option requires support from the debugger, to forward the
  * SWO pin to a separate console.
+ *
+ * @note This option is available only for Cortex-M Mainline (Armv7-M
+ * and later); with the ports which do not have ITM the build fails.
  *
  * @see OS_INTEGER_TRACE_ITM_STIMULUS_PORT
  */
@@ -919,6 +964,8 @@
  *
  * @details
  * ITM provides 32 distinct stimulus ports for separate trace channels (0-31).
+ *
+ * @note This option is available only for Cortex-M Mainline.
  *
  * @par Default
  *  0 (zero).

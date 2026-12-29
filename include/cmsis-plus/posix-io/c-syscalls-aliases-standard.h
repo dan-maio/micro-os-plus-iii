@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_
-#define CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_
+#ifndef CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_
+#define CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_
 
 // ----------------------------------------------------------------------------
 
@@ -140,7 +140,8 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_raise")))
   raise (int sig);
 
-  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE __attribute__ ((weak, alias ("__posix_read")))
+  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+  __attribute__ ((weak, alias ("__posix_read")))
   read (int fildes, void* buf, size_t nbyte);
 
   struct dirent* __attribute__ ((weak, alias ("__posix_readdir")))
@@ -257,7 +258,8 @@ extern "C"
   pid_t __attribute__ ((weak, alias ("__posix_wait")))
   wait (int* stat_loc);
 
-  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE __attribute__ ((weak, alias ("__posix_write")))
+  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+  __attribute__ ((weak, alias ("__posix_write")))
   write (int fildes, const void* buf, size_t nbyte);
 
   ssize_t __attribute__ ((weak, alias ("__posix_writev")))
@@ -272,6 +274,6 @@ extern "C"
 }
 #endif
 
-#endif /* CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_ */
+#endif /* CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_ */
 
 // ----------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2018-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2018-2026 Liviu Ionescu. All rights reserved.
  *
  * Copyright (c) 1988, 1989, 1993, 1994
  *	The Regents of the University of California.  All rights reserved.
@@ -33,8 +33,8 @@
  * $FreeBSD$
  */
 
-#ifndef POSIX_TERMIOS_H_
-#define POSIX_TERMIOS_H_
+#ifndef CMSIS_PLUS_POSIX_TERMIOS_H_
+#define CMSIS_PLUS_POSIX_TERMIOS_H_
 
 // ----------------------------------------------------------------------------
 
@@ -323,4 +323,4 @@ extern "C"
 
 #endif /* defined(_POSIX_VERSION) */
 
-#endif /* POSIX_TERMIOS_H_ */
+#endif /* CMSIS_PLUS_POSIX_TERMIOS_H_ */

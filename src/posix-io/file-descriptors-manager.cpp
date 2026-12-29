@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -91,7 +91,9 @@ namespace os
     io*
     file_descriptors_manager::io (int fildes)
     {
-      rtos::interrupts::critical_section ics;
+      assert (!rtos::interrupts::in_handler_mode ());
+
+      rtos::scheduler::critical_section scs;
 
       // Check if valid descriptor or buffer not yet initialised
       if ((fildes < 0) || (static_cast<std::size_t> (fildes) >= size__)
@@ -110,7 +112,9 @@ namespace os
     bool
     file_descriptors_manager::valid (int fildes)
     {
-      rtos::interrupts::critical_section ics;
+      assert (!rtos::interrupts::in_handler_mode ());
+
+      rtos::scheduler::critical_section scs;
 
       if ((fildes < 0) || (static_cast<std::size_t> (fildes) >= size__)
           || (descriptors_array__ == nullptr)
@@ -124,6 +128,8 @@ namespace os
     int
     file_descriptors_manager::allocate (class io* io)
     {
+      assert (!rtos::interrupts::in_handler_mode ());
+
 #if defined(OS_TRACE_POSIX_IO_FILE_DESCRIPTORS_MANAGER)
       trace::printf ("file_descriptors_manager::%s(%p)\n", __func__, io);
 #endif
@@ -135,7 +141,7 @@ namespace os
           return -1;
         }
 
-      rtos::interrupts::critical_section ics;
+      rtos::scheduler::critical_section scs;
 
       for (std::size_t i = reserved__; i < size__; ++i)
         {
@@ -164,6 +170,8 @@ namespace os
     int
     file_descriptors_manager::assign (file_descriptor_t fildes, class io* io)
     {
+      assert (!rtos::interrupts::in_handler_mode ());
+
       if ((fildes < 0) || (static_cast<std::size_t> (fildes) >= size__))
         {
           errno = EBADF;
@@ -177,7 +185,7 @@ namespace os
           return -1;
         }
 
-      rtos::interrupts::critical_section ics;
+      rtos::scheduler::critical_section scs;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -192,11 +200,13 @@ namespace os
     int
     file_descriptors_manager::deallocate (int fildes)
     {
+      assert (!rtos::interrupts::in_handler_mode ());
+
 #if defined(OS_TRACE_POSIX_IO_FILE_DESCRIPTORS_MANAGER)
       trace::printf ("file_descriptors_manager::%s(%d)\n", __func__, fildes);
 #endif
 
-      rtos::interrupts::critical_section ics;
+      rtos::scheduler::critical_section scs;
 
       if ((fildes < 0) || (static_cast<std::size_t> (fildes) >= size__)
           || (descriptors_array__ == nullptr)
@@ -219,9 +229,10 @@ namespace os
     /* class */ socket*
     file_descriptors_manager::socket (int fildes)
     {
+      assert (!rtos::interrupts::in_handler_mode ());
       assert ((fildes >= 0) && (static_cast<std::size_t> (fildes) < size__));
 
-      rtos::interrupts::critical_section ics;
+      rtos::scheduler::critical_section scs;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -232,7 +243,8 @@ namespace os
                            : nullptr;
 #pragma GCC diagnostic pop
       if (io == nullptr
-          || io->get_type () != static_cast<posix::io::type_t> (io::type::socket))
+          || io->get_type ()
+                 != static_cast<posix::io::type_t> (io::type::socket))
         {
           return nullptr;
         }
@@ -242,7 +254,9 @@ namespace os
     size_t
     file_descriptors_manager::used (void)
     {
-      rtos::interrupts::critical_section ics;
+      assert (!rtos::interrupts::in_handler_mode ());
+
+      rtos::scheduler::critical_section scs;
 
       std::size_t count = reserved__;
       for (std::size_t i = reserved__; i < file_descriptors_manager::size ();
@@ -252,7 +266,8 @@ namespace os
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-          if (descriptors_array__ != nullptr && descriptors_array__[i] != nullptr)
+          if (descriptors_array__ != nullptr
+              && descriptors_array__[i] != nullptr)
             {
               ++count;
             }

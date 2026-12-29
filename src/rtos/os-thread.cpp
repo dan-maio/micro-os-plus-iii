@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -37,6 +37,9 @@ port_smp_ipi (unsigned cpu)
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -259,12 +262,14 @@ namespace os
         }
       catch (std::exception const& e)
         {
+          // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
           trace::printf ("%s() @%p %s top exception \"%s\"\n", __func__,
                          thread, thread->name (), e.what ());
           exit_ptr = nullptr;
         }
       catch (...)
         {
+          // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
           trace::printf ("%s() @%p %s top exception\n", __func__, thread,
                          thread->name ());
           exit_ptr = nullptr;
@@ -600,11 +605,7 @@ namespace os
 
         if (!scheduler::started ())
           {
-#if defined(OS_USE_SMP_SCHEDULER)
-            scheduler::current_thread_[port_cpu_id()] = this;
-#else
-            scheduler::current_thread_ = this;
-#endif /* defined(OS_USE_SMP_SCHEDULER) */
+            scheduler::internal_set_current_thread (this);
           }
 
         // Add to ready list, but do not yield yet.
@@ -668,10 +669,19 @@ namespace os
      * @details
      * Internal, used in the implementation of synchronisation objects.
      *
+     * Only a suspended (or just created) thread is added to the
+     * ready list. Calling it for a thread which is running or
+     * already ready has no effect, and the call is not remembered:
+     * if the thread suspends afterwards, it stays suspended.
+     *
      * @par POSIX compatibility
      *  Extension to standard, no POSIX similar functionality identified.
      *
      * @note Can be invoked from Interrupt Service Routines.
+     *
+     * @warning To wake a thread reliably, use the thread event flags
+     * (`flags_raise()` and `this_thread::flags_wait()`), which
+     * remember the event until the thread waits for it.
      */
     void
     thread::resume (void)
@@ -708,11 +718,17 @@ namespace os
         // If the thread is not already in the ready list, enqueue it.
         // In SMP, a running thread has ready_node_.next() == nullptr;
         // it must not be re-enqueued while actively executing.
+        //
+        // A wake-up for a running (or ready) thread is therefore not
+        // remembered: the waits must test their condition and set
+        // `state::suspended` in the same critical section, so that a
+        // `resume()` arriving before the suspend finds the thread
+        // already suspended.
         if (state_ == state::suspended || state_ == state::initializing)
           {
             if (ready_node_.next () == nullptr)
               {
-                scheduler::ready_threads_list_.link (ready_node_);
+                scheduler::internal_ready_threads_list_.link (ready_node_);
                 // state::ready set in above link().
               }
           }
@@ -721,7 +737,7 @@ namespace os
 
       instrumentation::thread::ready (this);
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
 #if defined(OS_USE_SMP_SCHEDULER) && (OS_NCPU > 1)
       // If the waking CPU is not in this thread's affinity mask,
@@ -871,7 +887,7 @@ namespace os
             // Remove from initial location and reinsert according
             // to new priority.
             ready_node_.unlink ();
-            scheduler::ready_threads_list_.link (ready_node_);
+            scheduler::internal_ready_threads_list_.link (ready_node_);
           }
         // ----- Exit critical section ----------------------------------------
       }
@@ -929,15 +945,13 @@ namespace os
           return result::ok;
         }
 
-      const priority_t prev_inherited = prio_inherited_;
+      // The effective priority is the maximum between the inherited and the
+      // assigned priorities.
+      priority_t prio_before = priority ();
       prio_inherited_ = prio;
+      priority_t prio_after = priority ();
 
-      // The effective priority is the higher of the two; when it does not
-      // change, there is nothing to do. When it drops (a mutex unlocked,
-      // its boost undone), a thread above the new one may be ready -- the
-      // one the boost was for: the yield below lets it run now, not at the
-      // next tick.
-      if (prio_inherited_ < prio_assigned_ && prev_inherited <= prio_assigned_)
+      if (prio_after == prio_before)
         {
           // Optimise, no need to reschedule.
           instrumentation::thread::priority_inherited_set_retval (this,
@@ -954,6 +968,10 @@ namespace os
 
 #else
 
+      // Mandatory if the priority was raised, the thread must be scheduled to
+      // run.
+      bool must_yield = true;
+
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
@@ -968,14 +986,27 @@ namespace os
             // Remove from initial location and reinsert according
             // to new priority.
             ready_node_.unlink ();
-            scheduler::ready_threads_list_.link (ready_node_);
+            scheduler::internal_ready_threads_list_.link (ready_node_);
+          }
+
+        if (prio_after < prio_before)
+          {
+            // The priority was lowered (usually of the current thread, when
+            // it unlocks a mutex). A thread with a higher priority, which
+            // became ready meanwhile, must run now. Those with the same
+            // priority wait for their turn, as before the boost.
+            must_yield = !scheduler::internal_ready_threads_list_.empty ()
+                         && (scheduler::internal_ready_threads_list_.head ()
+                                 ->thread_->priority ()
+                             > this_thread::_thread ()->priority ());
           }
         // ----- Exit critical section ----------------------------------------
       }
 
-      // Mandatory, the priority might have been raised, the
-      // task must be scheduled to run.
-      this_thread::yield ();
+      if (must_yield)
+        {
+          this_thread::yield ();
+        }
 
 #endif
 
@@ -1058,7 +1089,8 @@ namespace os
      * _exit_ptr_ argument, the value passed to `exit()` by the
      * terminating thread shall be made available in the location
      * referenced by _exit_ptr_. When a `join()` returns successfully,
-     * the target thread has been terminated. The results of
+     * the target thread has been terminated, and destroyed, without
+     * waiting for the idle thread. The results of
      * multiple simultaneous calls to `join()` specifying the
      * same target thread are undefined. If the thread calling
      * `join()` is cancelled, then the target thread shall not be
@@ -1101,18 +1133,35 @@ namespace os
       thread* crt_thread = this_thread::_thread ();
       for (;;)
         {
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+          // Normally the idle thread destroys the terminated threads, but it
+          // does not run while any other thread is busy, so destroy it here.
+          if (internal_reap_ ())
+            {
+              break;
+            }
+#endif
+
           {
             // ----- Enter critical section -----------------------------------
             interrupts::critical_section ics;
 
-            // Test, register and suspend under one lock, the same lock
-            // internal_destroy_() sets `destroyed` and reads `joiner_`
-            // under. Done in steps, a destroy on another CPU could fall
-            // between them and its wake-up be lost.
+            // Test, register and suspend under one lock, the same lock under
+            // which internal_exit_() sets `terminated`, internal_destroy_()
+            // sets `destroyed`, and both read `joiner_`. Done in steps, an
+            // exit or a destroy on another CPU could fall between them and
+            // its wake-up be lost.
             if (state_ == state::destroyed)
               {
                 break;
               }
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+            if (state_ == state::terminated)
+              {
+                // It terminated after the above test; try again.
+                continue;
+              }
+#endif
             joiner_ = crt_thread;
 
             // Remove this thread from the ready list, if there.
@@ -1125,7 +1174,7 @@ namespace os
           instrumentation::thread::suspended (
               crt_thread, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_JOIN);
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
         }
 
 #if defined(OS_USE_SMP_SCHEDULER)
@@ -1213,6 +1262,15 @@ namespace os
      * After the thread detects the interrupted condition, it
      * must clear the interrupted flag.
      *
+     * If the thread is not waiting when the flag is set, the flag
+     * remains pending: the next wait which would block (thread event
+     * flags, clock sleeps, semaphores, mutexes, message queues, memory
+     * pools, event flags) returns `EINTR` immediately, without
+     * blocking. A wait which can complete without blocking (for
+     * example a semaphore with a token available) still succeeds.
+     * The flag stays set until cleared with `interrupt (false)`.
+     * Condition variable waits and `join()` are not interrupted.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     bool
@@ -1263,7 +1321,34 @@ namespace os
 
       instrumentation::thread::suspended (this, cause);
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
+    }
+
+    /**
+     * @details
+     * Used when a wait marked the current thread `suspended` (for
+     * example with `scheduler::internal_link_node()`) but then fails
+     * before blocking, so the thread continues to run. Must be called
+     * by the current thread, in an interrupts critical section, after
+     * the waiting and timeout nodes were unlinked.
+     *
+     * Between the suspend and this call, a timeout (or, on SMP, a
+     * `signal()` from another CPU) may already have resumed the
+     * thread, linking it into the ready list; since it is running,
+     * it is taken out of the list again.
+     */
+    void
+    thread::internal_cancel_suspend_ (void)
+    {
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+      // Remove this thread from the ready list, if a resume() put it
+      // there; ineffective if not linked.
+      ready_node_.unlink ();
+#endif
+
+      state_ = state::running;
+
+      instrumentation::thread::active (this);
     }
 
     void
@@ -1311,16 +1396,29 @@ namespace os
 
       {
         // ----- Enter critical section ---------------------------------------
-        interrupts::critical_section ics;
+        // From `terminated` on, a joiner may destroy this thread, and free
+        // the object; do not let it run until the object is no longer used.
+        scheduler::kernel_critical_section scs;
 
-        // Add to a list of threads to be destroyed by the idle thread.
-        // Also set state::terminated.
-        scheduler::terminated_threads_list_.link (ready_node_);
+        {
+          // ----- Enter critical section -------------------------------------
+          interrupts::critical_section ics;
+
+          // Add to a list of threads to be destroyed by the idle thread, or
+          // by the thread which joins this one, whichever runs first.
+          // Also set state::terminated.
+          scheduler::terminated_threads_list_.link (ready_node_);
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+          internal_ready_joiner_ ();
+#endif
+          // ----- Exit critical section --------------------------------------
+        }
+
+        instrumentation::thread::internal_exit_return (this);
+        instrumentation::thread::terminated (this);
         // ----- Exit critical section ----------------------------------------
       }
-
-      instrumentation::thread::internal_exit_return (this);
-      instrumentation::thread::terminated (this);
 
 #if defined(OS_USE_RTOS_PORT_SCHEDULER)
 
@@ -1331,7 +1429,7 @@ namespace os
 
       // At this point, since the thread state is no longer 'running',
       // the thread is no longer linked in the READY list.
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
 #endif
 
@@ -1349,6 +1447,7 @@ namespace os
         {
           if (!stack ().check_bottom_magic () || !stack ().check_top_magic ())
             {
+              // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
               trace::printf ("%s() @%p %s\n", __func__, this, name ());
               assert (stack ().check_bottom_magic ());
               assert (stack ().check_top_magic ());
@@ -1362,6 +1461,72 @@ namespace os
 
           // Clear stack to avoid further checks
           stack ().clear ();
+        }
+    }
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+    /**
+     * @details
+     * Remove the thread from the list of terminated threads, and release its
+     * resources. The value passed to `exit()` is preserved.
+     *
+     * As in `kill()`, the thread is claimed and destroyed as one step for
+     * the scheduler, so another thread cannot find it in between. If it did
+     * not terminate yet, or if the idle thread already claimed it, nothing
+     * is done.
+     *
+     * @return `true` if the thread was destroyed by this call.
+     */
+    bool
+    thread::internal_reap_ (void)
+    {
+      // ----- Enter critical section -----------------------------------------
+      scheduler::kernel_critical_section scs;
+
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
+
+        if (state_ != state::terminated)
+          {
+            return false;
+          }
+        state_ = state::destroying;
+
+        // Remove the thread from the funeral list.
+        ready_node_.unlink ();
+        // ----- Exit critical section ----------------------------------------
+      }
+
+#if defined(OS_HAS_PORT_CONTEXT_DESTROY)
+      port::context::destroy (&context_);
+#endif
+
+      internal_destroy_ ();
+
+      return true;
+      // ----- Exit critical section ------------------------------------------
+    }
+
+#endif // !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+    /**
+     * @details
+     * If a thread is suspended in `join()`, waiting for this thread, link it
+     * in the ready list. The caller must request the context switch.
+     *
+     * Must be called in an interrupts critical section.
+     */
+    void
+    thread::internal_ready_joiner_ (void)
+    {
+      thread* joiner = joiner_;
+      if (joiner != nullptr && joiner->state_ == state::suspended
+          && joiner->ready_node_.next () == nullptr)
+        {
+          scheduler::internal_ready_threads_list_.link (joiner->ready_node_);
+          // state::ready set in above link().
         }
     }
 
@@ -1427,17 +1592,11 @@ namespace os
         // yet have gone -- resume() would do it after the lock.
         state_ = state::destroyed;
 
-        thread* joiner = joiner_;
-        if (joiner != nullptr && joiner->state_ == state::suspended
-            && joiner->ready_node_.next () == nullptr)
-          {
-            scheduler::ready_threads_list_.link (joiner->ready_node_);
-            // state::ready set in above link().
-          }
+        internal_ready_joiner_ ();
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
     }
 #pragma GCC diagnostic pop
 
@@ -1453,6 +1612,12 @@ namespace os
      * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
      *  ([IEEE Std 1003.1, 2013
      * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     *
+     * @note The thread is destroyed on the spot, by the caller. If the
+     *  thread already terminated itself and the idle thread has
+     *  started to destroy it, `kill()` waits until the destruction is
+     *  complete (on one CPU this cannot happen, since idle destroys a
+     *  thread under the scheduler lock).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1577,7 +1742,8 @@ namespace os
                   waiting_node_->unlink ();
                 }
 
-              // If the thread is waiting on a timeout, remove it from the list.
+              // If the thread is waiting on a timeout, remove it from the
+              // list.
               if (clock_node_ != nullptr)
                 {
                   clock_node_->unlink ();
@@ -1592,10 +1758,17 @@ namespace os
           {
             // The idle reaper already claimed this thread for destruction.
             // Wait with lock released until it is completely destroyed.
+            //
+            // On one CPU this is not reachable, since idle claims and
+            // destroys the thread under the scheduler lock; on SMP, the
+            // idle thread of another CPU may be destroying it. Sleep
+            // rather than yield(): yield() never gives the CPU to lower
+            // priority threads, such as this CPU's idle, so it could
+            // wait forever.
             while (state_ != state::destroyed)
               {
                 scheduler::kernel_uncritical_section sucs;
-                this_thread::yield ();
+                sysclock.sleep_for (1);
               }
             instrumentation::thread::kill_retval (this, result::ok);
             return result::ok;
@@ -1616,6 +1789,10 @@ namespace os
         func_ = nullptr;
         func_args_ = nullptr;
 
+#if defined(OS_HAS_PORT_CONTEXT_DESTROY)
+        port::context::destroy (&context_);
+#endif
+
         internal_destroy_ ();
 
         // There must be no mutexes locked by this thread.
@@ -1635,6 +1812,14 @@ namespace os
      * Set more bits in the thread current event flags mask.
      * Use OR at bit-mask level.
      * Wake-up the thread to evaluate the event flags.
+     *
+     * The mask must not be zero. A zero mask is a programming error:
+     * when `NDEBUG` is not defined it triggers an assertion; when
+     * `NDEBUG` is defined, the flags are not changed and the function
+     * returns `EINVAL`.
+     *
+     * If `oflags` is not `nullptr`, the value of the flags before
+     * raising is stored there.
      *
      * @note Can be invoked from Interrupt Service Routines.
      */
@@ -1664,6 +1849,20 @@ namespace os
 
 #if defined(OS_INCLUDE_RTOS_THREAD_PUBLIC_FLAGS_CLEAR)
 
+    /**
+     * @details
+     * Clear bits in the thread event flags mask.
+     *
+     * The mask must not be zero. A zero mask is a programming error:
+     * when `NDEBUG` is not defined it triggers an assertion; when
+     * `NDEBUG` is defined, the flags are not changed and the function
+     * returns `EINVAL`.
+     *
+     * If `oflags` is not `nullptr`, the value of the flags before
+     * clearing is stored there.
+     *
+     * @note Can be invoked from Interrupt Service Routines.
+     */
     result_t
     thread::flags_clear (flags::mask_t mask, flags::mask_t* oflags)
     {
@@ -1735,11 +1934,38 @@ namespace os
                 instrumentation::thread::flags_wait_retval (this, result::ok);
                 return result::ok;
               }
+
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not yet
+            // suspended could not wake it.
+            if (interrupted ())
+              {
+#if defined(OS_TRACE_RTOS_THREAD_FLAGS)
+                trace::printf ("%s(0x%X,%u) EINTR @%p %s\n", __func__, mask,
+                               mode, this, name ());
+#endif
+                instrumentation::thread::flags_wait_retval (this, EINTR);
+                return EINTR;
+              }
+
+            // Check and suspend under the same lock. `resume()` does
+            // not remember a wake-up for a running thread, so if the
+            // state were set in a separate critical section, a
+            // `flags_raise()` from an interrupt (or from another CPU)
+            // arriving between the two would be lost and the thread
+            // would sleep with the flags raised.
+
+            // Remove this thread from the ready list, if there.
+            port::this_thread::prepare_suspend ();
+
+            state_ = state::suspended;
             // ----- Exit critical section ------------------------------------
           }
 
-          internal_suspend_ (
-              OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_THREAD_FLAGS);
+          instrumentation::thread::suspended (
+              this, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_THREAD_FLAGS);
+
+          scheduler::internal_reschedule ();
 
           if (interrupted ())
             {
@@ -1871,6 +2097,17 @@ namespace os
                 return result::ok;
               }
 
+            // A pending interrupt() ends the wait before blocking.
+            if (interrupted ())
+              {
+#if defined(OS_TRACE_RTOS_THREAD_FLAGS)
+                trace::printf ("%s(0x%X,%u,%u) EINTR @%p %s\n", __func__, mask,
+                               timeout, mode, this, name ());
+#endif
+                instrumentation::thread::flags_timed_wait_retval (this, EINTR);
+                return EINTR;
+              }
+
             // Remove this thread from the ready list, if there.
             port::this_thread::prepare_suspend ();
 
@@ -1885,7 +2122,7 @@ namespace os
           instrumentation::thread::suspended (
               this, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_THREAD_FLAGS);
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           {
             // ----- Enter critical section -----------------------------------
@@ -1958,7 +2195,8 @@ namespace os
     }
 
     /**
-     * @warning Cannot be invoked from Interrupt Service Routines.
+     * @note Can be invoked from Interrupt Service Routines; the callers
+     * that cannot (`this_thread::flags_clear()`) check it themselves.
      */
     result_t
     thread::internal_flags_clear_ (flags::mask_t mask, flags::mask_t* oflags)
@@ -1967,9 +2205,6 @@ namespace os
       trace::printf ("%s(0x%X) @%p %s <0x%X\n", __func__, mask, this, name (),
                      event_flags_.mask ());
 #endif
-
-      // Don't call this from interrupt handlers.
-      os_assert_err (!interrupts::in_handler_mode (), EPERM);
 
       result_t res = event_flags_.clear (mask, oflags);
 
@@ -2000,33 +2235,26 @@ namespace os
       rtos::thread*
       _thread (void)
       {
-        rtos::thread* th;
-
-#if defined(OS_USE_RTOS_PORT_SCHEDULER)
-
-        th = port::this_thread::thread ();
-
-#else
-
 #if defined(OS_USE_SMP_SCHEDULER)
+        // SMP: read the core id and that core's current thread with this
+        // core's interrupts masked. With them enabled, a preemption
+        // between the two reads can move the caller to another core, and
+        // it would get back the thread now running on the core it left --
+        // as a mutex owner, a waiter, or the errno it writes. The IRQ
+        // critical section is the per-core mask every port provides; it
+        // also takes the kernel lock, recursively, so a caller already
+        // inside one pays nothing more.
+        rtos::thread* th;
         {
-          // Read the core id and that core's current thread with this core's
-          // interrupts masked. With them enabled, a preemption between the
-          // two reads can move the caller to another core, and it would get
-          // back the thread now running on the core it left -- as a mutex
-          // owner, a waiter, or the errno it writes. The IRQ critical section
-          // is the per-core mask every port provides; it also takes the
-          // kernel lock, recursively, so a caller already inside one pays
-          // nothing more.
+          // ----- Enter critical section -------------------------------------
           interrupts::critical_section ics;
-          th = scheduler::current_thread_[port_cpu_id ()];
+          th = scheduler::current_thread ();
+          // ----- Exit critical section --------------------------------------
         }
-#else
-        th = scheduler::current_thread_;
-#endif /* defined(OS_USE_SMP_SCHEDULER) */
-
-#endif
         return th;
+#else
+        return scheduler::current_thread ();
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
       }
 
       /**
@@ -2083,11 +2311,13 @@ namespace os
 
 #else
 
-        // TODO: further investigate why this fails on the native port.
-        // if (os::rtos::scheduler::ready_threads_list_.head ()
-        //     != os::rtos::scheduler::ready_threads_list_.tail ())
+        // An earlier `head() != tail()` test here failed on the native
+        // port: the running thread is not in the ready list, so with
+        // exactly one ready thread the test is false and the yield is
+        // lost. `!empty()` would be the correct test, but yield() is
+        // not a hot path, so it reschedules unconditionally.
         {
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
         }
 
 #endif
@@ -2111,6 +2341,13 @@ namespace os
        * threads with at least the same priority are ready).
        *
        * @warning Cannot be invoked from Interrupt Service Routines.
+       *
+       * @warning A `thread::resume()` called before `suspend()` (for
+       * example from an interrupt, while the thread is still running)
+       * is not remembered, and the thread remains suspended until the
+       * next `resume()`. When the event may occur before the wait, use
+       * the thread event flags (`flags_raise()` and
+       * `this_thread::flags_wait()`) instead.
        */
       // NOTE: NOT 'inline'. It is declared non-inline in os-thread.h, and its
       // body lives only here (not in a header), so other TUs (e.g. the C API
@@ -2127,7 +2364,22 @@ namespace os
       }
 
       /**
-       * @warning Cannot be invoked from Interrupt Service Routines.
+       * @details
+       * Clear bits in the current thread event flags mask.
+       *
+       * The mask must not be zero. A zero mask is a programming error:
+       * when `NDEBUG` is not defined it triggers an assertion; when
+       * `NDEBUG` is defined, the flags are not changed and the function
+       * returns `EINVAL`.
+       *
+       * If `oflags` is not `nullptr`, the value of the flags before
+       * clearing is stored there.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines;
+       * the check is done by `this_thread::thread()`: when `NDEBUG` is
+       * not defined an assertion fails, and when `NDEBUG` is defined a
+       * `std::system_error` with `EPERM` is thrown (or `abort()` is
+       * called if exceptions are disabled).
        */
       result_t
       flags_clear (flags::mask_t mask, flags::mask_t* oflags)

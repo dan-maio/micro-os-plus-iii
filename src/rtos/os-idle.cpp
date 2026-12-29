@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -19,8 +19,12 @@
 #include <new>
 
 #if !defined(OS_DISABLE_WAIT_FOR_INTERRUPT) \
-    && (defined(OS_USE_TRACE_SEGGER_RTT) || defined(SEGGER_SYSVIEW_VERSION))
-// When using SEGGER RTT (for trace or SystemView), the core cannot enter WFI.
+    && (defined(OS_INCLUDE_INSTRUMENTATION) \
+        || defined(OS_USE_TRACE_SEGGER_RTT) \
+        || defined(SEGGER_SYSVIEW_VERSION))
+// Instrumentation and SEGGER RTT (for trace or SystemView) need the
+// debugger to read the RAM buffers continuously, so the core must not
+// enter WFI.
 #define OS_DISABLE_WAIT_FOR_INTERRUPT (1)
 #endif
 
@@ -75,46 +79,62 @@ os_rtos_idle_actions (void)
 
   while (!scheduler::terminated_threads_list_.empty ())
     {
-      internal::waiting_thread_node* node;
       {
         // ----- Enter critical section ---------------------------------------
-        interrupts::critical_section ics;
-        node = const_cast<internal::waiting_thread_node*> (
-            scheduler::terminated_threads_list_.head ());
-        thread* th = node->thread_;
+        // Claim and destroy the thread as one step for this CPU's
+        // scheduler, as kill() does. Otherwise a higher priority thread
+        // could preempt idle half-way through internal_destroy_(), find
+        // the thread `destroying` in kill() and wait for idle, which
+        // would not run again while that thread is ready. Interrupts
+        // remain enabled; a context switch requested meanwhile is
+        // performed by the yield() below.
+        scheduler::kernel_critical_section scs;
+
+        internal::waiting_thread_node* node;
+        {
+          // ----- Enter critical section -------------------------------------
+          interrupts::critical_section ics;
+          node = const_cast<internal::waiting_thread_node*> (
+              scheduler::terminated_threads_list_.head ());
+          thread* th = node->thread_;
 #if defined(OS_USE_SMP_SCHEDULER)
-        // A thread links itself here in internal_exit_() and only then
-        // switches away, so on SMP it may still be running on another CPU.
-        // Destroying it now frees the stack that CPU is executing on, and
-        // lets the joiner delete the object under it. Reap it only once no
-        // CPU has it current and its context has been saved -- the same
-        // rule internal_switch_threads() applies to the ready list -- and
-        // otherwise leave it linked for the next idle pass.
-        bool live = (__atomic_load_n (&th->context_.port_.stack_ptr,
+          // A thread links itself here in internal_exit_() and only then
+          // switches away, so on SMP it may still be running on another CPU.
+          // Destroying it now frees the stack that CPU is executing on, and
+          // lets the joiner delete the object under it. Reap it only once no
+          // CPU has it current and its context has been saved -- the same
+          // rule internal_switch_threads() applies to the ready list -- and
+          // otherwise leave it linked for the next idle pass.
+          bool live = (__atomic_load_n (&th->context_.port_.stack_ptr,
+                                        __ATOMIC_ACQUIRE)
+                       == nullptr);
+          for (unsigned c = 0; c < OS_NCPU && !live; ++c)
+            {
+              live = (__atomic_load_n (&scheduler::current_thread_[c],
                                        __ATOMIC_ACQUIRE)
-                     == nullptr);
-        for (unsigned c = 0; c < OS_NCPU && !live; ++c)
-          {
-            live = (__atomic_load_n (&scheduler::current_thread_[c],
-                                     __ATOMIC_ACQUIRE)
-                    == th);
-          }
-        if (live)
-          {
-            break;
-          }
+                      == th);
+            }
+          if (live)
+            {
+              break;
+            }
 #endif /* defined(OS_USE_SMP_SCHEDULER) */
-        if (th->state_ == thread::state::destroying
-            || th->state_ == thread::state::destroyed)
-          {
-            node->unlink ();
-            continue;
-          }
-        th->state_ = thread::state::destroying;
-        node->unlink ();
+          if (th->state_ == thread::state::destroying
+              || th->state_ == thread::state::destroyed)
+            {
+              node->unlink ();
+              continue;
+            }
+          th->state_ = thread::state::destroying;
+          node->unlink ();
+          // ----- Exit critical section --------------------------------------
+        }
+#if defined(OS_HAS_PORT_CONTEXT_DESTROY)
+        port::context::destroy (&node->thread_->context_);
+#endif
+        node->thread_->internal_destroy_ ();
         // ----- Exit critical section ----------------------------------------
       }
-      node->thread_->internal_destroy_ ();
 
       this_thread::yield ();
     }
@@ -223,7 +243,7 @@ os_startup_create_thread_idle (void)
 
   os_idle_thread = os_idle_thread_.get ();
 
-#endif /* defined(OS_EXCLUDE_DYNAMIC_MEMORY_ALLOCATIONS) */
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
 }
 
 void*
@@ -233,7 +253,8 @@ os_idle (thread::func_args_t args __attribute__ ((unused)))
   // The thread was created with the default priority, and the
   // idle thread must run with th lowest possible priority.
 
-#if defined(OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE)
+#if defined(OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE) \
+    && (OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE)
   // The CMSIS RTOS validator creates threads with `priority::idle`,
   // so, to be sure that the system idle thread has the lowest priority,
   // go one step below the idle priority.
@@ -246,21 +267,23 @@ os_idle (thread::func_args_t args __attribute__ ((unused)))
     {
       os_rtos_idle_actions ();
 
-#if defined(OS_INCLUDE_INSTRUMENTATION)
-      // If during sleep there were threads that were resumed,
-      // the ready list may contain more than one entry.
-      // Probably too conservative, normally awakened threads were
-      // already scheduled after the interrupts that triggered them
-      // completed.
-      // However this saves a lot of instrumentation events.
-      if (os::rtos::scheduler::ready_threads_list_.head ()
-          != os::rtos::scheduler::ready_threads_list_.tail ())
+      // The idle thread has the lowest priority and is not in the ready
+      // list while it runs, so yield only if some thread is ready.
+      //
+      // This is needed: in cooperative mode, and on ports that do not
+      // switch context from the tick handler (POSIX), a thread resumed
+      // by an interrupt can start only when idle yields.
+      //
+      // The test also avoids a yield (and its instrumentation event and
+      // context switch request) on each iteration when nothing is ready,
+      // which matters when WFI is disabled and idle spins.
+      //
+      // Note: testing `head() != tail()` is not equivalent; it is false
+      // when exactly one thread is ready.
+      if (scheduler::internal_is_any_thread_ready ())
         {
           this_thread::yield ();
         }
-#else
-      this_thread::yield ();
-#endif
     }
 }
 

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -575,6 +575,15 @@ namespace os
                 return p;
               }
 
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (this_thread::thread ().interrupted ())
+              {
+                instrumentation::memory_pool::alloc_retval (this, nullptr);
+                return nullptr;
+              }
+
             // Add this thread to the memory pool waiting list.
             scheduler::internal_link_node (
                 list_, node,
@@ -583,14 +592,20 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the memory pool waiting list,
           // if not already removed by free().
-          scheduler::internal_unlink_node (node);
+          bool woken = scheduler::internal_unlink_node (node);
 
           if (this_thread::thread ().interrupted ())
             {
+              // free() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MEMPOOL)
               trace::printf ("%s() INTR @%p %s\n", __func__, this, name ());
 #endif
@@ -759,6 +774,16 @@ namespace os
                 return p;
               }
 
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (this_thread::thread ().interrupted ())
+              {
+                instrumentation::memory_pool::timed_alloc_retval (this,
+                                                                  nullptr);
+                return nullptr;
+              }
+
             // Add this thread to the memory pool waiting list,
             // and the clock timeout list.
             scheduler::internal_link_node (
@@ -768,15 +793,21 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the memory pool waiting list,
           // if not already removed by free() and from the clock
           // timeout list, if not already removed by the timer.
-          scheduler::internal_unlink_node (node, timeout_node);
+          bool woken = scheduler::internal_unlink_node (node, timeout_node);
 
           if (this_thread::thread ().interrupted ())
             {
+              // free() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MEMPOOL)
               trace::printf ("%s() INTR @%p %s\n", __func__, this, name ());
 #endif
@@ -787,6 +818,12 @@ namespace os
 
           if (clock_->steady_now () >= timeout_timestamp)
             {
+              // free() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MEMPOOL)
               trace::printf ("%s() TMO @%p %s\n", __func__, this, name ());
 #endif

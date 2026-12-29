@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -491,6 +491,15 @@ namespace os
                 return result::ok;
               }
 
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (crt_thread.interrupted ())
+              {
+                instrumentation::semaphore::wait_retval (this, EINTR);
+                return EINTR;
+              }
+
             // Add this thread to the semaphore waiting list.
             scheduler::internal_link_node (
                 list_, node,
@@ -499,14 +508,20 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post().
-          scheduler::internal_unlink_node (node);
+          bool woken = scheduler::internal_unlink_node (node);
 
           if (crt_thread.interrupted ())
             {
+              // post() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
               trace::printf ("%s() EINTR @%p %s\n", __func__, this, name ());
 #endif
@@ -699,6 +714,15 @@ namespace os
                 return result::ok;
               }
 
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (crt_thread.interrupted ())
+              {
+                instrumentation::semaphore::timed_wait_retval (this, EINTR);
+                return EINTR;
+              }
+
             // Add this thread to the semaphore waiting list,
             // and the clock timeout list.
             scheduler::internal_link_node (
@@ -708,15 +732,21 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post() and from the clock
           // timeout list, if not already removed by the timer.
-          scheduler::internal_unlink_node (node, timeout_node);
+          bool woken = scheduler::internal_unlink_node (node, timeout_node);
 
           if (crt_thread.interrupted ())
             {
+              // post() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -734,6 +764,12 @@ namespace os
 
           if (clock_->steady_now () >= timeout_timestamp)
             {
+              // post() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
 #pragma GCC diagnostic push
 #if defined(__clang__)

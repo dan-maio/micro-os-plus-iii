@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 # DO NOT EDIT! Automatically generated from template file:
-# npm-packages-helper/templates/common/.github/workflows/_micro-os-plus/test-ci-liquid.yml
+# npm-packages-helper/templates/common/.github/workflows/_micro-os-plus-iii/test-ci-liquid.yml
 #
 # This file is part of the µOS++ project (http://micro-os-plus.github.io).
 # Copyright (c) 2021-2026 Liviu Ionescu. All rights reserved.
@@ -13,11 +13,11 @@
 #
 # -----------------------------------------------------------------------------
 
-# https://micro-os-plus.github.io/micro-os-plus-iii/
-# https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml
+# https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack#readme
+# https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions/workflows/test-ci.yml
 
 # Workflow for running some tests on each Push.
-name: Test on Push
+name: CI on Push
 
 # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions
 # https://docs.github.com/en/actions/using-workflows/events-that-trigger-workflows
@@ -63,7 +63,7 @@ concurrency:
 
 jobs:
   ci-test:
-    name: 'µOS++ IIIe CI tests'
+    name: 'µOS++ IIIe RTOS CI tests'
 
     runs-on: ${{ matrix.os }}
 

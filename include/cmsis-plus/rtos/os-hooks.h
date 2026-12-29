@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -54,6 +54,10 @@ extern "C"
    *  None.
    * @par Returns
    *  Nothing.
+   *
+   * @details
+   * Called with interrupts masked, before the DATA and BSS sections
+   * are initialised; it must only access registers.
    */
   void
   os_startup_initialize_hardware_early (void);
@@ -64,6 +68,13 @@ extern "C"
    *  None.
    * @par Returns
    *  Nothing.
+   *
+   * @details
+   * Called with interrupts enabled, after the DATA and BSS sections
+   * are initialised and before the static constructors; vendor HAL
+   * initialisations (like `HAL_Init()` and `SystemClock_Config()`)
+   * belong here. The RTOS ignores the system tick until the scheduler
+   * is started.
    */
   void
   os_startup_initialize_hardware (void);

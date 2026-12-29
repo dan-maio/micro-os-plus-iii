@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -311,6 +311,15 @@ namespace os
                 return result::ok;
               }
 
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (crt_thread.interrupted ())
+              {
+                instrumentation::event_flags::wait_retval (this, EINTR);
+                return EINTR;
+              }
+
             // Add this thread to the event flags waiting list.
             scheduler::internal_link_node (
                 list_, node,
@@ -319,7 +328,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           {
             // ----- Enter critical section -----------------------------------
@@ -525,6 +534,15 @@ namespace os
                 return result::ok;
               }
 
+            // A pending interrupt() ends the wait before blocking, since
+            // an interrupt() which arrived while this thread was not
+            // yet suspended could not wake it.
+            if (crt_thread.interrupted ())
+              {
+                instrumentation::event_flags::timed_wait_retval (this, EINTR);
+                return EINTR;
+              }
+
             // Add this thread to the event flags waiting list,
             // and the clock timeout list.
             scheduler::internal_link_node (
@@ -534,7 +552,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the event flags waiting list,
           // if not already removed by raise() and from the clock
@@ -573,9 +591,17 @@ namespace os
 
     /**
      * @details
-     * Set more bits in the thread current signal mask.
+     * Set more bits in the event flags mask.
      * Use OR at bit-mask level.
      * Wake-up all waiting threads, if any.
+     *
+     * The mask must not be zero. A zero mask is a programming error:
+     * when `NDEBUG` is not defined it triggers an assertion; when
+     * `NDEBUG` is defined, the flags are not changed and the function
+     * returns `EINVAL`.
+     *
+     * If `oflags` is not `nullptr`, the value of the flags before
+     * raising is stored there.
      *
      * @note Can be invoked from Interrupt Service Routines.
      */
@@ -591,11 +617,17 @@ namespace os
 
 #if defined(OS_USE_RTOS_PORT_EVENT_FLAGS)
 
-      os_assert_err (mask != 0, EINVAL);
+      // Validate here rather than with os_assert_err(), which would
+      // return early and skip the instrumentation exit call.
+      assert (mask != 0);
 
-      result_t res = port::event_flags::raise (this, mask, oflags);
+      result_t res = EINVAL;
+      if (mask != 0)
+        {
+          res = port::event_flags::raise (this, mask, oflags);
+        }
 
-      instrumentation::event_flags::raised (this, mask, res);
+      instrumentation::event_flags::raise_retval (this, res);
       return res;
 
 #else
@@ -619,6 +651,17 @@ namespace os
     }
 
     /**
+     * @details
+     * Clear bits in the event flags mask.
+     *
+     * The mask must not be zero. A zero mask is a programming error:
+     * when `NDEBUG` is not defined it triggers an assertion; when
+     * `NDEBUG` is defined, the flags are not changed and the function
+     * returns `EINVAL`.
+     *
+     * If `oflags` is not `nullptr`, the value of the flags before
+     * clearing is stored there.
+     *
      * @note Can be invoked from Interrupt Service Routines.
      */
     result_t
@@ -633,9 +676,15 @@ namespace os
 
 #if defined(OS_USE_RTOS_PORT_EVENT_FLAGS)
 
-      os_assert_err (mask != 0, EINVAL);
+      // Validate here rather than with os_assert_err(), which would
+      // return early and skip the instrumentation exit call.
+      assert (mask != 0);
 
-      result_t res = port::event_flags::clear (this, mask, oflags);
+      result_t res = EINVAL;
+      if (mask != 0)
+        {
+          res = port::event_flags::clear (this, mask, oflags);
+        }
 
       instrumentation::event_flags::clear_retval (this, res);
       return res;

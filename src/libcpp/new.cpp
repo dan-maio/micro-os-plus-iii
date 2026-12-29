@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -136,13 +136,14 @@ namespace std
 void* __attribute__ ((weak)) operator new (std::size_t bytes)
 {
   assert (!rtos::interrupts::in_handler_mode ());
+
   if (bytes == 0)
     {
       bytes = 1;
     }
 
   // ----- Begin of critical section ------------------------------------------
-  rtos::scheduler::kernel_critical_section scs;
+  rtos::scheduler::critical_section scs;
 
   while (true)
     {
@@ -207,7 +208,7 @@ void* __attribute__ ((weak)) operator new (std::size_t bytes,
     }
 
   // ----- Begin of critical section ------------------------------------------
-  rtos::scheduler::kernel_critical_section scs;
+  rtos::scheduler::critical_section scs;
 
   while (true)
     {
@@ -303,17 +304,18 @@ void* __attribute__ ((weak)) operator new[] (std::size_t bytes,
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
-void* __attribute__ ((weak))
-operator new (std::size_t bytes, std::align_val_t alignment)
+void* __attribute__ ((weak)) operator new (std::size_t bytes,
+                                           std::align_val_t alignment)
 {
   assert (!rtos::interrupts::in_handler_mode ());
+
   if (bytes == 0)
     {
       bytes = 1;
     }
 
   // ----- Begin of critical section ------------------------------------------
-  rtos::scheduler::kernel_critical_section scs;
+  rtos::scheduler::critical_section scs;
 
   while (true)
     {
@@ -350,16 +352,17 @@ operator new (std::size_t bytes, std::align_val_t alignment)
  */
 void* __attribute__ ((weak))
 operator new (std::size_t bytes, std::align_val_t alignment,
-              const std::nothrow_t& nothrow __attribute__ ((unused))) noexcept
+              const std::nothrow_t & nothrow __attribute__ ((unused))) noexcept
 {
   assert (!rtos::interrupts::in_handler_mode ());
+
   if (bytes == 0)
     {
       bytes = 1;
     }
 
   // ----- Begin of critical section ------------------------------------------
-  rtos::scheduler::kernel_critical_section scs;
+  rtos::scheduler::critical_section scs;
 
   while (true)
     {
@@ -395,8 +398,8 @@ operator new (std::size_t bytes, std::align_val_t alignment,
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
-void* __attribute__ ((weak))
-operator new[] (std::size_t bytes, std::align_val_t alignment)
+void* __attribute__ ((weak)) operator new[] (std::size_t bytes,
+                                             std::align_val_t alignment)
 {
   return ::operator new (bytes, alignment);
 }
@@ -408,9 +411,11 @@ operator new[] (std::size_t bytes, std::align_val_t alignment)
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
-void* __attribute__ ((weak))
-operator new[] (std::size_t bytes, std::align_val_t alignment,
-                const std::nothrow_t& nothrow __attribute__ ((unused))) noexcept
+void* __attribute__ ((weak)) operator new[] (std::size_t bytes,
+                                             std::align_val_t alignment,
+                                             const std::nothrow_t
+                                             & nothrow
+                                             __attribute__ ((unused))) noexcept
 {
   return ::operator new (bytes, alignment, std::nothrow);
 }
@@ -452,7 +457,7 @@ void __attribute__ ((weak)) operator delete (void* ptr) noexcept
   if (ptr)
     {
       // ----- Begin of critical section --------------------------------------
-      rtos::scheduler::kernel_critical_section scs;
+      rtos::scheduler::critical_section scs;
 
       // The unknown size is passed as 0.
       estd::pmr::get_default_resource ()->deallocate (ptr, 0);
@@ -507,7 +512,7 @@ void __attribute__ ((weak)) operator delete (void* ptr,
   if (ptr)
     {
       // ----- Begin of critical section --------------------------------------
-      rtos::scheduler::kernel_critical_section scs;
+      rtos::scheduler::critical_section scs;
 
       estd::pmr::get_default_resource ()->deallocate (ptr, bytes);
       // ----- End of critical section ----------------------------------------
@@ -548,7 +553,7 @@ void __attribute__ ((weak)) operator delete (void* ptr, const std::nothrow_t
   if (ptr)
     {
       // ----- Begin of critical section --------------------------------------
-      rtos::scheduler::kernel_critical_section scs;
+      rtos::scheduler::critical_section scs;
 
       estd::pmr::get_default_resource ()->deallocate (ptr, 0);
       // ----- End of critical section ----------------------------------------
@@ -668,7 +673,7 @@ operator delete (void* ptr, std::align_val_t alignment) noexcept
   if (ptr)
     {
       // ----- Begin of critical section --------------------------------------
-      rtos::scheduler::kernel_critical_section scs;
+      rtos::scheduler::critical_section scs;
 
       estd::pmr::get_default_resource ()->deallocate (
           ptr, 0, static_cast<std::size_t> (alignment));
@@ -696,7 +701,7 @@ operator delete (void* ptr, std::size_t bytes,
   if (ptr)
     {
       // ----- Begin of critical section --------------------------------------
-      rtos::scheduler::kernel_critical_section scs;
+      rtos::scheduler::critical_section scs;
 
       estd::pmr::get_default_resource ()->deallocate (
           ptr, bytes, static_cast<std::size_t> (alignment));
@@ -736,8 +741,8 @@ operator delete[] (void* ptr, std::size_t bytes,
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
 void __attribute__ ((weak))
-operator delete (void* ptr, std::align_val_t alignment,
-                 const std::nothrow_t& nothrow __attribute__ ((unused))) noexcept
+operator delete (void* ptr, std::align_val_t alignment, const std::nothrow_t
+                 & nothrow __attribute__ ((unused))) noexcept
 {
   ::operator delete (ptr, alignment);
 }
@@ -749,8 +754,8 @@ operator delete (void* ptr, std::align_val_t alignment,
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
 void __attribute__ ((weak))
-operator delete[] (void* ptr, std::align_val_t alignment,
-                   const std::nothrow_t& nothrow __attribute__ ((unused))) noexcept
+operator delete[] (void* ptr, std::align_val_t alignment, const std::nothrow_t
+                   & nothrow __attribute__ ((unused))) noexcept
 {
   ::operator delete[] (ptr, alignment);
 }

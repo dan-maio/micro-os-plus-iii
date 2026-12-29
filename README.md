@@ -1,18 +1,21 @@
-[![GitHub package.json version](https://img.shields.io/github/package-json/v/micro-os-plus/micro-os-plus-iii)](https://github.com/micro-os-plus/micro-os-plus-iii/blob/xpack/package.json)
-[![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/micro-os-plus/micro-os-plus-iii)](https://github.com/micro-os-plus/micro-os-plus-iii/tags/)
-[![license](https://img.shields.io/github/license/micro-os-plus/micro-os-plus-iii)](https://github.com/micro-os-plus/micro-os-plus-iii/blob/xpack/LICENSE)
-[![CI on Push](https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml/badge.svg)](https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml)
-[![Website](https://img.shields.io/website?url=https%3A%2F%2Fmicro-os-plus.github.io%2F)](https://micro-os-plus.github.io/micro-os-plus-iii/)
+[![GitHub package.json version](https://img.shields.io/github/package-json/v/micro-os-plus/micro-os-plus-iii-rtos-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/blob/xpack/package.json)
+[![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/micro-os-plus/micro-os-plus-iii-rtos-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/tags/)
+[![license](https://img.shields.io/github/license/micro-os-plus/micro-os-plus-iii-rtos-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/blob/xpack/LICENSE)
+[![CI on Push](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions/workflows/test-ci.yml/badge.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions/workflows/test-ci.yml)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fmicro-os-plus.github.io%2F)](https://micro-os-plus.github.io/)
 
 # A source code library with the portable part of µOS++ IIIe (an xpm/npm package)
 
-**µOS++** is a POSIX-like open-source framework for writing embedded
-applications, written in C++. It includes multiple components, like startup,
-memory allocators, a multi-threaded scheduler, device drivers, files,
-file systems and more.
+This project provides the portable part of **µOS++ IIIe**, the third
+edition of µOS++, a POSIX-like open-source framework for writing embedded
+applications in C++. It includes the real-time scheduler, the memory
+allocators, the POSIX I/O layer, and the startup code.
+
+It does not run on its own: an application also needs exactly one
+architecture port (see [Related projects](#related-projects)).
 
 The open-source project is hosted on GitHub as
-[micro-os-plus/micro-os-plus-iii](https://github.com/micro-os-plus/micro-os-plus-iii.git).
+[micro-os-plus/micro-os-plus-iii-rtos-xpack](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git).
 
 ## Maintainer info
 
@@ -20,7 +23,7 @@ This page is addressed to developers who plan to include this source code
 library into their own projects.
 
 For maintainer info, please see the
-[README-MAINTAINER](README-MAINTAINER.md) file.
+[README-MAINTAINER](maintenance/docs/README-MAINTAINER.md) file.
 
 ## Purpose
 
@@ -75,10 +78,13 @@ This source code library can be installed as a sub-folder below `xpacks` with:
 cd my-project
 xpm init # Add a package.json if not already present
 
-xpm install github:micro-os-plus/micro-os-plus-iii#v7.1.0 --save-dev --copy
+xpm install github:micro-os-plus/micro-os-plus-iii-rtos-xpack#xpack-development --save-dev --copy
 
-ls -l xpacks/@micro-os-plus/micro-os-plus-iii
+ls -l xpacks/@micro-os-plus/micro-os-plus-iii-rtos
 ```
+
+Note: There is no release with the current package name yet, therefore the
+above command installs the development version.
 
 Note: On Windows use `dir` and back-slashes.
 
@@ -108,8 +114,8 @@ cd my-project
 git init # Unless already a Git project
 mkdir -p xpacks
 
-git submodule add https://github.com/micro-os-plus/micro-os-plus-iii.git \
-  xpacks/@micro-os-plus/micro-os-plus-iii
+git submodule add https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git \
+  xpacks/@micro-os-plus/micro-os-plus-iii-rtos
 ```
 
 ## Related projects
@@ -119,9 +125,9 @@ The current µOS++ code tries to be as portable as possible.
 The following related projects complement µOS++ with specific implementations for different platforms:
 
 - the Cortex-M port of the scheduler is in the separate project
-[µOS++ Cortex-M](https://github.com/micro-os-plus/micro-os-plus-iii-cortexm)
+[µOS++ Cortex-M](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-cortexm-xpack)
 - the synthetic POSIX port of the scheduler is in the separate project
-[µOS++ POSIX arch](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch)
+[µOS++ POSIX arch](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack)
 
 Third party source code libraries are available from
 
@@ -167,8 +173,9 @@ repository to be split into multiple separate source code libraries.
 The project is written in C/C++ and it is expected
 to be used in C and C++ projects.
 
-The source code was compiled with GCC 11/12, clang 12/13/14/15,
-arm-none-eabi-gcc 12, and should be warning free.
+The source code was compiled with GCC 11-14 and clang 13-19 (native
+builds on macOS and GNU/Linux) and with arm-none-eabi-gcc 14
+(Cortex-M), and should be warning free.
 
 To ease the integration of this package into user projects, there
 are already made CMake configuration files (see below).
@@ -202,7 +209,7 @@ For details, see
 
 The portable part of µOS++ is monolithic and does not have direct
 dependencies; however applications must include the platform specific
-implementation, like for Cortex-M.
+implementation, like for Cortex-M. The RTOS 8.x requires a port 3.x.
 
 #### CMake
 
@@ -211,7 +218,7 @@ into a CMake application,
 add this folder to the build:
 
 ```cmake
-add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii")
+add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii-rtos")
 ```
 
 The result is an interface library that can be added as an application
@@ -220,7 +227,7 @@ dependency with:
 ```cmake
 target_link_libraries(your-target PRIVATE
 
-  micro-os-plus::iii
+  micro-os-plus::iii-rtos
 )
 ```
 
@@ -238,13 +245,15 @@ target_link_libraries(your-target PRIVATE
 
 ### Tests
 
-- `tests/sources/rtos-apis` - simple test to exercise the µOS++ RTOS C++ API,
+- `tests/rtos-apis` - simple test to exercise the µOS++ RTOS C++ API,
 the C API and the ISO C++ API
-- `tests/sources/mutex-stress` - a stress test with 10 threads fighting for a mutex
-- `tests/sources/cmsis-os-validator` - the Arm CMSIS OS validator
+- `tests/unit` - functional tests of the RTOS (behaviour in specific
+scenarios, regression tests of the fixed bugs)
+- `tests/mutex-stress` - a stress test with 10 threads fighting for a mutex
+- `tests/cmsis-os-validator` - the Arm CMSIS OS validator
 
 The Arm CMSIS RTOS validator is available from the separate project
-[xpacks/arm-cmsis-rtos-validator](https://github.com/xpacks/arm-cmsis-rtos-validator).
+[xpack-3rd-party/arm-cmsis-rtos-validator-xpack](https://github.com/xpack-3rd-party/arm-cmsis-rtos-validator-xpack).
 
 ## Documentation
 
@@ -267,6 +276,32 @@ backwards incompatible changes are introduced to the public API.
 
 The incompatible changes, in reverse chronological order, are:
 
+- v8.0.0: the architecture dependent code moved to the ports
+  - the RTOS requires an architecture port 3.0.0 or later (Cortex-M or
+    synthetic POSIX), and these ports require the RTOS 8.0.0; they must
+    be updated together, otherwise the compilation fails. The lists of
+    source files and of include folders do not change
+  - `__reset_hardware()` and `OS_DISABLE_RESET_HARDWARE` were removed; they
+    had no effect. To customise the end of the application, redefine
+    `os_terminate()`
+  - `call_host()`, in `<cmsis-plus/arm/semihosting.h>`, returns `intptr_t`
+    instead of `int`
+  - `scheduler::current_thread_`, which was public, but not documented, was
+    replaced by the function `scheduler::current_thread()`, since with
+    several cores there will be a current thread for each core. In the
+    thread code, use `this_thread::thread()`
+  - for the cross builds, the RTOS defines the functions
+    `__cxa_get_globals()`, `__cxa_get_globals_fast()`, and
+    `__cxa_guard_*()` of the C++ library, and the `__retarget_lock_*()`
+    functions of newlib; an application that already defines them must
+    remove its definitions (for the last ones, it can also define
+    `OS_EXCLUDE_LIBC_LOCKS`, to keep them)
+  - `os_mutex_count_t` is unsigned, as in the C++ API
+  - all the `OS_BOOL_RTOS_*` macros require a boolean value, `(true)` or
+    `(false)`; before, any definition of
+    `OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS`,
+    `OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE`, or
+    `OS_BOOL_RTOS_PORT_CONTEXT_CREATE_ZERO_LR` enabled the option
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

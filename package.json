@@ -1,6 +1,6 @@
 {
-  "name": "@micro-os-plus/micro-os-plus-iii",
-  "version": "7.2.0-pre.1",
+  "name": "@micro-os-plus/micro-os-plus-iii-rtos",
+  "version": "8.0.0-beta.1",
   "description": "A source code library with the portable part of µOS++ IIIe",
   "keywords": [
     "xpack",
@@ -15,47 +15,60 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/micro-os-plus/micro-os-plus-iii.git"
+    "url": "git+https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git"
   },
-  "homepage": "https://github.com/micro-os-plus/micro-os-plus-iii",
+  "homepage": "https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack#readme",
   "bugs": {
-    "url": "https://github.com/micro-os-plus/micro-os-plus-iii/issues"
+    "url": "https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/issues"
   },
-  "$devDependenciesUrls": [
-    "https://www.npmjs.com/package/del-cli"
-  ],
+  "$dependenciesUrls": {
+    "del-cli": "https://www.npmjs.com/package/del-cli",
+    "glob": "https://www.npmjs.com/package/glob",
+    "json": "https://www.npmjs.com/package/json",
+    "json5": "https://www.npmjs.com/package/json5",
+    "jsonc-parser": "https://www.npmjs.com/package/jsonc-parser",
+    "liquidjs": "https://www.npmjs.com/package/liquidjs"
+  },
+  "dependencies": {},
   "devDependencies": {
-    "del-cli": "^5.1.0",
+    "del-cli": "^8.0.1",
+    "glob": "^15.0.0",
+    "json": "^11.0.0",
     "json5": "^2.2.3",
-    "liquidjs": "^10.30.1"
+    "jsonc-parser": "^3.3.1",
+    "liquidjs": "^10.30.1",
+    "prettier": "^3.9.10"
   },
   "scripts": {
+    "generate-top-commons": "node node_modules/@xpack/npm-packages-helper/maintenance/scripts/generate-top-commons.mjs --clean --micro-os-plus-iii",
     "npm-install": "npm install",
-    "npm-link-helpers": "npm link @xpack/npm-packages-helper",
+    "npm-link-helper": "npm link @xpack/npm-packages-helper",
     "npm-outdated": "npm outdated",
     "npm-ci": "npm ci",
-    "npm-pack": "npm pack",
+    "npm-pack": "npm pack --dry-run --loglevel=info",
     "npm-link": "npm link",
     "git-log": "git log --pretty='%cd * %h %s' --date=short",
-    "git-pull-helper": "git -C ${HOME}/Work/micro-os-plus/build-helper-xpack.git pull",
-    "deep-clean": "del-cli node_modules package-lock.json *.tgz",
+    "update-changelog": "node maintenance/scripts/update-changelog.mjs CHANGELOG.md",
+    "reorder-package-json": "node maintenance/scripts/reorder-package-json.mjs",
+    "npm-deep-clean": "del-cli node_modules package-lock.json *.tgz",
     "postversion": "git push origin --all && git push origin --tags"
   },
   "xpack": {
-    "minimumXpmRequired": "0.20.8",
+    "minimumXpmRequired": "0.23.2",
     "devDependencies": {
       "@xpack-dev-tools/clang": "21.1.8-1.1"
     },
     "actions": {
-      "clang-format": "bash scripts/clang-format.sh",
-      "cmake-format": "bash scripts/cmake-format.sh",
-      "xcdl-export": [
-        "node maintenance/scripts/xcdl-export.mjs xcdl-package.jsonc",
-        "cmake-format -c config/.cmake-format.py -i CMakeLists.txt"
-      ]
+      "xpm-deep-clean": "del-cli xpacks",
+      "xpm-install": "xpm install",
+      "xpm-link": "xpm link",
+      "xcdl-export": "node maintenance/scripts/xcdl-export.mjs \"xcdl-package.json*\"",
+      "cmake-format": "node maintenance/scripts/cmake-format.mjs",
+      "clang-format": "node maintenance/scripts/clang-format.mjs",
+      "jsonc-format": "node maintenance/scripts/jsonc-format.mjs"
     }
   },
   "engines": {
-    "node": ">=20.0"
+    "node": ">=22.12"
   }
 }

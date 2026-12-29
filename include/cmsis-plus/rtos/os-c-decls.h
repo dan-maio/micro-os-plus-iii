@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -30,6 +30,12 @@
 #endif
 
 #include <cmsis-plus/rtos/port/os-decls.h>
+
+#if !defined(OS_INTEGER_RTOS_PORT_CONTRACT_VERSION) \
+    || (OS_INTEGER_RTOS_PORT_CONTRACT_VERSION != 2)
+#error \
+    "This version of the RTOS requires an architecture port with the port contract version 2; update the RTOS and the port together."
+#endif
 
 #include <stdint.h>
 #include <stddef.h>
@@ -590,8 +596,8 @@ extern "C"
     void* clock;
     void* allocator;
     void* allocted_stack_address;
-    size_t acquired_mutexes;
     size_t allocated_stack_size_elements;
+    size_t acquired_mutexes;
     os_thread_state_t state;
     os_thread_prio_t prio_assigned;
     os_thread_prio_t prio_inherited;
@@ -600,6 +606,9 @@ extern "C"
 #endif /* defined(OS_USE_SMP_SCHEDULER) */
     bool interrupted;
     os_internal_evflags_t event_flags;
+#if defined(OS_IS_CROSS_BUILD)
+    void* eh_globals[3]; // The C++ exception state.
+#endif
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE)
     os_thread_user_storage_t user_storage; //
 #endif /* defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) */
@@ -685,9 +694,9 @@ extern "C"
 
   typedef struct os_clock_node_s
   {
-    void* next;
+    void* vtbl;
     void* prev;
-    void* list;
+    void* next;
     os_clock_timestamp_t timestamp;
     void* timer;
   } os_internal_clock_timer_node_t;
@@ -743,6 +752,21 @@ extern "C"
    * @see os::rtos::timer::state_t
    */
   typedef uint8_t os_timer_state_t;
+
+  /**
+   * @brief An enumeration with the timer states.
+   *
+   * @see os::rtos::timer::state
+   */
+  enum
+  {
+    os_timer_state_undefined = 0,
+    os_timer_state_initialized = 1,
+    os_timer_state_running = 2,
+    os_timer_state_completed = 3,
+    os_timer_state_stopped = 4,
+    os_timer_state_destroyed = 5 //
+  };
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -824,7 +848,7 @@ extern "C"
    */
 
   // ==========================================================================
-  typedef int16_t os_mutex_count_t;
+  typedef uint16_t os_mutex_count_t;
   typedef uint8_t os_mutex_type_t;
   typedef uint8_t os_mutex_protocol_t;
   typedef uint8_t os_mutex_robustness_t;
@@ -833,6 +857,16 @@ extern "C"
    * @addtogroup cmsis-plus-rtos-c-mutex
    * @{
    */
+
+  /**
+   * @brief The maximum count of the recursive mutexes.
+   *
+   * @see os::rtos::mutex::max_count
+   */
+  enum
+  {
+    os_mutex_max_count = 0xFFFF //
+  };
 
   /**
    * @brief An enumeration with mutex protocols.
@@ -1097,6 +1131,16 @@ extern "C"
    */
   typedef int16_t os_semaphore_count_t;
 
+  /**
+   * @brief The maximum count of the semaphores.
+   *
+   * @see os::rtos::semaphore::max_count_value
+   */
+  enum
+  {
+    os_semaphore_max_count_value = 0x7FFF //
+  };
+
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wpadded"
@@ -1163,9 +1207,9 @@ extern "C"
 #if defined(OS_USE_RTOS_PORT_SEMAPHORE)
     os_semaphore_port_data_t port;
 #endif
+    os_semaphore_count_t max_count;
     os_semaphore_count_t initial_count;
     os_semaphore_count_t count;
-    os_semaphore_count_t max_count;
 
     /**
      * @endcond
@@ -1186,6 +1230,16 @@ extern "C"
    * @addtogroup cmsis-plus-rtos-c-mempool
    * @{
    */
+
+  /**
+   * @brief The maximum number of blocks, and the maximum block size.
+   *
+   * @see os::rtos::memory_pool::max_size
+   */
+  enum
+  {
+    os_mempool_max_size = 0xFFFF //
+  };
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -1277,7 +1331,8 @@ extern "C"
    */
 
   // ==========================================================================
-#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
+#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS) \
+    && (OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
   typedef uint16_t os_mqueue_size_t;
 #else
 typedef uint8_t os_mqueue_size_t;
@@ -1297,6 +1352,24 @@ typedef uint8_t os_mqueue_size_t;
    * @see os::rtos::message_queue::priority_t
    */
   typedef uint8_t os_mqueue_prio_t;
+
+  /**
+   * @brief The limits of the message queues, and the default priority.
+   *
+   * @see os::rtos::message_queue
+   */
+  enum
+  {
+#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS) \
+    && (OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
+    os_mqueue_max_size = 0xFFFF,
+#else
+  os_mqueue_max_size = 0xFF,
+#endif
+    os_mqueue_max_msg_size = 0xFFFF,
+    os_mqueue_default_priority = 0,
+    os_mqueue_max_priority = 0xFF //
+  };
 
 #pragma GCC diagnostic push
 #if defined(__clang__)

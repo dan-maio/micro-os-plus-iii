@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2018-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2018-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef POSIX_SYS_IOCTL_H_
-#define POSIX_SYS_IOCTL_H_
+#ifndef CMSIS_PLUS_POSIX_SYS_IOCTL_H_
+#define CMSIS_PLUS_POSIX_SYS_IOCTL_H_
 
 // ----------------------------------------------------------------------------
 
@@ -108,4 +108,4 @@
 
 // ----------------------------------------------------------------------------
 
-#endif /* POSIX_SYS_IOCTL_H_ */
+#endif /* CMSIS_PLUS_POSIX_SYS_IOCTL_H_ */

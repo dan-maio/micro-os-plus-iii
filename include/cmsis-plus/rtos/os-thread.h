@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -27,9 +27,7 @@
 #include <cmsis-plus/rtos/internal/os-flags.h>
 #include <cmsis-plus/diag/instrumentation.h>
 
-#include <cmsis-plus/os-bare-metal.h>
-
-#if !defined(OS_BARE_METAL)
+#if !defined(OS_IS_CROSS_BUILD)
 #include <memory>
 #endif
 
@@ -39,6 +37,9 @@
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
 #pragma clang diagnostic ignored "-Wdocumentation-unknown-command"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -185,12 +186,17 @@ namespace os
 
       /**
        * @brief Clear thread event flags.
-       * @param [in] mask The OR-ed flags to clear.
+       * @param [in] mask The OR-ed flags to clear; must not be zero.
        * @param [out] oflags Optional pointer where to store the
        *  previous flags; may be `nullptr`.
        * @retval result::ok The flags were cleared.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-       * @retval EINVAL The mask is zero.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines;
+       *  when `NDEBUG` is not defined an assertion fails, and when
+       *  `NDEBUG` is defined a `std::system_error` with `EPERM` is
+       *  thrown (or `abort()` is called if exceptions are disabled).
        */
       result_t
       flags_clear (flags::mask_t mask, flags::mask_t* oflags = nullptr);
@@ -220,6 +226,23 @@ namespace os
       int*
       __errno (void);
 #pragma GCC diagnostic pop
+
+#if defined(OS_IS_CROSS_BUILD)
+
+      /**
+       * @cond ignore
+       */
+
+      // The C++ exception state of the current thread, for the language
+      // support library; see `__cxa_get_globals()`.
+      void*
+      internal_eh_globals (void);
+
+      /**
+       * @endcond
+       */
+
+#endif // defined(OS_IS_CROSS_BUILD)
 
     } /* namespace this_thread */
 
@@ -1296,12 +1319,14 @@ namespace os
 
       /**
        * @brief Raise thread event flags.
-       * @param [in] mask The OR-ed flags to raise.
+       * @param [in] mask The OR-ed flags to raise; must not be zero.
        * @param [out] oflags Optional pointer where to store the
        *  previous flags; may be `nullptr`.
        * @retval result::ok The flags were raised.
-       * @retval EINVAL The mask is zero.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
        */
       result_t
       flags_raise (flags::mask_t mask, flags::mask_t* oflags = nullptr);
@@ -1314,6 +1339,17 @@ namespace os
 
       // This is a kludge required to support CMSIS RTOS V1
       // public osSignalClear().
+      /**
+       * @brief Clear thread event flags.
+       * @param [in] mask The OR-ed flags to clear; must not be zero.
+       * @param [out] oflags Optional pointer where to store the
+       *  previous flags; may be `nullptr`.
+       * @retval result::ok The flags were cleared.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
       result_t
       flags_clear (flags::mask_t mask, flags::mask_t* oflags);
 
@@ -1389,12 +1425,17 @@ namespace os
       friend int*
       this_thread::__errno (void);
 
+#if defined(OS_IS_CROSS_BUILD)
+      friend void*
+      this_thread::internal_eh_globals (void);
+#endif
+
       friend void
       scheduler::internal_link_node (internal::waiting_threads_list& list,
                                      internal::waiting_thread_node& node,
                                      unsigned int cause);
 
-      friend void
+      friend bool
       scheduler::internal_unlink_node (internal::waiting_thread_node& node);
 
       friend void
@@ -1404,7 +1445,7 @@ namespace os
           internal::clock_timestamps_list& timeout_list,
           internal::timeout_thread_node& timeout_node, unsigned int cause);
 
-      friend void
+      friend bool
       scheduler::internal_unlink_node (
           internal::waiting_thread_node& node,
           internal::timeout_thread_node& timeout_node);
@@ -1473,6 +1514,16 @@ namespace os
        */
       void
       internal_suspend_ (unsigned int cause);
+
+      /**
+       * @brief Undo a suspend of the current thread that did not block.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_cancel_suspend_ (void);
 
       /**
        * @brief Terminate thread by itself.
@@ -1569,12 +1620,15 @@ namespace os
 
       /**
        * @brief Clear thread event flags.
-       * @param [in] mask The OR-ed flags to clear. Zero means 'all'
+       * @param [in] mask The OR-ed flags to clear; must not be zero.
        * @param [out] oflags Optional pointer where to store the
        *  previous flags; may be `nullptr`.
        * @retval result::ok The flags were cleared.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-       * @retval EINVAL The mask is zero.
+       * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+       *  is defined, otherwise an assertion fails.
+       *
+       * @note Can be invoked from Interrupt Service Routines; the callers
+       *  that cannot (`this_thread::flags_clear()`) check it themselves.
        */
       result_t
       internal_flags_clear_ (flags::mask_t mask, flags::mask_t* oflags);
@@ -1601,6 +1655,27 @@ namespace os
        */
       virtual void
       internal_destroy_ (void);
+
+      /**
+       * @brief Destroy this thread, if it is terminated.
+       * @par Parameters
+       *  None.
+       * @retval true The thread was destroyed by this call.
+       * @retval false The thread did not terminate yet, or it is destroyed
+       *  by another thread.
+       */
+      bool
+      internal_reap_ (void);
+
+      /**
+       * @brief Make ready the thread which waits to join this one.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_ready_joiner_ (void);
 
       /**
        * @par Parameters
@@ -1723,6 +1798,14 @@ namespace os
       bool volatile interrupted_ = false;
 
       internal::event_flags event_flags_;
+
+#if defined(OS_IS_CROSS_BUILD)
+      // The storage for the `__cxa_eh_globals` structure of the C++ ABI:
+      // the stack of caught exceptions, the number of uncaught exceptions,
+      // and, only with the Arm EABI, the propagating exceptions. It must be
+      // zero when the thread starts.
+      void* eh_globals_[3] = { nullptr, nullptr, nullptr };
+#endif
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
       os_thread_user_storage_t user_storage_;
@@ -2123,6 +2206,30 @@ namespace os
         return &this_thread::thread ().errno_;
       }
 
+#if defined(OS_IS_CROSS_BUILD)
+
+      /**
+       * @details
+       * Before the scheduler starts, there is a single flow of execution,
+       * which uses a static storage.
+       *
+       * The exceptions thrown and caught in an interrupt handler use the
+       * storage of the interrupted thread; since they must not leave the
+       * handler, the storage is left as it was.
+       */
+      inline void*
+      internal_eh_globals (void)
+      {
+        if (!scheduler::started ())
+          {
+            static void* startup_eh_globals[3];
+            return startup_eh_globals;
+          }
+        return scheduler::current_thread ()->eh_globals_;
+      }
+
+#endif // defined(OS_IS_CROSS_BUILD)
+
     } /* namespace this_thread */
 
     constexpr thread::attributes::attributes ()
@@ -2436,7 +2543,7 @@ namespace os
           internal::waiting_thread_node& crt_node = ready_node_;
           if (crt_node.next () == nullptr)
             {
-              rtos::scheduler::ready_threads_list_.link (crt_node);
+              rtos::scheduler::internal_ready_threads_list_.link (crt_node);
               // Ready state set in above link().
             }
 
@@ -2446,6 +2553,7 @@ namespace os
             {
               // The `\n` is intentional, to make the message more readable,
               // since it can occur inside another message.
+              // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
               trace::printf ("\n%s() @%p %s\n", __func__, this, name ());
               assert (stack ().check_bottom_magic ());
               abort ();

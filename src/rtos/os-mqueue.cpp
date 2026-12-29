@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -22,6 +22,9 @@
 
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -30,6 +33,36 @@ namespace os
 {
   namespace rtos
   {
+    // ------------------------------------------------------------------------
+
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    namespace
+    {
+      /**
+       * @brief Compute the distance between consecutive messages in the
+       * storage of a queue.
+       *
+       * @param [in] msg_size_bytes The size of a message, in bytes.
+       * @return The size of a message, rounded up to a multiple of the
+       * size of a pointer.
+       *
+       * @details
+       * Each free message holds the link to the next free message, so
+       * all messages must be aligned to a pointer. This is also the
+       * size of each message in `compute_allocated_size_bytes()`, so
+       * the messages and the index arrays that follow them fit in the
+       * computed storage.
+       */
+      constexpr std::size_t
+      message_stride_bytes (std::size_t msg_size_bytes)
+      {
+        return (msg_size_bytes + (sizeof (void*) - 1)) & ~(sizeof (void*) - 1);
+      }
+    } // namespace
+
+#endif // !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
     // ------------------------------------------------------------------------
 
     /**
@@ -60,6 +93,11 @@ namespace os
      * Set this variable to a user defined memory area large enough
      * to store the message queue. Usually this is a statically
      * allocated array of structures.
+     *
+     * The messages hold the links of the list of free messages, so the
+     * storage is used from the first address aligned to a pointer; with
+     * an address not aligned to a pointer, the storage must be larger
+     * than the queue, by up to the size of a pointer minus one.
      *
      * The default value is `nullptr`, which means there is no
      * user defined message queue.
@@ -602,8 +640,15 @@ namespace os
                                >= (std::size_t)(msgs * msg_size_bytes),
                            EINVAL);
 #else
-          // The queue must fit the storage.
-          os_assert_throw (queue_size_bytes_ >= storage_size, EINVAL);
+          // The messages hold the links of the list of free messages, so
+          // they must be aligned to a pointer, as the blocks of the memory
+          // pools; the storage given by the user may not be aligned.
+          void* p = queue_addr_;
+          std::size_t sz = queue_size_bytes_;
+          queue_addr_ = std::align (alignof (void*), storage_size, p, sz);
+          // The queue must fit the aligned storage.
+          os_assert_throw (queue_addr_ != nullptr, EINVAL);
+          queue_size_bytes_ = sz;
 #endif
         }
 
@@ -623,20 +668,18 @@ namespace os
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-      // The array of prev indexes follows immediately after the content array.
-      prev_array_ = reinterpret_cast<index_t*> (
-          static_cast<char*> (queue_addr_)
-          + msgs
-                * ((msg_size_bytes + (sizeof (void*) - 1))
-                   & ~(sizeof (void*) - 1)));
+      // The array of prev indexes follows immediately after the content
+      // array; the size of the content is a multiple of a pointer, so the
+      // indexes are aligned.
+      index_t* indexes = static_cast<index_t*> (
+          static_cast<void*> (static_cast<char*> (queue_addr_)
+                              + msgs * message_stride_bytes (msg_size_bytes)));
+      prev_array_ = indexes;
       // The array of next indexes follows immediately the prev array.
-      next_array_ = reinterpret_cast<index_t*> (
-          reinterpret_cast<char*> (const_cast<index_t*> (prev_array_))
-          + msgs * sizeof (index_t));
+      next_array_ = indexes + msgs;
       // The array of priorities follows immediately the next array.
-      prio_array_ = reinterpret_cast<priority_t*> (
-          reinterpret_cast<char*> (const_cast<index_t*> (next_array_))
-          + msgs * sizeof (index_t));
+      prio_array_
+          = static_cast<priority_t*> (static_cast<void*> (indexes + 2 * msgs));
 #pragma GCC diagnostic pop
 
 #if !defined(NDEBUG)
@@ -677,8 +720,9 @@ namespace os
       char* p = static_cast<char*> (queue_addr_);
       for (std::size_t i = 1; i < msgs_; ++i)
         {
-          // Compute the address of the next block;
-          char* pn = p + msg_size_bytes_;
+          // Compute the address of the next block; all blocks are
+          // aligned to a pointer.
+          char* pn = p + message_stride_bytes (msg_size_bytes_);
 
           // Make this block point to the next one.
           *(static_cast<void**> (static_cast<void*> (p))) = pn;
@@ -741,6 +785,7 @@ namespace os
         // interrupts::uncritical_section iucs;
 
         // Copy message from user buffer to queue storage.
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
         std::memcpy (dest, msg, nbytes);
         if (nbytes < msg_size_bytes_)
           {
@@ -764,7 +809,7 @@ namespace os
       // Using the address, compute the index in the array.
       std::size_t msg_ix
           = (static_cast<std::size_t> (dest - static_cast<char*> (queue_addr_))
-             / msg_size_bytes_);
+             / message_stride_bytes (msg_size_bytes_));
       prio_array_[msg_ix] = mprio;
 
       if (head_ == no_index)
@@ -838,7 +883,8 @@ namespace os
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-      char* src = static_cast<char*> (queue_addr_) + head_ * msg_size_bytes_;
+      char* src = static_cast<char*> (queue_addr_)
+                  + head_ * message_stride_bytes (msg_size_bytes_);
       priority_t prio = prio_array_[head_];
 #pragma GCC diagnostic pop
 
@@ -877,6 +923,7 @@ namespace os
         interrupts::uncritical_section iucs;
 
         // Copy message from queue to user buffer.
+        // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
         memcpy (msg, src, nbytes);
         if (mprio != nullptr)
           {
@@ -988,11 +1035,9 @@ namespace os
 
       if (sent)
         {
-          // internal_try_send_() resumed a waiting receiver. Rescheduling here,
-          // with the kernel lock released, lets it run at once -- as the ARM
-          // ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // internal_try_send_() resumed a waiting receiver. Rescheduling
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::send_retval (this, result::ok);
           return result::ok;
@@ -1014,6 +1059,15 @@ namespace os
             sent = internal_try_send_ (msg, nbytes, mprio);
             if (!sent)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::send_retval (this, EINTR);
+                    return EINTR;
+                  }
+
                 // Add this thread to the message queue send waiting list.
                 scheduler::internal_link_node (
                     send_list_, node,
@@ -1023,10 +1077,9 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Sent: internal_try_send_() may have resumed a waiting
-          // receiver, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the receiver resumed by
+          // internal_try_send_() run at once.
+          scheduler::internal_reschedule ();
 
           if (sent)
             {
@@ -1036,10 +1089,16 @@ namespace os
 
           // Remove the thread from the message queue send waiting list,
           // if not already removed by receive().
-          scheduler::internal_unlink_node (node);
+          bool woken = scheduler::internal_unlink_node (node);
 
           if (crt_thread.interrupted ())
             {
+              // receive() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  send_list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%d,%d) EINTR @%p %s\n", __func__, msg,
                              nbytes, mprio, this, name ());
@@ -1126,11 +1185,9 @@ namespace os
 
       if (sent)
         {
-          // internal_try_send_() resumed a waiting receiver. Rescheduling here,
-          // with the kernel lock released, lets it run at once -- as the ARM
-          // ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // internal_try_send_() resumed a waiting receiver. Rescheduling
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::try_send_retval (this, result::ok);
           return result::ok;
@@ -1234,11 +1291,9 @@ namespace os
 
       if (sent)
         {
-          // internal_try_send_() resumed a waiting receiver. Rescheduling here,
-          // with the kernel lock released, lets it run at once -- as the ARM
-          // ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // internal_try_send_() resumed a waiting receiver. Rescheduling
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::timed_send_retval (this, result::ok);
           return result::ok;
@@ -1268,6 +1323,16 @@ namespace os
             sent = internal_try_send_ (msg, nbytes, mprio);
             if (!sent)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::timed_send_retval (this,
+                                                                       EINTR);
+                    return EINTR;
+                  }
+
                 // Add this thread to the semaphore waiting list,
                 // and the clock timeout list.
                 scheduler::internal_link_node (
@@ -1278,10 +1343,9 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Sent: internal_try_send_() may have resumed a waiting
-          // receiver, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the receiver resumed by
+          // internal_try_send_() run at once.
+          scheduler::internal_reschedule ();
 
           if (sent)
             {
@@ -1293,10 +1357,16 @@ namespace os
           // Remove the thread from the message queue send waiting list,
           // if not already removed by receive() and from the clock timeout
           // list, if not already removed by the timer.
-          scheduler::internal_unlink_node (node, timeout_node);
+          bool woken = scheduler::internal_unlink_node (node, timeout_node);
 
           if (crt_thread.interrupted ())
             {
+              // receive() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  send_list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u,%u) EINTR @%p %s\n", __func__, msg,
                              nbytes, mprio, timeout, this, name ());
@@ -1307,6 +1377,12 @@ namespace os
 
           if (clock_->steady_now () >= timeout_timestamp)
             {
+              // receive() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  send_list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u,%u) ETIMEDOUT @%p %s\n", __func__,
                              msg, nbytes, mprio, timeout, this, name ());
@@ -1336,7 +1412,8 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1403,9 +1480,8 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::receive_retval (this, result::ok);
           return result::ok;
@@ -1427,6 +1503,16 @@ namespace os
             received = internal_try_receive_ (msg, nbytes, mprio);
             if (!received)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::receive_retval (this,
+                                                                    EINTR);
+                    return EINTR;
+                  }
+
                 // Add this thread to the message queue receive waiting list.
                 scheduler::internal_link_node (
                     receive_list_, node,
@@ -1436,10 +1522,9 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Received: internal_try_receive_() may have resumed a waiting
-          // sender, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the sender resumed by
+          // internal_try_receive_() run at once.
+          scheduler::internal_reschedule ();
 
           if (received)
             {
@@ -1450,10 +1535,16 @@ namespace os
 
           // Remove the thread from the message queue receive waiting list,
           // if not already removed by send().
-          scheduler::internal_unlink_node (node);
+          bool woken = scheduler::internal_unlink_node (node);
 
           if (crt_thread.interrupted ())
             {
+              // send() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  receive_list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u) EINTR @%p %s\n", __func__, msg, nbytes,
                              this, name ());
@@ -1482,7 +1573,8 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1543,11 +1635,11 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
-          instrumentation::message_queue::try_receive_retval (this, result::ok);
+          instrumentation::message_queue::try_receive_retval (this,
+                                                              result::ok);
           return result::ok;
         }
 
@@ -1568,7 +1660,8 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1662,9 +1755,8 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::timed_receive_retval (this,
                                                                 result::ok);
@@ -1694,6 +1786,16 @@ namespace os
             received = internal_try_receive_ (msg, nbytes, mprio);
             if (!received)
               {
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::timed_receive_retval (
+                        this, EINTR);
+                    return EINTR;
+                  }
+
                 // Add this thread to the message queue receive waiting list,
                 // and the clock timeout list.
                 scheduler::internal_link_node (
@@ -1704,10 +1806,9 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          // Received: internal_try_receive_() may have resumed a waiting
-          // sender, which runs at once, as after the first attempt above.
-          // Otherwise this thread waits here.
-          port::scheduler::reschedule ();
+          // Either wait, or let the sender resumed by
+          // internal_try_receive_() run at once.
+          scheduler::internal_reschedule ();
 
           if (received)
             {
@@ -1719,10 +1820,16 @@ namespace os
           // Remove the thread from the semaphore waiting list,
           // if not already removed by send()and from the clock
           // timeout list, if not already removed by the timer.
-          scheduler::internal_unlink_node (node, timeout_node);
+          bool woken = scheduler::internal_unlink_node (node, timeout_node);
 
           if (crt_thread.interrupted ())
             {
+              // send() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  receive_list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u) EINTR @%p %s\n", __func__, msg,
                              nbytes, timeout, this, name ());
@@ -1734,6 +1841,12 @@ namespace os
 
           if (clock_->steady_now () >= timeout_timestamp)
             {
+              // send() wakes a single waiter; if it was this
+              // thread, which leaves now, pass the wake-up on.
+              if (woken)
+                {
+                  receive_list_.resume_one ();
+                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u) ETIMEDOUT @%p %s\n", __func__, msg,
                              nbytes, timeout, this, name ());

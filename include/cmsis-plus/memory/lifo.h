@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -25,6 +25,9 @@
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wc++98-compat"
+#if (__clang_major__ >= 20)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+#endif // (__clang_major__ >= 20)
 #endif
 
 // ----------------------------------------------------------------------------
@@ -215,7 +218,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~lifo_inclusive ();
+      virtual ~lifo_inclusive () override;
 
       /**
        * @}
@@ -322,7 +325,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~lifo_allocated ();
+      virtual ~lifo_allocated () override;
 
       /**
        * @}
@@ -362,9 +365,10 @@ namespace os
 
     // ========================================================================
 
-    // The arena is supplied later, by internal_construct_() (as
-    // lifo_inclusive<N> does); declared above but missing, so
-    // lifo_inclusive<N> could not be linked.
+    /**
+     * @details
+     * The arena is set later, by the derived class.
+     */
     inline lifo::lifo (const char* name) : first_fit_top{ name }
     {
     }
@@ -372,6 +376,7 @@ namespace os
     inline lifo::lifo (void* addr, std::size_t bytes)
         : first_fit_top{ nullptr, addr, bytes }
     {
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("%s(%p,%u) @%p %s\n", __func__, addr, bytes, this,
                      this->name ());
     }
@@ -379,6 +384,7 @@ namespace os
     inline lifo::lifo (const char* name, void* addr, std::size_t bytes)
         : first_fit_top{ name, addr, bytes }
     {
+      // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("%s(%p,%u) @%p %s\n", __func__, addr, bytes, this,
                      this->name ());
     }

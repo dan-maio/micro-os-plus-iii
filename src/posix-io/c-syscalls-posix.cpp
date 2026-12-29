@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2015-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2015-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -135,6 +135,22 @@ __posix_read (int fildes, void* buf, size_t nbyte)
 ssize_t
 __posix_write (int fildes, const void* buf, size_t nbyte)
 {
+  if (os::rtos::interrupts::in_handler_mode ())
+    {
+      // Device drivers and the descriptors table lock cannot be used
+      // from interrupt handlers (including timer callbacks, which run
+      // in the tick handler). Send STDOUT & STDERR to the trace channel;
+      // without TRACE, trace_write() is an empty inline stub, so the
+      // output is discarded (as for threads, when no device is
+      // registered).
+      if (fildes == 1 || fildes == 2)
+        {
+          return trace_write (buf, nbyte);
+        }
+      errno = EPERM;
+      return -1;
+    }
+
   auto* const io = posix::file_descriptors_manager::io (fildes);
   if (io == nullptr)
     {
@@ -1005,9 +1021,8 @@ initialise_monitor_handles (void)
 
 // ----------------------------------------------------------------------------
 
-#include <cmsis-plus/os-bare-metal.h>
-
-#if defined(OS_BARE_METAL) && (__STDC_HOSTED__ != 0)
+// For all cross (embedded) builds with a hosted C library.
+#if defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0)
 
 // The aliases must be in the same compilation unit as the names
 // they alias.
@@ -1029,7 +1044,7 @@ initialise_monitor_handles (void)
 
 #endif
 
-#endif /* defined(OS_BARE_METAL) && (__STDC_HOSTED__ != 0) */
+#endif /* defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0) */
 
 #endif /* !defined(OS_USE_SEMIHOSTING_SYSCALLS) */
 

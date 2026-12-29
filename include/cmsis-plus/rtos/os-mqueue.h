@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -77,7 +77,8 @@ namespace os
        * queues are needed.
        * @ingroup cmsis-plus-rtos-mqueue
        */
-#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
+#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS) \
+    && (OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
       using size_t = uint16_t;
 #else
       using size_t = uint8_t;
@@ -87,7 +88,8 @@ namespace os
        * @brief Maximum queue size.
        * @ingroup cmsis-plus-rtos-mqueue
        */
-      static constexpr message_queue::size_t max_size = 0xFF;
+      static constexpr message_queue::size_t max_size
+          = static_cast<message_queue::size_t> (0 - 1);
 
       /**
        * @brief Type of message size storage.
@@ -236,7 +238,7 @@ namespace os
       class arena
       {
       public:
-        T queue[(msgs * msg_size_bytes + sizeof (T) - 1) / sizeof (T)];
+        T queue[msgs * ((msg_size_bytes + sizeof (T) - 1) / sizeof (T))];
         T links[((2 * msgs) * sizeof (index_t) + sizeof (T) - 1) / sizeof (T)];
         T prios[(msgs * sizeof (priority_t) + sizeof (T) - 1) / sizeof (T)];
       };

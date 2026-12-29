@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -220,6 +220,21 @@ extern "C"
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+  /**
+   * @brief Clear the scheduler statistics.
+   * @par Parameters
+   *  None.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_sched_stat_clear (void);
+
+#endif
+
   /**
    * @}
    */
@@ -320,6 +335,16 @@ extern "C"
   os_this_thread (void);
 
   /**
+   * @brief Yield execution to the next ready thread.
+   * @par Parameters
+   *  None.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_this_thread_yield (void);
+
+  /**
    * @brief Suspend the current running thread to wait for an event.
    * @par Parameters
    *  None.
@@ -398,12 +423,18 @@ extern "C"
 
   /**
    * @brief Clear thread event flags.
-   * @param [in] mask The OR-ed flags to clear.
+   * @param [in] mask The OR-ed flags to clear; must not be zero.
    * @param [out] oflags Optional pointer where to store the
    *  previous flags; may be `NULL`.
    * @retval os_ok The flags were cleared.
-   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-   * @retval EINVAL The mask is zero.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
+   *
+   * @warning Cannot be invoked from Interrupt Service Routines;
+   *  when `NDEBUG` is not defined an assertion fails, and when
+   *  `NDEBUG` is defined the C++ implementation throws a
+   *  `std::system_error` (or calls `abort()` if exceptions are
+   *  disabled).
    */
   os_result_t
   os_this_thread_flags_clear (os_flags_mask_t mask, os_flags_mask_t* oflags);
@@ -541,6 +572,15 @@ extern "C"
   os_thread_set_priority (os_thread_t* thread, os_thread_prio_t prio);
 
   /**
+   * @brief Get the inherited scheduling priority.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The priority inherited from the mutexes owned by the thread,
+   *  or `os_thread_priority_none`.
+   */
+  os_thread_prio_t
+  os_thread_get_priority_inherited (os_thread_t* thread);
+
+  /**
    * @brief Force thread termination.
    * @param [in] thread Pointer to thread object instance.
    * @retval os_ok The thread was terminated.
@@ -560,6 +600,39 @@ extern "C"
   os_thread_join (os_thread_t* thread, void** exit_ptr);
 
   /**
+   * @brief Detach a thread.
+   * @param [in] thread Pointer to thread object instance.
+   * @retval os_ok The thread was detached.
+   * @retval EINVAL The thread was already destroyed.
+   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+   */
+  os_result_t
+  os_thread_detach (os_thread_t* thread);
+
+  /**
+   * @brief Set or clear the interrupt flag.
+   * @param [in] thread Pointer to thread object instance.
+   * @param [in] interrupt True to interrupt the thread, false to clear
+   *  the flag.
+   * @return The previous value of the interrupt flag.
+   *
+   * @details
+   * A wait of an interrupted thread returns `EINTR`. The flag remains
+   * set until it is cleared by calling this function with `false`.
+   */
+  bool
+  os_thread_interrupt (os_thread_t* thread, bool interrupt);
+
+  /**
+   * @brief Check if the thread was interrupted.
+   * @param [in] thread Pointer to thread object instance.
+   * @retval true The thread was interrupted.
+   * @retval false The thread was not interrupted.
+   */
+  bool
+  os_thread_is_interrupted (os_thread_t* thread);
+
+  /**
    * @brief Resume the thread.
    * @param [in] thread Pointer to thread object instance.
    * @par Returns
@@ -571,16 +644,31 @@ extern "C"
   /**
    * @brief Raise thread event flags.
    * @param [in] thread Pointer to thread object instance.
-   * @param [in] mask The OR-ed flags to raise.
+   * @param [in] mask The OR-ed flags to raise; must not be zero.
    * @param [out] oflags Optional pointer where to store the
    *  previous flags; may be `NULL`.
    * @retval os_ok The flags were raised.
-   * @retval EINVAL The mask is zero.
-   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
+   *
+   * @note Can be invoked from Interrupt Service Routines.
    */
   os_result_t
   os_thread_flags_raise (os_thread_t* thread, os_flags_mask_t mask,
                          os_flags_mask_t* oflags);
+
+  /**
+   * @brief Get, and possibly clear, the thread event flags.
+   * @param [in] thread Pointer to thread object instance.
+   * @param [in] mask The OR-ed flags to get; if zero, all the flags are
+   *  returned, and none is cleared.
+   * @param [in] mode Mode bits; if `os_flags_mode_clear` is set, the
+   *  selected flags are cleared after reading them.
+   * @return The selected flags.
+   */
+  os_flags_mask_t
+  os_thread_flags_get (os_thread_t* thread, os_flags_mask_t mask,
+                       os_flags_mode_t mode);
 
   /**
    * @brief Get the thread scheduler state.
@@ -589,6 +677,14 @@ extern "C"
    */
   os_thread_state_t
   os_thread_get_state (os_thread_t* thread);
+
+  /**
+   * @brief Get the thread function arguments.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The pointer passed when the thread was created.
+   */
+  void*
+  os_thread_get_function_args (os_thread_t* thread);
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
 
@@ -751,6 +847,20 @@ extern "C"
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+  /**
+   * @brief Clear the thread statistics.
+   * @param [in] thread Pointer to thread object instance.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_thread_stat_clear (os_thread_t* thread);
+
+#endif
+
   /**
    * @}
    */
@@ -892,6 +1002,16 @@ extern "C"
   os_clock_set_offset (os_clock_t* clock, os_clock_offset_t offset);
 
   /**
+   * @brief Increase the internal count after a deep sleep.
+   * @param [in] clock Pointer to clock object instance.
+   * @param [in] duration Number of clock units lost during the sleep.
+   * @return The clock current steady timestamp (time units from startup).
+   */
+  os_clock_timestamp_t
+  os_clock_update_for_slept_time (os_clock_t* clock,
+                                  os_clock_duration_t duration);
+
+  /**
    * @brief Get `sysclock` (the system clock).
    * @return The address of the clock_systick instance.
    */
@@ -918,10 +1038,19 @@ extern "C"
    * @brief Tell the current time since startup.
    * @par Parameters
    *  None.
-   * @return The number of SysTick input clocks since startup.
+   * @return The number of SysTick ticks since startup.
    */
   os_clock_timestamp_t
   os_sysclock_now (void);
+
+  /**
+   * @brief Tell the current steady time since startup.
+   * @par Parameters
+   *  None.
+   * @return The number of SysTick ticks since startup, never adjusted.
+   */
+  os_clock_timestamp_t
+  os_sysclock_steady_now (void);
 
   /**
    * @brief Sleep for a relative duration.
@@ -954,6 +1083,15 @@ extern "C"
    */
   os_result_t
   os_sysclock_wait_for (os_clock_duration_t timeout);
+
+  /**
+   * @brief Get the frequency of the high resolution clock.
+   * @par Parameters
+   *  None.
+   * @return The frequency of the `hrclock` input clock, in Hz.
+   */
+  uint32_t
+  os_hrclock_get_input_clock_frequency_hz (void);
 
 #pragma GCC diagnostic push
 #if defined(__cplusplus)
@@ -1067,9 +1205,13 @@ extern "C"
    * @param [in] name Pointer to name (may be NULL).
    * @param [in] function Pointer to timer function.
    * @param [in] args Pointer to timer function arguments (may be NULL).
-   * @param [in] attr Pointer to attributes (may be NULL).
+   * @param [in] attr Pointer to attributes (may be NULL, which creates
+   *  a one-shot timer, as in C++).
    * @par Returns
    *  Nothing.
+   *
+   * @note Versions up to 7.1.0 created a periodic timer when _attr_ was
+   *  `NULL`; use `os_timer_attr_get_periodic()` for periodic timers.
    */
   void
   os_timer_construct (os_timer_t* timer, const char* name,
@@ -1090,8 +1232,12 @@ extern "C"
    * @param [in] name Pointer to name (may be NULL).
    * @param [in] function Pointer to timer function.
    * @param [in] args Pointer to timer function arguments (may be NULL).
-   * @param [in] attr Pointer to attributes (may be NULL).
+   * @param [in] attr Pointer to attributes (may be NULL, which creates
+   *  a one-shot timer, as in C++).
    * @return Pointer to new timer object instance.
+   *
+   * @note Versions up to 7.1.0 created a periodic timer when _attr_ was
+   *  `NULL`; use `os_timer_attr_get_periodic()` for periodic timers.
    */
   os_timer_t*
   os_timer_new (const char* name, os_timer_func_t function,
@@ -1631,9 +1777,15 @@ extern "C"
    *  while holding the mutex lock. The mutex lock shall be
    *  acquired by the calling thread and it is up to the new
    *  owner to make the state consistent.
-   * @retval ETIMEDOUT The timeout has passed.
+   * @retval ETIMEDOUT The timeout expired before the condition
+   *  variable was signalled.
    * @par Errors
    *  The function shall not fail with an error code of `EINTR`.
+   *
+   * @note A signal received before the timeout expired is reported
+   *  as `os_ok`, even if re-acquiring the mutex takes until after
+   *  the deadline. In all cases the mutex is re-acquired before
+   *  returning.
    */
   os_result_t
   os_condvar_timed_wait (os_condvar_t* condvar, os_mutex_t* mutex,
@@ -2589,12 +2741,15 @@ extern "C"
   /**
    * @brief Raise event flags.
    * @param [in] evflags Pointer to event flags object instance.
-   * @param [in] mask The OR-ed flags to raise.
+   * @param [in] mask The OR-ed flags to raise; must not be zero.
    * @param [out] oflags Optional pointer where to store the
-   *  new value of the flags; may be `NULL`.
+   *  previous value of the flags; may be `NULL`.
    * @retval os_ok The flags were raised.
-   * @retval EINVAL The mask is zero.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
    * @retval ENOTRECOVERABLE Raise failed.
+   *
+   * @note Can be invoked from Interrupt Service Routines.
    */
   os_result_t
   os_evflags_raise (os_evflags_t* evflags, os_flags_mask_t mask,
@@ -2603,11 +2758,14 @@ extern "C"
   /**
    * @brief Clear event flags.
    * @param [in] evflags Pointer to event flags object instance.
-   * @param [in] mask The OR-ed flags to clear. Zero means 'all'.
+   * @param [in] mask The OR-ed flags to clear; must not be zero.
    * @param [out] oflags Optional pointer where to store the
    *  previous value of the flags; may be `NULL`.
    * @retval os_ok The flags were cleared.
-   * @retval EINVAL The mask is zero.
+   * @retval EINVAL The mask is zero; returned only when `NDEBUG`
+   *  is defined, otherwise an assertion fails.
+   *
+   * @note Can be invoked from Interrupt Service Routines.
    */
   os_result_t
   os_evflags_clear (os_evflags_t* evflags, os_flags_mask_t mask,
@@ -2673,6 +2831,14 @@ extern "C"
   os_memory_get_default (void);
 
   /**
+   * @brief Get the name of the memory resource.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Null terminated string.
+   */
+  const char*
+  os_memory_get_name (os_memory_t* memory);
+
+  /**
    * @brief Allocate a block of memory.
    * @param memory Pointer to a memory resource object instance.
    * @param bytes Number of bytes to allocate.
@@ -2731,6 +2897,14 @@ extern "C"
   os_memory_get_allocated_bytes (os_memory_t* memory);
 
   /**
+   * @brief Get the maximum size of allocated chunks.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of bytes.
+   */
+  size_t
+  os_memory_get_max_allocated_bytes (os_memory_t* memory);
+
+  /**
    * @brief Get the total size of free chunks.
    * @param memory Pointer to a memory resource object instance.
    * @return Number of bytes.
@@ -2753,6 +2927,22 @@ extern "C"
    */
   size_t
   os_memory_get_free_chunks (os_memory_t* memory);
+
+  /**
+   * @brief Get the number of allocations.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of calls to `os_memory_allocate()`.
+   */
+  size_t
+  os_memory_get_allocations (os_memory_t* memory);
+
+  /**
+   * @brief Get the number of deallocations.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of calls to `os_memory_deallocate()`.
+   */
+  size_t
+  os_memory_get_deallocations (os_memory_t* memory);
 
 /**
  * @}

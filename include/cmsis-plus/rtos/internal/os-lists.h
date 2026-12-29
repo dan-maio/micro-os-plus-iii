@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -172,14 +172,44 @@ namespace os
          */
 
         /**
+         * @brief Work deferred until after the critical section.
+         */
+        struct deferred_action
+        {
+          /**
+           * @brief Function to call, or `nullptr` if none.
+           */
+          void (*func) (void* args) = nullptr;
+
+          /**
+           * @brief Function arguments.
+           */
+          void* args = nullptr;
+
+          /**
+           * @brief Timer, for instrumentation only; on SMP it may have
+           * been destroyed by the time the function returns.
+           */
+          rtos::timer* timer = nullptr;
+        };
+
+        /**
          * @brief Action to perform when the time stamp is reached.
-         * @par Parameters
-         *  None.
+         * @param [out] deferred Work to perform after the critical
+         *  section, if any.
          * @par Returns
          *  Nothing.
+         *
+         * @details
+         * Called by `clock_timestamps_list::check_timestamp()` in the
+         * interrupts critical section that unlinked the node, so that
+         * on SMP the node cannot be reused or relinked meanwhile. The
+         * work that may take long (the user timer function) is
+         * returned in `deferred` and performed after the critical
+         * section, without accessing the node.
          */
         virtual void
-        action (void)
+        expire (deferred_action& deferred)
             = 0;
 
         /**
@@ -265,13 +295,13 @@ namespace os
 
         /**
          * @brief Action to perform when the time stamp is reached.
-         * @par Parameters
-         *  None.
+         * @param [out] deferred Work to perform after the critical
+         *  section, if any.
          * @par Returns
          *  Nothing.
          */
         virtual void
-        action (void) override;
+        expire (deferred_action& deferred) override;
 
         /**
          * @}
@@ -354,13 +384,13 @@ namespace os
 
         /**
          * @brief Action to perform when the time stamp is reached.
-         * @par Parameters
-         *  None.
+         * @param [out] deferred Work to perform after the critical
+         *  section, if any.
          * @par Returns
          *  Nothing.
          */
         virtual void
-        action (void) override;
+        expire (deferred_action& deferred) override;
 
         /**
          * @}
@@ -829,7 +859,9 @@ namespace os
                           internal::waiting_thread_node& node,
                           unsigned int cause);
 
-      void
+      // Return true if the node was already unlinked, by the object
+      // that resumed the thread (for example post() or unlock()).
+      bool
       internal_unlink_node (internal::waiting_thread_node& node);
 
       void
@@ -839,7 +871,7 @@ namespace os
                           internal::timeout_thread_node& timeout_node,
                           unsigned int cause);
 
-      void
+      bool
       internal_unlink_node (internal::waiting_thread_node& node,
                             internal::timeout_thread_node& timeout_node);
 

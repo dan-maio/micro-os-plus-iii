@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -51,16 +51,27 @@ namespace os
        */
       extern bool is_started_;
 
-      extern bool is_reschedule_pending;
+      // Do not use it directly; with several cores there is one for each
+      // core. Use `is_reschedule_pending()`, and the two functions which
+      // set and clear it.
+      extern bool internal_is_reschedule_pending_;
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
       extern bool is_preemptive_;
+      // Do not use it directly; with several cores there is one for each
+      // core. Use `current_thread()` and `internal_set_current_thread()`.
 #if defined(OS_USE_SMP_SCHEDULER)
+      // SMP: the id of the core running the code, provided by the port.
+      extern "C" unsigned port_cpu_id (void);
+      // SMP: one per core, indexed by the id returned by the port.
       extern thread* volatile current_thread_[OS_NCPU];
 #else
-      extern thread* volatile current_thread_;
+      extern thread* volatile internal_current_thread_;
 #endif /* defined(OS_USE_SMP_SCHEDULER) */
-      extern internal::ready_threads_list ready_threads_list_;
+      // Used only by the core. The ports use
+      // `internal_select_first_thread()`, `internal_switch_threads()`, and
+      // `internal_is_any_thread_ready()`.
+      extern internal::ready_threads_list internal_ready_threads_list_;
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       extern internal::terminated_threads_list terminated_threads_list_;
@@ -153,14 +164,87 @@ namespace os
       bool
       preemptive (bool state);
 
+      /**
+       * @brief Get the thread running on the current core.
+       * @par Parameters
+       *  None.
+       * @return Pointer to the current thread; in an interrupt handler,
+       *  pointer to the interrupted thread.
+       *
+       * @details
+       * The thread code should use `this_thread::thread()`, which returns
+       * a reference, and checks that it is not called from an interrupt
+       * handler. This function has no checks; it is intended for the
+       * interrupt handlers, the ports, and the instrumentation.
+       *
+       * The result is valid only after the scheduler was started. In a
+       * handler, the thread may no longer be the current one after the
+       * handler returns.
+       */
+      thread*
+      current_thread (void);
+
+      /**
+       * @brief Check if a context switch was requested, but not yet done.
+       * @par Parameters
+       *  None.
+       * @retval true A context switch is pending on the current core.
+       * @retval false No context switch is pending.
+       *
+       * @details
+       * A request remains pending while the scheduler is locked, while the
+       * interrupts are disabled, or until the interrupt handlers return.
+       *
+       * It is intended for the ports, and for the instrumentation; for
+       * example, when a handler returns, it tells if the scheduler runs
+       * next.
+       */
+      bool
+      is_reschedule_pending (void);
+
       // ----------------------------------------------------------------------
 
       /**
        * @cond ignore
        */
 
+      // Request a context switch; all the requests of the core are made
+      // with it, none with `port::scheduler::reschedule()`.
+      void
+      internal_reschedule (void);
+
+      // Called by the core, and by the ports which must delay a request
+      // that they already accepted.
+      void
+      internal_set_reschedule_pending (void);
+
+      // Called by the ports when they perform the context switch, before
+      // `internal_switch_threads()`.
+      void
+      internal_clear_reschedule_pending (void);
+
+      // Called by the ports, with the interrupts disabled, to select the
+      // next thread. The context of the old one must be already saved; see
+      // `port::scheduler::switch_stacks()`.
       void
       internal_switch_threads (void);
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+      // Called once by the ports, in `port::scheduler::start()`, with the
+      // interrupts disabled, to select the thread to be entered first.
+      void
+      internal_select_first_thread (void);
+
+      // Called by the idle thread, and by the ports before they wait for
+      // an interrupt.
+      bool
+      internal_is_any_thread_ready (void);
+
+      // Used only by the core, with the interrupts disabled, or before the
+      // scheduler is started.
+      void
+      internal_set_current_thread (thread* th);
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       /**
        * @endcond
@@ -861,6 +945,104 @@ namespace os
 
       /**
        * @details
+       * Set when a context switch is requested, and cleared by the port when
+       * the switch is done.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      inline bool __attribute__ ((always_inline))
+      is_reschedule_pending (void)
+      {
+        return internal_is_reschedule_pending_;
+      }
+
+      /**
+       * @cond ignore
+       */
+
+      inline void __attribute__ ((always_inline))
+      internal_set_reschedule_pending (void)
+      {
+        internal_is_reschedule_pending_ = true;
+      }
+
+      inline void __attribute__ ((always_inline))
+      internal_clear_reschedule_pending (void)
+      {
+        internal_is_reschedule_pending_ = false;
+      }
+
+      /**
+       * @endcond
+       */
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+      /**
+       * @cond ignore
+       */
+
+      inline bool __attribute__ ((always_inline))
+      internal_is_any_thread_ready (void)
+      {
+        return !internal_ready_threads_list_.empty ();
+      }
+
+      /**
+       * @endcond
+       */
+
+      /**
+       * @details
+       * Return the variable set by the context switches. Before the
+       * scheduler is started, it refers to the last thread created, or,
+       * before the first one, to an internal object, which is not a
+       * thread.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+#if defined(OS_USE_SMP_SCHEDULER)
+      // SMP: the current thread of the core running the code.
+      inline thread* __attribute__ ((always_inline))
+      current_thread (void)
+      {
+        return current_thread_[port_cpu_id ()];
+      }
+#else
+      inline thread* __attribute__ ((always_inline))
+      current_thread (void)
+      {
+        return internal_current_thread_;
+      }
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
+
+      /**
+       * @cond ignore
+       */
+
+#if defined(OS_USE_SMP_SCHEDULER)
+      // SMP: set the current thread of the core running the code.
+      inline void __attribute__ ((always_inline))
+      internal_set_current_thread (thread* th)
+      {
+        current_thread_[port_cpu_id ()] = th;
+      }
+#else
+      inline void __attribute__ ((always_inline))
+      internal_set_current_thread (thread* th)
+      {
+        internal_current_thread_ = th;
+      }
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
+
+      /**
+       * @endcond
+       */
+
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
+
+      /**
+       * @details
        * Check if the scheduler is locked on the current thread or
        * is switching threads from the ready list.
        *
@@ -976,161 +1158,161 @@ namespace os
 
       // ======================================================================
 
-        /**
-         * @brief The kernel's own critical section.
-         *
-         * @details
-         * What the kernel's code takes to keep its shared data -- the heap,
-         * the objects' internals -- consistent. On a port that defines
-         * `OS_HAS_PORT_KERNEL_LOCK` it is the port's kernel lock (on the SMP
-         * ports: interrupts masked on the core and the kernel spinlock
-         * held), apart from the application's `scheduler::critical_section`,
-         * which then only stops this core's thread switches. Elsewhere it is
-         * the scheduler lock, as before.
-         *
-         * @warning Cannot be invoked from Interrupt Service Routines.
-         */
-        class kernel_critical_section
-        {
-        public:
-          kernel_critical_section ();
-          ~kernel_critical_section ();
+      /**
+       * @brief The kernel's own critical section.
+       *
+       * @details
+       * What the kernel's code takes to keep its shared data -- the heap,
+       * the objects' internals -- consistent. On a port that defines
+       * `OS_HAS_PORT_KERNEL_LOCK` it is the port's kernel lock (on the SMP
+       * ports: interrupts masked on the core and the kernel spinlock
+       * held), apart from the application's `scheduler::critical_section`,
+       * which then only stops this core's thread switches. Elsewhere it is
+       * the scheduler lock, as before.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines.
+       */
+      class kernel_critical_section
+      {
+      public:
+        kernel_critical_section ();
+        ~kernel_critical_section ();
 
-          kernel_critical_section (const kernel_critical_section&) = delete;
-          kernel_critical_section (kernel_critical_section&&) = delete;
-          kernel_critical_section&
-          operator= (const kernel_critical_section&)
-              = delete;
-          kernel_critical_section&
-          operator= (kernel_critical_section&&)
-              = delete;
+        kernel_critical_section (const kernel_critical_section&) = delete;
+        kernel_critical_section (kernel_critical_section&&) = delete;
+        kernel_critical_section&
+        operator= (const kernel_critical_section&)
+            = delete;
+        kernel_critical_section&
+        operator= (kernel_critical_section&&)
+            = delete;
 
-        private:
-          const state_t state_;
-        };
+      private:
+        const state_t state_;
+      };
 
-        /**
-         * @brief The kernel's critical section released until the end of
-         * this scope (where kernel code inside one must let a switch
-         * happen: a yield, a priority change), then restored.
-         */
-        class kernel_uncritical_section
-        {
-        public:
-          kernel_uncritical_section ();
-          ~kernel_uncritical_section ();
+      /**
+       * @brief The kernel's critical section released until the end of
+       * this scope (where kernel code inside one must let a switch
+       * happen: a yield, a priority change), then restored.
+       */
+      class kernel_uncritical_section
+      {
+      public:
+        kernel_uncritical_section ();
+        ~kernel_uncritical_section ();
 
-          kernel_uncritical_section (const kernel_uncritical_section&) = delete;
-          kernel_uncritical_section (kernel_uncritical_section&&) = delete;
-          kernel_uncritical_section&
-          operator= (const kernel_uncritical_section&)
-              = delete;
-          kernel_uncritical_section&
-          operator= (kernel_uncritical_section&&)
-              = delete;
+        kernel_uncritical_section (const kernel_uncritical_section&) = delete;
+        kernel_uncritical_section (kernel_uncritical_section&&) = delete;
+        kernel_uncritical_section&
+        operator= (const kernel_uncritical_section&)
+            = delete;
+        kernel_uncritical_section&
+        operator= (kernel_uncritical_section&&)
+            = delete;
 
-        private:
-          const state_t state_;
-        };
+      private:
+        const state_t state_;
+      };
 
-        /**
-         * @brief The kernel's own critical section as a lockable (the
-         * allocators' lock).
-         */
-        class kernel_lockable
-        {
-        public:
-          void
-          lock (void);
+      /**
+       * @brief The kernel's own critical section as a lockable (the
+       * allocators' lock).
+       */
+      class kernel_lockable
+      {
+      public:
+        void
+        lock (void);
 
-          bool
-          try_lock (void);
+        bool
+        try_lock (void);
 
-          void
-          unlock (void);
+        void
+        unlock (void);
 
-        private:
-          state_t state_ = 0;
-        };
+      private:
+        state_t state_ = 0;
+      };
 
 #if defined(OS_HAS_PORT_KERNEL_LOCK)
-        inline kernel_critical_section::kernel_critical_section ()
-            : state_ (port::scheduler::kernel_lock ())
-        {
-        }
+      inline kernel_critical_section::kernel_critical_section ()
+          : state_ (port::scheduler::kernel_lock ())
+      {
+      }
 
-        inline kernel_critical_section::~kernel_critical_section ()
-        {
-          port::scheduler::kernel_locked (state_);
-        }
+      inline kernel_critical_section::~kernel_critical_section ()
+      {
+        port::scheduler::kernel_locked (state_);
+      }
 
-        inline kernel_uncritical_section::kernel_uncritical_section ()
-            : state_ (port::scheduler::kernel_locked (port::scheduler::state::unlocked))
-        {
-        }
+      inline kernel_uncritical_section::kernel_uncritical_section ()
+          : state_ (port::scheduler::kernel_locked (port::scheduler::state::unlocked))
+      {
+      }
 
-        inline kernel_uncritical_section::~kernel_uncritical_section ()
-        {
-          port::scheduler::kernel_locked (state_);
-        }
+      inline kernel_uncritical_section::~kernel_uncritical_section ()
+      {
+        port::scheduler::kernel_locked (state_);
+      }
 
-        inline void
-        kernel_lockable::lock (void)
-        {
-          state_ = port::scheduler::kernel_lock ();
-        }
+      inline void
+      kernel_lockable::lock (void)
+      {
+        state_ = port::scheduler::kernel_lock ();
+      }
 
-        inline bool
-        kernel_lockable::try_lock (void)
-        {
-          state_ = port::scheduler::kernel_lock ();
-          return true;
-        }
+      inline bool
+      kernel_lockable::try_lock (void)
+      {
+        state_ = port::scheduler::kernel_lock ();
+        return true;
+      }
 
-        inline void
-        kernel_lockable::unlock (void)
-        {
-          port::scheduler::kernel_locked (state_);
-        }
+      inline void
+      kernel_lockable::unlock (void)
+      {
+        port::scheduler::kernel_locked (state_);
+      }
 #else
-        inline kernel_critical_section::kernel_critical_section ()
-            : state_ (scheduler::lock ())
-        {
-        }
+      inline kernel_critical_section::kernel_critical_section ()
+          : state_ (scheduler::lock ())
+      {
+      }
 
-        inline kernel_critical_section::~kernel_critical_section ()
-        {
-          scheduler::locked (state_);
-        }
+      inline kernel_critical_section::~kernel_critical_section ()
+      {
+        scheduler::locked (state_);
+      }
 
-        inline kernel_uncritical_section::kernel_uncritical_section ()
-            : state_ (scheduler::unlock ())
-        {
-        }
+      inline kernel_uncritical_section::kernel_uncritical_section ()
+          : state_ (scheduler::unlock ())
+      {
+      }
 
-        inline kernel_uncritical_section::~kernel_uncritical_section ()
-        {
-          scheduler::locked (state_);
-        }
+      inline kernel_uncritical_section::~kernel_uncritical_section ()
+      {
+        scheduler::locked (state_);
+      }
 
-        inline void
-        kernel_lockable::lock (void)
-        {
-          state_ = scheduler::lock ();
-        }
+      inline void
+      kernel_lockable::lock (void)
+      {
+        state_ = scheduler::lock ();
+      }
 
-        inline bool
-        kernel_lockable::try_lock (void)
-        {
-          state_ = scheduler::lock ();
-          return true;
-        }
+      inline bool
+      kernel_lockable::try_lock (void)
+      {
+        state_ = scheduler::lock ();
+        return true;
+      }
 
-        inline void
-        kernel_lockable::unlock (void)
-        {
-          scheduler::locked (state_);
-        }
+      inline void
+      kernel_lockable::unlock (void)
+      {
+        scheduler::locked (state_);
+      }
 #endif
 
       namespace statistics

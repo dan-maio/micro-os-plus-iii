@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -620,14 +620,26 @@ namespace os
 
         if (res != result::ok)
           {
-            scheduler::internal_unlink_node (node);
+            {
+              // ----- Enter critical section ---------------------------------
+              interrupts::critical_section ics;
+
+              // The thread did not block; undo internal_link_node(),
+              // otherwise it would continue to run as `suspended` and
+              // be lost at the next context switch.
+              crt_thread.waiting_node_ = nullptr;
+              node.unlink ();
+
+              crt_thread.internal_cancel_suspend_ ();
+              // ----- Exit critical section ----------------------------------
+            }
             instrumentation::condition_variable::wait_retval (this, res);
             return res;
           }
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
       // Remove the thread from the condition variable waiting list,
       // if not already removed by signal() / broadcast().
@@ -768,7 +780,8 @@ namespace os
 
 #if defined(OS_USE_RTOS_PORT_CONDITION_VARIABLE)
 
-      result_t res = port::condition_variable::timed_wait (this, &mutex, timeout);
+      result_t res
+          = port::condition_variable::timed_wait (this, &mutex, timeout);
       instrumentation::condition_variable::timed_wait_retval (this, res);
       return res;
 
@@ -812,23 +825,57 @@ namespace os
 
         if (res != result::ok)
           {
-            scheduler::internal_unlink_node (node, timeout_node);
+            {
+              // ----- Enter critical section ---------------------------------
+              interrupts::critical_section ics;
+
+              // The thread did not block; undo internal_link_node(),
+              // as in wait(). The timeout may have already expired and
+              // resumed the thread; internal_cancel_suspend_() handles it.
+              timeout_node.thread.clock_node_ = nullptr;
+              timeout_node.unlink ();
+
+              crt_thread.waiting_node_ = nullptr;
+              node.unlink ();
+
+              crt_thread.internal_cancel_suspend_ ();
+              // ----- Exit critical section ----------------------------------
+            }
             instrumentation::condition_variable::timed_wait_retval (this, res);
             return res;
           }
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
-      // Remove the thread from the condition variable waiting list,
-      // if not already removed by signal() / broadcast() and from the clock
-      // timeout list, if not already removed by the timer.
-      scheduler::internal_unlink_node (node, timeout_node);
+      bool timed_out;
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
+
+        // Decide what woke the thread before the nodes are unlinked:
+        // signal() / broadcast() unlink `node`, the clock unlinks
+        // `timeout_node`. A signal takes precedence, since it was
+        // consumed; the time needed to re-acquire the mutex below does
+        // not change the result.
+        timed_out = !node.unlinked () && timeout_node.unlinked ();
+
+        // Remove the thread from the clock timeout list,
+        // if not already removed by the timer.
+        timeout_node.thread.clock_node_ = nullptr;
+        timeout_node.unlink ();
+
+        // Remove the thread from the condition variable waiting list,
+        // if not already removed by signal() / broadcast().
+        crt_thread.waiting_node_ = nullptr;
+        node.unlink ();
+        // ----- Exit critical section ----------------------------------------
+      }
 
       res = mutex.lock ();
 
-      if (res == result::ok && clk->steady_now () >= timeout_timestamp)
+      if (res == result::ok && timed_out)
         {
           res = ETIMEDOUT;
         }

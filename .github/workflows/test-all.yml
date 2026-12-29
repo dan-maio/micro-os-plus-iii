@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 # DO NOT EDIT! Automatically generated from template file:
-# npm-packages-helper/templates/common/.github/workflows/_micro-os-plus/test-all-liquid.yml
+# npm-packages-helper/templates/common/.github/workflows/_micro-os-plus-iii/test-all-liquid.yml
 #
 # This file is part of the µOS++ project (http://micro-os-plus.github.io).
 # Copyright (c) 2021-2026 Liviu Ionescu. All rights reserved.
@@ -13,8 +13,8 @@
 #
 # -----------------------------------------------------------------------------
 
-# https://micro-os-plus.github.io/micro-os-plus-iii/
-# https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml
+# https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack#readme
+# https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions/workflows/test-ci.yml
 
 # Workflow for running all tests.
 name: Run all tests
@@ -29,13 +29,13 @@ on:
 # Allow one concurrent run.
 # https://docs.github.com/en/actions/using-jobs/using-concurrency
 concurrency:
-  group: 'test-all'
+  group: 'tests-all-${{ github.ref_name }}'
   # A new manual trigger cancels the older run.
   cancel-in-progress: true
 
 jobs:
   ci-test:
-    name: 'All µOS++ IIIe tests'
+    name: 'All µOS++ IIIe RTOS tests'
 
     runs-on: ${{ matrix.os }}
 
@@ -76,6 +76,7 @@ jobs:
         uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
+          cache: 'npm'
 
       - name: Install xpm@${{ matrix.xpm-version }} on ${{ matrix.os }}
         run: npm install -g xpm@${{ matrix.xpm-version }}

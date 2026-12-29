@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -31,11 +31,11 @@
 // ----------------------------------------------------------------------------
 
 // µOS++ version.
-#define OS_INTEGER_RTOS_IMPL_VERSION_MAJOR 7
-#define OS_INTEGER_RTOS_IMPL_VERSION_MINOR 2
+#define OS_INTEGER_RTOS_IMPL_VERSION_MAJOR 8
+#define OS_INTEGER_RTOS_IMPL_VERSION_MINOR 0
 #define OS_INTEGER_RTOS_IMPL_VERSION_PATCH 0
-#define OS_STRING_RTOS_IMPL_VERSION_PRE_RELEASE "-pre.1"
-// #define OS_STRING_RTOS_IMPL_VERSION_PRE_RELEASE "-beta"
+// #define OS_STRING_RTOS_IMPL_VERSION_PRE_RELEASE ""
+#define OS_STRING_RTOS_IMPL_VERSION_PRE_RELEASE "-beta"
 #define OS_STRING_RTOS_IMPL_VERSION_BUILD ""
 
 #define OS_INTEGER_RTOS_IMPL_YEAR 2026

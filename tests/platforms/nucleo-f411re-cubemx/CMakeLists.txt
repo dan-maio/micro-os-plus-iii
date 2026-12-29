@@ -1,0 +1,30 @@
+# Platform library — µOS++ III Cortex-M3 on QEMU's generic Cortex-M machine.
+add_library (platform-qemu-cortex-m3-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_include_directories (platform-qemu-cortex-m3-interface INTERFACE "include")
+    "${xpack_platform_compile_definition}"
+target_link_libraries (
+  platform-qemu-cortex-m3-interface
+  INTERFACE
+    # The generic Cortex-M3 port (brings the kernel, micro-os-plus::iii).
+    micro-os-plus::cortexm-qemu-m3
+    # CMSIS Cortex-M core headers (core_cm3.h).
+    xpack-3rd-party::arm-cmsis-core-cortexm
+    # The generic QEMU device: vector table + CMSIS.
+    micro-os-plus::device
+    # The kernel's optional groups the startup and the C library need.
+    micro-os-plus::iii-startup
+    micro-os-plus::iii-trace-semihosting
+    micro-os-plus::iii-semihosting
+    micro-os-plus::iii-newlib-reent
+    micro-os-plus::iii-posix-io
+)
+
+# The tests' build definitions (they were in common-options.cmake before the
+# suite's common-options-library.cmake, which does not define them).
+target_compile_definitions (
+  platform-qemu-cortex-m3-interface INTERFACE $<$<CONFIG:Debug>:TRACE>
+                                   OS_USE_OS_APP_CONFIG_H
+)
+
+add_library (micro-os-plus::platform ALIAS platform-qemu-cortex-m3-interface)

@@ -1,6 +1,6 @@
 /*
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2016-2025 Liviu Ionescu. All rights reserved.
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
@@ -32,12 +32,23 @@ using namespace os::rtos;
 /**
  * @details
  * Must be called from the physical interrupt handler.
+ *
+ * Until the scheduler is started, it returns without doing anything:
+ * the system tick may be started early by vendor HAL code (like the
+ * STM32 `HAL_Init()`), possibly before the static constructors of the
+ * clocks have run.
  */
 void
 os_systick_handler (void)
 {
   using namespace os::rtos;
   using namespace os;
+
+  // `scheduler::started()` reads a plain bool, valid from reset.
+  if (!scheduler::started ())
+    {
+      return;
+    }
 
   instrumentation::interrupt::entered ();
 
@@ -82,7 +93,7 @@ os_systick_handler (void)
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
 
-  port::scheduler::reschedule ();
+  scheduler::internal_reschedule ();
 
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
@@ -96,11 +107,19 @@ os_systick_handler (void)
 /**
  * @details
  * Must be called from the physical RTC interrupt handler.
+ *
+ * Until the scheduler is started, it returns without doing anything,
+ * as `os_systick_handler()` does.
  */
 void
 os_rtc_handler (void)
 {
   using namespace os;
+
+  if (!rtos::scheduler::started ())
+    {
+      return;
+    }
 
   instrumentation::interrupt::entered ();
 
@@ -409,6 +428,14 @@ namespace os
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
+        // A pending interrupt() ends the wait before blocking, since an
+        // interrupt() which arrived while this thread was not yet
+        // suspended could not wake it. The callers return EINTR.
+        if (crt_thread.interrupted ())
+          {
+            return EINTR;
+          }
+
         // Remove this thread from the ready list, if there.
         port::this_thread::prepare_suspend ();
 
@@ -422,7 +449,7 @@ namespace os
       instrumentation::thread::suspended (
           &crt_thread, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CLOCK);
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
       {
         // ----- Enter critical section ---------------------------------------

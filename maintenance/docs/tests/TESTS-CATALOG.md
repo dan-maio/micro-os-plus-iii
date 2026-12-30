@@ -520,7 +520,9 @@ failed; two known intermittent QEMU cases passed on rerun
 release `cmsis-os-validator-qemu`); the `synthetic-posix-cmake-sys` pair
 passed 20/20 in debug and release. The restored SMP critical sections fixed the concurrent heap and
 list corruption in `smp-list-storage-test-qemu` and `smp-shapes-test-qemu` on
-the Pi 4 B.
+the Pi 4 B. After the RPi4B test fixes, the 10 affected AArch Pi configurations
+(debug and release) were rerun and passed; the known intermittent
+`aarch32-rpi3b` debug `cmsis-os-validator-qemu` passed on rerun.
 
 **QEMU and host** (2026-11-20, clean rebuild): the full matrix passes —
 AArch32 and AArch64 Pi Zero 2 W / Pi 3 B / Pi 4 B, the QEMU Cortex-M boards,

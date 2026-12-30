@@ -62,6 +62,7 @@ set (UOS_BOARD_LIBS  micro-os-plus::soc-rp2040)
 
 set (UOS_BOARD_DEFINES
      OS_USE_OS_APP_CONFIG_H
+     OS_HAS_PORT_STARTUP
      "PORT_GREETING=\"µOS++ Raspberry Pi Pico (RP2040, 2x Cortex-M0+ SMP)\"")
 
 # src/ is compiled into every application; glue/ is composed per test by

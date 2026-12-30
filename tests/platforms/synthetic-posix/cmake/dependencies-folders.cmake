@@ -23,7 +23,7 @@ message (
 # -----------------------------------------------------------------------------
 set (
   xpack_dependencies_folders
-  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch"
+  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix"
   # The SD card as a posix-io block device (the portable storage tests).
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-storage"
   # Project dependencies. The BINARY_DIR is the `build/<config>` folder.

@@ -7,7 +7,7 @@
 
 set (
   xpack_dependencies_folders
-  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
+  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-architecture-cortexm"
   # The generic QEMU Cortex-M device (vectors, CMSIS).
   "${CMAKE_SOURCE_DIR}/device-qemu-cortexm"
   # The SOURCE_DIR is the `tests` folder.

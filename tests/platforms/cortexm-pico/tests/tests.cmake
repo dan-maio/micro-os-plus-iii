@@ -139,11 +139,11 @@ function (board_test_qemu_libs _app _out)
     # The generic ARMv6-M core: the image is built for the Cortex-M0 and runs
     # on QEMU's Cortex-M3 machine, as the harness's qemu-cortex-m0 platform.
     micro-os-plus::cortexm-qemu-m0
-    micro-os-plus::iii-startup
-    micro-os-plus::iii-trace-semihosting
-    micro-os-plus::iii-semihosting
-    micro-os-plus::iii-newlib-reent
-    micro-os-plus::iii-posix-io
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
     micro-os-plus::device
     PARENT_SCOPE
   )
@@ -178,7 +178,7 @@ function (board_test_libs _app _out)
   # and runner), on the same start-up and suite targets as the suites.
   set (_suite_libs ${PLATFORM_NAME}-test-startup ${PLATFORM_NAME}-test-suite)
   if (_app STREQUAL "rtos-apis-ram")
-    set (${_out} test::rtos-apis xpack-3rd-party::chan-fatfs micro-os-plus::iii-posix-io
+    set (${_out} test::rtos-apis xpack-3rd-party::chan-fatfs micro-os-plus::iii-rtos
          ${_suite_libs} PARENT_SCOPE)
   elseif (_app STREQUAL "mutex-stress-ram")
     set (${_out} test::mutex-stress ${_suite_libs} PARENT_SCOPE)

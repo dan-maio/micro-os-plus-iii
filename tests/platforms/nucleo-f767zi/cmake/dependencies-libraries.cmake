@@ -17,4 +17,4 @@ message (
 )
 
 # The suite's platform contract: the libraries linked into every test.
-set (xpack_dependencies_libraries micro-os-plus::iii)
+set (xpack_dependencies_libraries micro-os-plus::iii-rtos)

@@ -31,9 +31,9 @@ if (UOS_SANITIZE)
   if (UOS_SANITIZE_NO_VPTR)
     list (APPEND _uos_sanitize_opts -fno-sanitize=vptr)
   endif ()
-  target_compile_options (micro-os-plus-iii-posix-arch-interface
+  target_compile_options (micro-os-plus-iii-architecture-synthetic-posix-interface
                           INTERFACE ${_uos_sanitize_opts})
-  target_link_options (micro-os-plus-iii-posix-arch-interface
+  target_link_options (micro-os-plus-iii-architecture-synthetic-posix-interface
                        INTERFACE ${_uos_sanitize_opts})
   message (STATUS "µOS++ III POSIX port: -fsanitize=${UOS_SANITIZE}")
 endif ()

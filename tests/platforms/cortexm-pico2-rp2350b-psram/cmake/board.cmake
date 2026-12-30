@@ -35,6 +35,7 @@ set (UOS_BOARD_LINKER_HW "${UOS_BOARD_LINKER_16M}")
 # than appended to, because two of its entries replace pico2's defaults.
 set (UOS_BOARD_DEFINES
      OS_USE_OS_APP_CONFIG_H
+     OS_HAS_PORT_STARTUP
      __ARM_ARCH_7EM__
      PICO2_UART_TX_PIN=12
      PICO2_UART_RX_PIN=13

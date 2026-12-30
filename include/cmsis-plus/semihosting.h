@@ -153,12 +153,35 @@ extern "C"
 #pragma GCC diagnostic pop
 
 #elif defined(__aarch64__)
-// The trap is HLT #0xF000, with the operation in X0, and the block in X1.
-#error "Semihosting is not yet implemented for AArch64."
+  // The trap is HLT #0xF000, with the operation in X0, and the block in X1.
+  static inline int __attribute__ ((always_inline))
+  call_host (int reason, void* arg)
+  {
+    register uint64_t x0 __asm__ ("x0") = (uint64_t)(int64_t)reason;
+    register void* x1 __asm__ ("x1") = arg;
+    __asm__ volatile ("hlt #0xf000" : "+r"(x0) : "r"(x1) : "memory");
+    return (int)x0;
+  }
 #elif defined(__riscv)
-// The trap is the uncompressed sequence SLLI/EBREAK/SRAI, with the operation
-// in A0, and the block in A1.
-#error "Semihosting is not yet implemented for RISC-V."
+  // The trap is the uncompressed sequence SLLI/EBREAK/SRAI, with the operation
+  // in A0, and the block in A1; the three instructions must not be compressed,
+  // since the debugger recognises them by their 32-bit encodings.
+  static inline int __attribute__ ((always_inline))
+  call_host (int reason, void* arg)
+  {
+    register long a0 __asm__ ("a0") = (long)reason;
+    register void* a1 __asm__ ("a1") = arg;
+    __asm__ volatile (".option push      \n"
+                      ".option norvc     \n"
+                      "slli x0, x0, 0x1f \n"
+                      "ebreak            \n"
+                      "srai x0, x0, 7    \n"
+                      ".option pop       \n"
+                      : "+r"(a0)
+                      : "r"(a1)
+                      : "memory");
+    return (int)a0;
+  }
 #else
 #error "Semihosting is not yet implemented for this architecture."
 #endif // defined(__arm__)

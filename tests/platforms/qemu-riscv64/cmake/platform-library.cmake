@@ -41,7 +41,7 @@ target_link_libraries (
   INTERFACE
     micro-os-plus::riscv
     micro-os-plus::board
-    micro-os-plus::iii
+    micro-os-plus::iii-rtos
 )
 
 add_library (micro-os-plus::platform ALIAS platform-qemu-riscv64-interface)

@@ -68,8 +68,8 @@ set (
 # The platform start-up's needs (src/platform-support.cpp): the C library's
 # system calls (semihosting), its reentrancy and the POSIX I/O layer.
 set (UOS_TESTS_STARTUP_LIBS
-     micro-os-plus::iii-semihosting micro-os-plus::iii-newlib-reent
-     micro-os-plus::iii-posix-io
+     micro-os-plus::iii-rtos micro-os-plus::iii-rtos
+     micro-os-plus::iii-rtos
 )
 # Of those, the ones that use the SD card: the card as the posix-io block device
 # /dev/sd, under the Chan FatFs file system.

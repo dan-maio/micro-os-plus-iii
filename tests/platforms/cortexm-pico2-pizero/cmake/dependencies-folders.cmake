@@ -11,7 +11,7 @@ message (
   "Including tests/platforms/${PLATFORM_NAME}/cmake/dependencies-folders.cmake..."
 )
 
-set (xpack_dependencies_folders  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
+set (xpack_dependencies_folders  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-architecture-cortexm"
   # The device packages this board's chip needs (xpm link, as the port).
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-rp2xxx")
 

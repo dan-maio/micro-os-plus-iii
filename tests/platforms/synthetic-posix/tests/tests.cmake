@@ -89,7 +89,7 @@ function (board_test_libraries _app _out)
   # Upstream's suites' configuration (OS_INCLUDE_LIBUCONTEXT) selects the
   # libucontext package, which upstream's native platform links too.
   if (_app STREQUAL "smp-rtos-apis")
-    set (${_out} micro-os-plus::iii-posix-io ${_uos_libucontext_target}
+    set (${_out} micro-os-plus::iii-rtos ${_uos_libucontext_target}
          PARENT_SCOPE)
   elseif (_app STREQUAL "mutex-stress" OR _app STREQUAL "rtos-apis")
     set (${_out} ${_uos_libucontext_target} PARENT_SCOPE)

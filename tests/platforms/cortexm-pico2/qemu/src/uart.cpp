@@ -1,6 +1,6 @@
 /*
  * uart.cpp — the pico2 QEMU variant's console, over the kernel's semihosting
- * trace (micro-os-plus::iii-trace-semihosting, which is bkpt 0xAB on
+ * trace (micro-os-plus::iii-rtos, which is bkpt 0xAB on
  * Cortex-M). Same API as the board's bsp/uart.cpp.
  */
 #include <bsp/uart.hpp>

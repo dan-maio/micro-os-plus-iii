@@ -35,8 +35,8 @@ set (UOS_TESTS_PORT cortexm)
 # system calls they use (semihosting, the newlib reentrancy, POSIX I/O).
 set (UOS_TESTS_SUITES rtos-apis mutex-stress cmsis-os-validator)
 set (UOS_TESTS_STARTUP_LIBS
-     micro-os-plus::iii-semihosting micro-os-plus::iii-newlib-reent
-     micro-os-plus::iii-posix-io
+     micro-os-plus::iii-rtos micro-os-plus::iii-rtos
+     micro-os-plus::iii-rtos
 )
 # The board-only tests: this platform's tests/ (tests.cmake, include/, src/, one
 # folder per test).

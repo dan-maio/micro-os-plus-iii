@@ -95,7 +95,7 @@ macro (uos_cortexm_board_library)
               --specs=nano.specs
   )
   # The start-up and the trace back-end are board choices (UOS_BOARD_LIBS):
-  # the STM32 boards take micro-os-plus::iii-startup and
+  # the STM32 boards take micro-os-plus::iii-rtos and
   # ::iii-trace-semihosting, the RP2xxx boards their own boot.S and a UART.
   target_link_libraries (board-${PLATFORM_NAME}-interface INTERFACE ${UOS_BOARD_LIBS})
   add_library (micro-os-plus::board ALIAS board-${PLATFORM_NAME}-interface)

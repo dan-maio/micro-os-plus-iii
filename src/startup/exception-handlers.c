@@ -22,8 +22,8 @@
 
 #include <cmsis-plus/os-versions.h>
 
-#if defined(OS_IS_CROSS_BUILD)
+#if defined(OS_IS_CROSS_BUILD) && !defined(OS_HAS_PORT_STARTUP)
 #include <cmsis-plus/rtos/port/exception-handlers.h>
-#endif // defined(OS_IS_CROSS_BUILD)
+#endif // defined(OS_IS_CROSS_BUILD) && !defined(OS_HAS_PORT_STARTUP)
 
 // ----------------------------------------------------------------------------

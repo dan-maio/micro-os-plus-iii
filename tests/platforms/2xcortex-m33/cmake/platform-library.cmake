@@ -24,18 +24,18 @@ target_compile_definitions (
 target_link_libraries (
   platform-2xcortex-m33-interface
   INTERFACE
-    # The generic Cortex-M33 port (brings the kernel, micro-os-plus::iii).
+    # The generic Cortex-M33 port (brings the kernel, micro-os-plus::iii-rtos).
     micro-os-plus::cortexm-qemu-m33
     # CMSIS Cortex-M33 core headers (core_cm33.h).
     xpack-3rd-party::arm-cmsis-core-cortexm
     # The generic QEMU device: vector table + CMSIS.
     micro-os-plus::device
     # The kernel's optional groups the startup and the C library need.
-    micro-os-plus::iii-startup
-    micro-os-plus::iii-trace-semihosting
-    micro-os-plus::iii-semihosting
-    micro-os-plus::iii-newlib-reent
-    micro-os-plus::iii-posix-io
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
 )
 
 # The tests' build definitions (they were in common-options.cmake before the

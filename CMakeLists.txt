@@ -21,6 +21,8 @@
 #
 # ~~~
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii-rtos)
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-port-smp-decls)
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-test-support)
 # ~~~
 
 # -----------------------------------------------------------------------------
@@ -33,21 +35,18 @@ if (COMMAND xpack_get_package_name_and_version)
   xpack_get_package_name_and_version (
     "${CMAKE_CURRENT_SOURCE_DIR}/package.json"
   )
-  message (
-    VERBOSE
-    "Processing xpm package ${PACKAGE_JSON_NAME}@${PACKAGE_JSON_VERSION}..."
+  message (VERBOSE
+           "Processing xpm package ${PACKAGE_JSON_NAME}@${PACKAGE_JSON_VERSION}..."
   )
 endif ()
 
 # -----------------------------------------------------------------------------
 
-if (CMAKE_VERSION VERSION_LESS 3.20)
-  message (
-    FATAL_ERROR
-      "@micro-os-plus/micro-os-plus-iii-rtos requires CMake 3.20 or later;"
-      "found ${CMAKE_VERSION}"
-  )
-endif ()
+if(CMAKE_VERSION VERSION_LESS 3.20)
+  message(FATAL_ERROR
+    "@micro-os-plus/micro-os-plus-iii-rtos requires CMake 3.20 or later;"
+    "found ${CMAKE_VERSION}")
+endif()
 
 # -----------------------------------------------------------------------------
 
@@ -80,15 +79,14 @@ endif ()
 add_library (micro-os-plus-iii-rtos-public-interface INTERFACE EXCLUDE_FROM_ALL)
 
 target_include_directories (
-  micro-os-plus-iii-rtos-public-interface INTERFACE "include"
-                                                    "include/cmsis-plus/legacy"
+  micro-os-plus-iii-rtos-public-interface
+  INTERFACE "include"
+            "include/cmsis-plus/legacy"
 )
 
 # The private part: the sources, and the definitions used only to compile
 # them.
-add_library (
-  micro-os-plus-iii-rtos-private-interface INTERFACE EXCLUDE_FROM_ALL
-)
+add_library (micro-os-plus-iii-rtos-private-interface INTERFACE EXCLUDE_FROM_ALL)
 
 target_sources (
   micro-os-plus-iii-rtos-private-interface
@@ -160,12 +158,12 @@ target_sources (
 # The full interface library: the public and the private parts, and the full
 # interface libraries of the dependencies; the sources are compiled by each
 # consumer.
-add_library (micro-os-plus-iii-rtos-interface INTERFACE EXCLUDE_FROM_ALL)
+add_library(micro-os-plus-iii-rtos-interface INTERFACE EXCLUDE_FROM_ALL)
 
-target_link_libraries (
-  micro-os-plus-iii-rtos-interface
-  INTERFACE micro-os-plus-iii-rtos-public-interface
-            micro-os-plus-iii-rtos-private-interface
+target_link_libraries(micro-os-plus-iii-rtos-interface
+  INTERFACE
+    micro-os-plus-iii-rtos-public-interface
+    micro-os-plus-iii-rtos-private-interface
 )
 
 if (COMMAND xpack_display_target_lists)
@@ -186,9 +184,148 @@ endif ()
 # read-only; properties must be set on the underlying target, not on the alias
 # itself.
 # https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (micro-os-plus::iii-rtos ALIAS micro-os-plus-iii-rtos-interface)
-message (VERBOSE
-         "> micro-os-plus::iii-rtos -> micro-os-plus-iii-rtos-interface"
+add_library (
+  micro-os-plus::iii-rtos ALIAS micro-os-plus-iii-rtos-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::iii-rtos -> micro-os-plus-iii-rtos-interface"
 )
 
 # -----------------------------------------------------------------------------
+
+
+# The C++ half of the SMP port contract, shared by the Arm ports (port/smp-common/README.md)..
+
+# The XCDL definitions are split into two libraries, one public and one private.
+
+# The public part: the definitions also needed by the consumers, and the
+# public parts of the dependencies.
+add_library (micro-os-plus-iii-port-smp-decls-public-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_include_directories (
+  micro-os-plus-iii-port-smp-decls-public-interface
+  INTERFACE "port/smp-common"
+)
+
+# The private part: the sources, and the definitions used only to compile
+# them.
+add_library (micro-os-plus-iii-port-smp-decls-private-interface INTERFACE EXCLUDE_FROM_ALL)
+
+# The full interface library: the public and the private parts, and the full
+# interface libraries of the dependencies; the sources are compiled by each
+# consumer.
+add_library(micro-os-plus-iii-port-smp-decls-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_link_libraries(micro-os-plus-iii-port-smp-decls-interface
+  INTERFACE
+    micro-os-plus-iii-port-smp-decls-public-interface
+    micro-os-plus-iii-port-smp-decls-private-interface
+)
+
+if (COMMAND xpack_display_target_lists)
+  xpack_display_target_lists (micro-os-plus-iii-port-smp-decls-public-interface)
+  xpack_display_target_lists (micro-os-plus-iii-port-smp-decls-private-interface)
+  xpack_display_target_lists (micro-os-plus-iii-port-smp-decls-interface)
+endif ()
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+# Export an alias target using namespaced syntax (Project::Target). This is the
+# canonical pattern for consumption via target_link_libraries(), whether the
+# dependency is added via add_subdirectory(), FetchContent, or an installed
+# package via find_package(). Using "::" lets CMake detect an invalid or
+# misspelled target name at configure time, rather than silently passing it
+# through to the linker as a plain string or flag. Note: alias targets are
+# read-only; properties must be set on the underlying target, not on the alias
+# itself.
+# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
+add_library (
+  micro-os-plus::iii-port-smp-decls ALIAS micro-os-plus-iii-port-smp-decls-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::iii-port-smp-decls -> micro-os-plus-iii-port-smp-decls-interface"
+)
+
+add_library (
+  micro-os-plus::port-smp-decls ALIAS micro-os-plus-iii-port-smp-decls-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::port-smp-decls -> micro-os-plus-iii-port-smp-decls-interface"
+)
+
+# -----------------------------------------------------------------------------
+
+
+# The test scaffolding the silicon ports share: hw_result.hpp (a run's verdict) and board-contract.cpp (a board's missing answer is a compile error)..
+
+# The XCDL definitions are split into two libraries, one public and one private.
+
+# The public part: the definitions also needed by the consumers, and the
+# public parts of the dependencies.
+add_library (micro-os-plus-iii-test-support-public-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_include_directories (
+  micro-os-plus-iii-test-support-public-interface
+  INTERFACE "tests/smp-support/include"
+)
+
+# The private part: the sources, and the definitions used only to compile
+# them.
+add_library (micro-os-plus-iii-test-support-private-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_sources (
+  micro-os-plus-iii-test-support-private-interface
+  INTERFACE "tests/smp-support/src/board-contract.cpp"
+)
+
+# The full interface library: the public and the private parts, and the full
+# interface libraries of the dependencies; the sources are compiled by each
+# consumer.
+add_library(micro-os-plus-iii-test-support-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_link_libraries(micro-os-plus-iii-test-support-interface
+  INTERFACE
+    micro-os-plus-iii-test-support-public-interface
+    micro-os-plus-iii-test-support-private-interface
+)
+
+if (COMMAND xpack_display_target_lists)
+  xpack_display_target_lists (micro-os-plus-iii-test-support-public-interface)
+  xpack_display_target_lists (micro-os-plus-iii-test-support-private-interface)
+  xpack_display_target_lists (micro-os-plus-iii-test-support-interface)
+endif ()
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+# Export an alias target using namespaced syntax (Project::Target). This is the
+# canonical pattern for consumption via target_link_libraries(), whether the
+# dependency is added via add_subdirectory(), FetchContent, or an installed
+# package via find_package(). Using "::" lets CMake detect an invalid or
+# misspelled target name at configure time, rather than silently passing it
+# through to the linker as a plain string or flag. Note: alias targets are
+# read-only; properties must be set on the underlying target, not on the alias
+# itself.
+# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
+add_library (
+  micro-os-plus::iii-test-support ALIAS micro-os-plus-iii-test-support-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::iii-test-support -> micro-os-plus-iii-test-support-interface"
+)
+
+add_library (
+  micro-os-plus::test-support ALIAS micro-os-plus-iii-test-support-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::test-support -> micro-os-plus-iii-test-support-interface"
+)
+
+# -----------------------------------------------------------------------------
+

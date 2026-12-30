@@ -24,7 +24,7 @@ message (
 set (
   xpack_dependencies_folders
   # Project dependencies. The BINARY_DIR is the `build/<config>` folder.
-  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
+  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-architecture-cortexm"
   # Extra, specific to this platform.
   "${CMAKE_BINARY_DIR}/xpacks/@xpack-segger/rtt"
   "${CMAKE_BINARY_DIR}/xpacks/@xpack-segger/system-view"

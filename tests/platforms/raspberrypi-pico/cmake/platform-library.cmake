@@ -106,12 +106,12 @@ if ("${CMAKE_C_COMPILER_VERSION}" VERSION_GREATER_EQUAL "12.0.0")
 endif ()
 
 target_link_libraries (
-  platform-raspberrypi-pico-interface INTERFACE micro-os-plus::iii-cortexm
+  platform-raspberrypi-pico-interface INTERFACE micro-os-plus::iii-architecture-cortexm
                                                 micro-os-plus::device
-                                               micro-os-plus::iii-startup
-                                               micro-os-plus::iii-semihosting
-                                               micro-os-plus::iii-newlib-reent
-                                               micro-os-plus::iii-posix-io
+                                               micro-os-plus::iii-rtos
+                                               micro-os-plus::iii-rtos
+                                               micro-os-plus::iii-rtos
+                                               micro-os-plus::iii-rtos
 )
 
 if (COMMAND xpack_display_target_lists)

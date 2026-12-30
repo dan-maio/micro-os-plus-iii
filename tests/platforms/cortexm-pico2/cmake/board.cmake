@@ -56,7 +56,7 @@ set (UOS_BOARD_LINKER_QEMU "${CMAKE_SOURCE_DIR}/platforms/cortexm-pico2/device/l
 
 set (UOS_BOARD_LINKER_HW "${CMAKE_SOURCE_DIR}/platforms/cortexm-pico2/device/linker-scripts/linker.ld")
 
-# No micro-os-plus::iii-startup: this board has its own boot.S and its own
+# No micro-os-plus::iii-rtos: this board has its own boot.S and its own
 # interrupt-vectors.S. No ::iii-trace-semihosting either -- it traces over
 # the UART, through the board's own trace-uart.cpp, which is why the
 # predecessor's Makefiles listed that file in place of the kernel's backend.
@@ -73,6 +73,7 @@ set (UOS_BOARD_LIBS  micro-os-plus::soc-rp2350)
 # tests.cmake names them through board_test_ncpu().
 set (UOS_BOARD_DEFINES
      OS_USE_OS_APP_CONFIG_H
+     OS_HAS_PORT_STARTUP
      __ARM_ARCH_7EM__
      "PORT_GREETING=\"µOS++ Raspberry Pi Pico 2 (RP2350, 2x Cortex-M33 SMP)\"")
 

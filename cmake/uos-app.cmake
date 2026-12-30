@@ -51,7 +51,7 @@ function (uos_add_app _name)
   # no kernel, no port scheduler, no OS_NCPU -- there is nothing there to
   # configure.
   if (NOT A_NO_KERNEL)
-    target_link_libraries (${_name} PRIVATE micro-os-plus::iii)
+    target_link_libraries (${_name} PRIVATE micro-os-plus::iii-rtos)
   endif ()
   if (A_PORT)
     target_link_libraries (${_name} PRIVATE ${A_PORT})

@@ -76,8 +76,8 @@ target_link_libraries (
             # these, the port tests and the harness suites alike. The plain iii
             # kernel ships them in its core; the SMP kernel makes them optional
             # groups.
-            micro-os-plus::iii-newlib-reent
-            micro-os-plus::iii-semihosting
+            micro-os-plus::iii-rtos
+            micro-os-plus::iii-rtos
 )
 
 add_library (micro-os-plus::platform

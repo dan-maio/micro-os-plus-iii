@@ -206,7 +206,7 @@ if (UOS_TESTS_STORAGE AND NOT TARGET ${PLATFORM_NAME}-test-storage)
     "${CMAKE_CURRENT_SOURCE_DIR}/include")
   # The card's driver set is per test (board_test_sd_posix), added beside.
   target_link_libraries (${PLATFORM_NAME}-test-storage INTERFACE
-    xpack-3rd-party::chan-fatfs micro-os-plus::iii-posix-io)
+    xpack-3rd-party::chan-fatfs micro-os-plus::iii-rtos)
   # The board's card as /dev/sd, for the tests that use the board's driver.
   add_library (${PLATFORM_NAME}-test-storage-sd INTERFACE)
   target_sources (${PLATFORM_NAME}-test-storage-sd INTERFACE
@@ -320,7 +320,7 @@ foreach (_dir IN LISTS _test_dirs)
     list (APPEND _test_libs ${PLATFORM_NAME}-test-startup ${PLATFORM_NAME}-test-suite
           test::${_app})
     if (_app STREQUAL "rtos-apis")
-      list (APPEND _test_libs xpack-3rd-party::chan-fatfs micro-os-plus::iii-posix-io)
+      list (APPEND _test_libs xpack-3rd-party::chan-fatfs micro-os-plus::iii-rtos)
     elseif (_app STREQUAL "cmsis-os-validator")
       list (APPEND _test_libs xpack-3rd-party::arm-cmsis-rtos-validator)
     endif ()

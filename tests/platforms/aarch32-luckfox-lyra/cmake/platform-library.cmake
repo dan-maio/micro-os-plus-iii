@@ -63,7 +63,7 @@ target_compile_definitions (
     __ARM_ARCH_7A__
     # GNU extensions used by the kernel's semihosting syscall layer
     # (c-syscalls-semihosting.cpp: S_IREAD, S_IWRITE, ...), which the harness
-    # suites link through micro-os-plus::iii-semihosting.
+    # suites link through micro-os-plus::iii-rtos.
     _GNU_SOURCE
 )
 

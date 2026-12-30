@@ -159,12 +159,12 @@ set (BOARD_TEST_HWD_ONLY
 function (board_test_qemu_libs _app _out)
   set (
     ${_out}
-    micro-os-plus::cortexm-qemu
-    micro-os-plus::iii-startup
-    micro-os-plus::iii-trace-semihosting
-    micro-os-plus::iii-semihosting
-    micro-os-plus::iii-newlib-reent
-    micro-os-plus::iii-posix-io
+    micro-os-plus::cortexm-qemu-m7
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
     micro-os-plus::device
     PARENT_SCOPE
   )

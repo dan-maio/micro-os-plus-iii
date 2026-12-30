@@ -3,7 +3,7 @@
 #
 # The AArch64 port — and, through it, the SMP kernel and the devices package —
 # is already added by tests-main.cmake. Listing it here as well would add the
-# kernel twice and fail on the duplicate micro-os-plus::iii alias. Only the
+# kernel twice and fail on the duplicate micro-os-plus::iii-rtos alias. Only the
 # test sources and portable xPacks are listed here.
 # -----------------------------------------------------------------------------
 

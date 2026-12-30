@@ -127,7 +127,7 @@ target_compile_options (
 )
 target_link_libraries (
   cmsis-os-validator-test
-  PRIVATE test::cmsis-os-validator micro-os-plus::iii
+  PRIVATE test::cmsis-os-validator micro-os-plus::iii-rtos
           xpack-3rd-party::arm-cmsis-rtos-validator micro-os-plus::platform
 )
 add_test (NAME "${PLATFORM_NAME}-cmsis-os-validator-host"

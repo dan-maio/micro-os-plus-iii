@@ -3,7 +3,7 @@
 #
 # The AArch32 port — and, through it, the SMP kernel and the devices package —
 # is already added by tests-main.cmake. Listing it here as well would add the
-# kernel twice and fail on the duplicate micro-os-plus::iii alias.
+# kernel twice and fail on the duplicate micro-os-plus::iii-rtos alias.
 #
 # The port's own board tests are built directly by CMakeLists.txt from the
 # platforms/aarch32-luckfox-lyra/tests/. The only harness test source this platform needs

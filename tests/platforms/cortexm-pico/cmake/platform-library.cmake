@@ -26,6 +26,7 @@ target_include_directories (
 target_compile_definitions (
   platform-cortexm-pico-interface
   INTERFACE "${xpack_platform_compile_definition}" _GNU_SOURCE
+            OS_HAS_PORT_STARTUP
 )
 
 target_link_libraries (
@@ -35,12 +36,12 @@ target_link_libraries (
     # sources), then the kernel.
     ${UOS_PORT_LIB}
     micro-os-plus::board
-    micro-os-plus::iii
+    micro-os-plus::iii-rtos
     # The kernel's optional groups the startup and the C library need.
-    micro-os-plus::iii-startup
-    micro-os-plus::iii-semihosting
-    micro-os-plus::iii-newlib-reent
-    micro-os-plus::iii-posix-io
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
+    micro-os-plus::iii-rtos
 )
 
 add_library (micro-os-plus::platform ALIAS platform-cortexm-pico-interface)

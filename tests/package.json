@@ -456,12 +456,12 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/libucontext --config {{ configuration.name }}",
             "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/libucontext --config {{ configuration.name }}",
             "xpm link @micro-os-plus/micro-os-plus-iii-devices-storage --config {{ configuration.name }}"
           ]
@@ -474,13 +474,13 @@
             "xpm install --config {{ configuration.name }}"
           ],
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/arm-cmsis-core --config {{ configuration.name }}",
             "xpm link @micro-os-plus/micro-os-plus-iii-devices-rp2xxx --config {{ configuration.name }}",
             "xpm link @micro-os-plus/micro-os-plus-iii-devices-stm32f4 --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/arm-cmsis-core --config {{ configuration.name }}",
             "xpm link @micro-os-plus/micro-os-plus-iii-devices-rp2xxx --config {{ configuration.name }}",
             "xpm link @micro-os-plus/micro-os-plus-iii-devices-stm32f4 --config {{ configuration.name }}"
@@ -1263,11 +1263,11 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
           ]
         }
@@ -1565,11 +1565,11 @@
         },
         "actions": {
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}",
             "xpm link @xpack-segger/rtt @xpack-segger/system-view --config {{ configuration.name }}"
           ],
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
@@ -1616,10 +1616,10 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}"
           ]
         }
       },
@@ -1651,10 +1651,10 @@
           "test": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "test-hwd": "cd {{ properties.buildFolderRelativePath }} && ctest -V -L hwd",
           "link-deps": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}"
           ],
           "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}"
+            "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm --config {{ configuration.name }}"
           ]
         }
       },

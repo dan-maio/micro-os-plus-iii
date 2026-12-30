@@ -20,6 +20,8 @@
 # This creates dependencies that can be linked to a target with:
 #
 # `dependencies: [micro_os_plus_iii_rtos_dependency],`
+# `dependencies: [micro_os_plus_iii_port_smp_decls_dependency],`
+# `dependencies: [micro_os_plus_iii_test_support_dependency],`
 
 # Note: the Meson configuration is provided only as a proof of concept;
 # for production it might need some refinements.
@@ -145,3 +147,146 @@ endforeach
 message('> micro_os_plus_iii_rtos_dependency')
 
 # -----------------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+
+# The C++ half of the SMP port contract, shared by the Arm ports (port/smp-common/README.md)..
+
+_local_compile_args = [] # Common C/C++ args.
+_local_compile_c_args = [] # C only args.
+_local_compile_cpp_args = [] # C++ only args.
+_local_include_directories = []
+_local_sources = []
+_local_compile_definitions = []
+_local_dependencies = []
+_local_link_args = []
+_local_link_with = []
+
+_local_include_directories += [
+  'port/smp-common',
+]
+
+# https://mesonbuild.com/Reference-manual_functions.html#declare_dependency
+micro_os_plus_iii_port_smp_decls_dependency = declare_dependency(
+  include_directories: include_directories(_local_include_directories),
+  compile_args: _local_compile_args + _local_compile_definitions,
+  sources: files(_local_sources),
+  dependencies: _local_dependencies,
+  link_args: _local_link_args,
+  link_with: _local_link_with,
+)
+
+# Meson dependencies cannot differentiate between C and C++ compile args;
+# they are therefore exposed as separate variables alongside the dependency.
+micro_os_plus_iii_port_smp_decls_dependency_compile_c_args = _local_compile_c_args
+micro_os_plus_iii_port_smp_decls_dependency_compile_cpp_args = _local_compile_cpp_args
+
+foreach name : _local_include_directories
+  message('+ -I ' + name)
+endforeach
+foreach name : _local_sources + _local_compile_definitions + _local_compile_args + _local_compile_c_args + _local_compile_cpp_args + _local_link_args
+  message('+ ' + name)
+endforeach
+message('> micro_os_plus_iii_port_smp_decls_dependency')
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+micro_os_plus::test_support_dependency = declare_dependency(
+  include_directories: include_directories(_local_include_directories),
+  compile_args: _local_compile_args + _local_compile_definitions,
+  sources: files(_local_sources),
+  dependencies: _local_dependencies,
+  link_args: _local_link_args,
+  link_with: _local_link_with,
+)
+
+# Meson dependencies cannot differentiate between C and C++ compile args;
+# they are therefore exposed as separate variables alongside the dependency.
+micro_os_plus::test_support_dependency_compile_c_args = _local_compile_c_args
+micro_os_plus::test_support_dependency_compile_cpp_args = _local_compile_cpp_args
+
+foreach name : _local_include_directories
+  message('+ -I ' + name)
+endforeach
+foreach name : _local_sources + _local_compile_definitions + _local_compile_args + _local_compile_c_args + _local_compile_cpp_args + _local_link_args
+  message('+ ' + name)
+endforeach
+message('> micro_os_plus::test_support_dependency')
+
+# -----------------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+
+# The test scaffolding the silicon ports share: hw_result.hpp (a run's verdict) and board-contract.cpp (a board's missing answer is a compile error)..
+
+_local_compile_args = [] # Common C/C++ args.
+_local_compile_c_args = [] # C only args.
+_local_compile_cpp_args = [] # C++ only args.
+_local_include_directories = []
+_local_sources = []
+_local_compile_definitions = []
+_local_dependencies = []
+_local_link_args = []
+_local_link_with = []
+
+_local_include_directories += [
+  'tests/smp-support/include',
+]
+
+_local_sources += [
+  'tests/smp-support/src/board-contract.cpp',
+]
+
+# https://mesonbuild.com/Reference-manual_functions.html#declare_dependency
+micro_os_plus_iii_test_support_dependency = declare_dependency(
+  include_directories: include_directories(_local_include_directories),
+  compile_args: _local_compile_args + _local_compile_definitions,
+  sources: files(_local_sources),
+  dependencies: _local_dependencies,
+  link_args: _local_link_args,
+  link_with: _local_link_with,
+)
+
+# Meson dependencies cannot differentiate between C and C++ compile args;
+# they are therefore exposed as separate variables alongside the dependency.
+micro_os_plus_iii_test_support_dependency_compile_c_args = _local_compile_c_args
+micro_os_plus_iii_test_support_dependency_compile_cpp_args = _local_compile_cpp_args
+
+foreach name : _local_include_directories
+  message('+ -I ' + name)
+endforeach
+foreach name : _local_sources + _local_compile_definitions + _local_compile_args + _local_compile_c_args + _local_compile_cpp_args + _local_link_args
+  message('+ ' + name)
+endforeach
+message('> micro_os_plus_iii_test_support_dependency')
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+micro_os_plus::test_support_dependency = declare_dependency(
+  include_directories: include_directories(_local_include_directories),
+  compile_args: _local_compile_args + _local_compile_definitions,
+  sources: files(_local_sources),
+  dependencies: _local_dependencies,
+  link_args: _local_link_args,
+  link_with: _local_link_with,
+)
+
+# Meson dependencies cannot differentiate between C and C++ compile args;
+# they are therefore exposed as separate variables alongside the dependency.
+micro_os_plus::test_support_dependency_compile_c_args = _local_compile_c_args
+micro_os_plus::test_support_dependency_compile_cpp_args = _local_compile_cpp_args
+
+foreach name : _local_include_directories
+  message('+ -I ' + name)
+endforeach
+foreach name : _local_sources + _local_compile_definitions + _local_compile_args + _local_compile_c_args + _local_compile_cpp_args + _local_link_args
+  message('+ ' + name)
+endforeach
+message('> micro_os_plus::test_support_dependency')
+
+# -----------------------------------------------------------------------------
+

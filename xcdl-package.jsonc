@@ -84,6 +84,27 @@
         "src/driver/usbd-wrapper.cpp",
         "src/driver/usbh-wrapper.cpp"
       ]
+    },
+    {
+      "id": "micro-os-plus.iii-port-smp-decls",
+      "display": "SMP port declarations",
+      "description": "The C++ half of the SMP port contract, shared by the Arm ports (port/smp-common/README.md).",
+      "publicIncludeFolders": [
+        "port/smp-common"
+      ],
+      "alias": "micro-os-plus::port-smp-decls"
+    },
+    {
+      "id": "micro-os-plus.iii-test-support",
+      "display": "SMP test support",
+      "description": "The test scaffolding the silicon ports share: hw_result.hpp (a run's verdict) and board-contract.cpp (a board's missing answer is a compile error).",
+      "publicIncludeFolders": [
+        "tests/smp-support/include"
+      ],
+      "sourceFiles": [
+        "tests/smp-support/src/board-contract.cpp"
+      ],
+      "alias": "micro-os-plus::test-support"
     }
   ]
 }

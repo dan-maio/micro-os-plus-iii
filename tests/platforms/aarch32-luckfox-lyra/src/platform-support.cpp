@@ -25,8 +25,8 @@
 //
 // The C library and the exit procedure are NOT implemented here. They come
 // from the kernel's optional groups, linked by cmake/platform-library.cmake on
-// the support library: micro-os-plus::iii-newlib-reent (the newlib reentrant
-// syscalls) and micro-os-plus::iii-semihosting (the __posix_* layer). The
+// the support library: micro-os-plus::iii-rtos (the newlib reentrant
+// syscalls) and micro-os-plus::iii-rtos (the __posix_* layer). The
 // port's own strong _Exit() (src/semihosting-exit.cpp) then terminates the run
 // through the port's semihosting -- SVC 0x123456, the cortex_a Angel trap.
 //

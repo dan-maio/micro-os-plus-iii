@@ -17,10 +17,10 @@ message (
 )
 
 # The suite's platform contract: micro-os-plus::architecture names the port this
-# platform links (micro-os-plus::iii-cortexm).
-get_target_property (_uos_arch micro-os-plus::iii-cortexm ALIASED_TARGET)
+# platform links (micro-os-plus::iii-architecture-cortexm).
+get_target_property (_uos_arch micro-os-plus::iii-architecture-cortexm ALIASED_TARGET)
 if (NOT _uos_arch)
-  set (_uos_arch micro-os-plus::iii-cortexm)
+  set (_uos_arch micro-os-plus::iii-architecture-cortexm)
 endif ()
 add_library (micro-os-plus::architecture ALIAS ${_uos_arch})
 message (VERBOSE "> micro-os-plus::architecture -> ${_uos_arch}")

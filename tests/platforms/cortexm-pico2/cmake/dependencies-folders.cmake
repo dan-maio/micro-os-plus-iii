@@ -15,7 +15,7 @@ set (
   # The portable harness suites. Their sources become test::<suite>, which the
   # port's board_test_libs() names for the three placeholder applications under
   # platforms/cortexm-pico2/tests/.
-  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-cortexm"
+  "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-architecture-cortexm"
   # The device packages this board's chip needs (xpm link, as the port).
   "${CMAKE_BINARY_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-devices-rp2xxx"
   # The generic QEMU Cortex-M device the `qemu` images link instead of the

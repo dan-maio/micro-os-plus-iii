@@ -37,7 +37,7 @@ function (add_suite_executable name suite)
   add_executable (${name})
   target_link_libraries (
     ${name} PRIVATE micro-os-plus::common-options test::${suite}
-                    micro-os-plus::iii micro-os-plus::platform ${ARGN}
+                    micro-os-plus::iii-rtos micro-os-plus::platform ${ARGN}
   )
   set_target_properties (${name} PROPERTIES OUTPUT_NAME "${name}")
   add_test (

@@ -28,6 +28,8 @@
 
 #include <cmsis-plus/rtos/os.h>
 
+#if !defined(OS_HAS_PORT_STARTUP)
+
 #include <cmsis-plus/diag/trace.h>
 #include <cmsis-plus/diag/instrumentation.h>
 
@@ -470,5 +472,7 @@ os_startup_initialize_args (int* p_argc, char*** p_argv)
 #endif /* !defined(OS_USE_SEMIHOSTING_SYSCALLS) */
 
 // ----------------------------------------------------------------------------
+
+#endif /* !defined(OS_HAS_PORT_STARTUP) */
 
 #endif /* defined(OS_IS_CROSS_BUILD) */

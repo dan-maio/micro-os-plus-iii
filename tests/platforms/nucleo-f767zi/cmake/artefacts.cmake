@@ -51,7 +51,7 @@ if (XPACK_ENABLE_RTOS_APIS_TEST)
             # Current test library.
             test::rtos-apis
             # Tested library.
-            micro-os-plus::iii
+            micro-os-plus::iii-rtos
             # Portable dependencies.
             xpack-3rd-party::chan-fatfs
             # Platform specific dependencies.
@@ -80,7 +80,7 @@ if (XPACK_ENABLE_MUTEX_STRESS_TEST)
             # Current test library.
             test::mutex-stress
             # Tested library.
-            micro-os-plus::iii
+            micro-os-plus::iii-rtos
             # Platform specific dependencies.
             micro-os-plus::platform
   )
@@ -107,7 +107,7 @@ if (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST)
             # Current test library.
             test::cmsis-os-validator
             # Tested library.
-            micro-os-plus::iii
+            micro-os-plus::iii-rtos
             # Portable dependencies.
             xpack-3rd-party::arm-cmsis-rtos-validator
             # Platform specific dependencies.

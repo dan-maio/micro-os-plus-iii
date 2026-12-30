@@ -69,6 +69,7 @@ namespace os
       extern "C" unsigned port_cpu_id (void);
       // SMP: one per core, indexed by the id returned by the port.
       extern thread* volatile current_thread_[OS_NCPU];
+      extern volatile uint32_t cpu_online_mask_;
 #else
       extern thread* volatile internal_current_thread_;
 #endif /* defined(OS_USE_SMP_SCHEDULER) */
@@ -83,6 +84,35 @@ namespace os
       /**
        * @endcond
        */
+
+#if defined(OS_USE_SMP_SCHEDULER)
+      /**
+       * @brief Take a CPU out of, or back into, thread scheduling.
+       * @param cpu The CPU number.
+       * @param online false: from its next switch the CPU runs only its own
+       *  idle thread; the thread it was running goes back to the shared ready
+       *  list, where the online CPUs pick it up. No thread's cpu_affinity()
+       *  changes. true: the CPU picks threads again.
+       * @par Returns
+       *  Nothing.
+       *
+       * @details
+       *  CPU hot-plug: a core that leaves the scheduler (to be reset, powered
+       *  down or handed to another ISA, as RP2350 Core 1 is when it switches
+       *  between Cortex-M33 and Hazard3) is taken offline instead of pinning
+       *  every thread to the other cores. After cpu_online (c, false), wait
+       *  for current_thread_[c] == os_idle_thread_core[c] (send it an IPI so
+       *  it switches) before stopping the core. All CPUs start online.
+       */
+      void
+      cpu_online (unsigned cpu, bool online);
+
+      /**
+       * @brief Check whether a CPU takes part in thread scheduling.
+       */
+      bool
+      cpu_online (unsigned cpu);
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
 
       /**
        * @brief Initialise the RTOS scheduler.

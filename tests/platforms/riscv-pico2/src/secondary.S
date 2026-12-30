@@ -22,6 +22,7 @@ riscv_secondary_trampoline:
 	.option pop
 	la	t0, riscv_trap_entry
 	csrw	mtvec, t0
+	csrw	mscratch, zero	/* M-mode (trap.S, RISCV_USER_MODE) */
 	mv	tp, zero
 	fence.i
 	la	t0, riscv_secondary_c_entry

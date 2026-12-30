@@ -70,6 +70,33 @@ namespace os
 {
   namespace rtos
   {
+    class thread;
+  }
+}
+
+/**
+ * @brief Called at a context switch for the thread being switched out, if
+ * it is still running (not blocked), in handler mode, with the kernel lock
+ * held. `frame` is its saved context, `magic_ok` tells if the bottom of its
+ * stack is intact. Return false to stop the system (the default for a
+ * damaged stack). Weak.
+ */
+extern "C" bool
+os_rtos_thread_switch_out_hook (os::rtos::thread* th, void* frame,
+                                bool magic_ok);
+
+/**
+ * @brief Called at a context switch for the thread picked to run next, in
+ * handler mode, with the kernel lock held. Weak, does nothing by default
+ * (a port can set the stack limit register here).
+ */
+extern "C" void
+os_rtos_thread_switch_in_hook (os::rtos::thread* th);
+
+namespace os
+{
+  namespace rtos
+  {
     // ------------------------------------------------------------------------
 
     namespace this_thread
@@ -1331,6 +1358,15 @@ namespace os
       result_t
       flags_raise (flags::mask_t mask, flags::mask_t* oflags = nullptr);
 
+      /**
+       * @brief The number of mutexes this thread owns.
+       */
+      std::size_t
+      acquired_mutexes (void) const
+      {
+        return acquired_mutexes_;
+      }
+
       flags::mask_t
       flags_get (flags::mask_t mask,
                  flags::mode_t mode = flags::mode::all | flags::mode::clear);
@@ -2547,9 +2583,12 @@ namespace os
               // Ready state set in above link().
             }
 
-          // Simple test to verify that the old thread
-          // did not underflow the stack.
-          if (!stack ().check_bottom_magic ())
+          // Verify that the old thread did not underflow the stack. The
+          // hook may deal with a thread that did (or that must end) by
+          // editing its saved context; by default it only reports the test.
+          if (!os_rtos_thread_switch_out_hook (
+                  this, context_.port_.stack_ptr,
+                  stack ().check_bottom_magic ()))
             {
               // The `\n` is intentional, to make the message more readable,
               // since it can occur inside another message.

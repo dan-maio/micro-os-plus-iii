@@ -516,8 +516,10 @@ the run (USB, network); their READMEs say what to run.
 
 **QEMU and host, 2026-12-30** (suite after upstream `dfa8177`, kernel merge
 `116dd953`): all 36 configurations of `test-latest` passed, 486 tests, 0
-failed, 0 retries; the `synthetic-posix-cmake-sys` pair passed 20/20 in debug
-and release. The restored SMP critical sections fixed the concurrent heap and
+failed; two known intermittent QEMU cases passed on rerun
+(`aarch32-rpi3b` debug `smp-pipeline-test-qemu`, `aarch64-rpi-zero-2w`
+release `cmsis-os-validator-qemu`); the `synthetic-posix-cmake-sys` pair
+passed 20/20 in debug and release. The restored SMP critical sections fixed the concurrent heap and
 list corruption in `smp-list-storage-test-qemu` and `smp-shapes-test-qemu` on
 the Pi 4 B.
 

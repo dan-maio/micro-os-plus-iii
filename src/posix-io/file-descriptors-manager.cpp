@@ -93,7 +93,7 @@ namespace os
     {
       assert (!rtos::interrupts::in_handler_mode ());
 
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
 
       // Check if valid descriptor or buffer not yet initialised
       if ((fildes < 0) || (static_cast<std::size_t> (fildes) >= size__)
@@ -114,7 +114,7 @@ namespace os
     {
       assert (!rtos::interrupts::in_handler_mode ());
 
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
 
       if ((fildes < 0) || (static_cast<std::size_t> (fildes) >= size__)
           || (descriptors_array__ == nullptr)
@@ -141,7 +141,7 @@ namespace os
           return -1;
         }
 
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
 
       for (std::size_t i = reserved__; i < size__; ++i)
         {
@@ -185,7 +185,7 @@ namespace os
           return -1;
         }
 
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -206,7 +206,7 @@ namespace os
       trace::printf ("file_descriptors_manager::%s(%d)\n", __func__, fildes);
 #endif
 
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
 
       if ((fildes < 0) || (static_cast<std::size_t> (fildes) >= size__)
           || (descriptors_array__ == nullptr)
@@ -232,7 +232,7 @@ namespace os
       assert (!rtos::interrupts::in_handler_mode ());
       assert ((fildes >= 0) && (static_cast<std::size_t> (fildes) < size__));
 
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -256,7 +256,7 @@ namespace os
     {
       assert (!rtos::interrupts::in_handler_mode ());
 
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
 
       std::size_t count = reserved__;
       for (std::size_t i = reserved__; i < file_descriptors_manager::size ();

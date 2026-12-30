@@ -822,14 +822,14 @@ namespace os
     inline void
     file_system::add_deferred_file (file* fil)
     {
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
       deferred_files_list_.link (*fil);
     }
 
     inline void
     file_system::add_deferred_directory (directory* dir)
     {
-      rtos::scheduler::critical_section scs;
+      rtos::interrupts::critical_section ics;
       deferred_directories_list_.link (*dir);
     }
 
@@ -853,7 +853,7 @@ namespace os
 
       file_type* fil = nullptr;
       {
-        rtos::scheduler::critical_section scs;
+        rtos::interrupts::critical_section ics;
         if (!deferred_files_list_.empty ())
           {
             fil = static_cast<file_type*> (
@@ -886,7 +886,7 @@ namespace os
 
       file_type* fil = nullptr;
       {
-        rtos::scheduler::critical_section scs;
+        rtos::interrupts::critical_section ics;
         if (!deferred_files_list_.empty ())
           {
             fil = static_cast<file_type*> (
@@ -921,7 +921,7 @@ namespace os
         {
           file_type* f = nullptr;
           {
-            rtos::scheduler::critical_section scs;
+            rtos::interrupts::critical_section ics;
             if (!deferred_files_list_.empty ())
               {
                 f = static_cast<file_type*> (
@@ -944,7 +944,7 @@ namespace os
 
       directory_type* dir = nullptr;
       {
-        rtos::scheduler::critical_section scs;
+        rtos::interrupts::critical_section ics;
         if (!deferred_directories_list_.empty ())
           {
             dir = static_cast<directory_type*> (
@@ -977,7 +977,7 @@ namespace os
 
       directory_type* dir = nullptr;
       {
-        rtos::scheduler::critical_section scs;
+        rtos::interrupts::critical_section ics;
         if (!deferred_directories_list_.empty ())
           {
             dir = static_cast<directory_type*> (
@@ -1012,7 +1012,7 @@ namespace os
         {
           directory_type* d = nullptr;
           {
-            rtos::scheduler::critical_section scs;
+            rtos::interrupts::critical_section ics;
             if (!deferred_directories_list_.empty ())
               {
                 d = static_cast<directory_type*> (

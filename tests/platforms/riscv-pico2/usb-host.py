@@ -19,6 +19,7 @@
 # micro-USB must be connected to this PC (the Debug Probe is not enough).
 # HID needs read/write access to the device node (a udev rule or root).
 # -----------------------------------------------------------------------------
+import errno
 import glob
 import os
 import sys
@@ -63,7 +64,24 @@ def run_cdc(secs):
     log(f"device tty {tty}")
     time.sleep(1.0)  # let the device's CDC task settle after enumeration
     try:
-        fd = os.open(tty, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        # ModemManager probes every new ttyACM device; opening it while the
+        # probe holds it can fail with EAGAIN/EBUSY. Retry briefly instead of
+        # giving up: the board then waits forever for its host side.
+        fd = None
+        last_error = None
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            try:
+                fd = os.open(tty, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                break
+            except OSError as e:
+                if e.errno not in (errno.EAGAIN, errno.EBUSY):
+                    raise
+                last_error = e
+                time.sleep(0.2)
+        if fd is None:
+            raise last_error if last_error is not None else OSError(
+                errno.ETIMEDOUT, "device did not become ready")
         attrs = termios.tcgetattr(fd)
         attrs[0] = 0  # iflag
         attrs[1] = 0  # oflag

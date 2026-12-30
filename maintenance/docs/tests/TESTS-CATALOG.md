@@ -573,6 +573,15 @@ non-USB cases in one run, then CDC and HID with
 `platforms/riscv-pico2/usb-host.py`), after the RP2350 rescue reset switched
 the board from RISC-V to Arm. Console output on UART0, 115200 8N1.
 
+**Luckfox Lyra hardware, 2026-12-30** (suite after upstream `dfa8177` and the
+RPi4B test fixes, debug build, through CTest): 21/21. The 17 automatic cases
+passed in one run (34 CTest entries with the reset fixtures); `smp_test6`
+passed with `usb_test_host --big 1048576` (1 MiB echoed identical);
+`smp_test7` passed with the 8000-byte text file (echo identical) and `y` on the
+console; `smp_test_int3` and `smp_test_int4` passed with their gadget
+configured by the host (the `kbd_forward` tool needs evdev/root access, not
+used here).
+
 **Raspberry Pi 4 B hardware, 2026-12-30** (suite after upstream `dfa8177`,
 debug build, through CTest): 22/22 after fixing two merge regressions. The
 merged scheduler's wake placement moved an unpinned `main` waking from sleep

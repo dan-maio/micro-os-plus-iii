@@ -23,9 +23,8 @@ boot code and probes.
 
 ## Upstream's notes
 
-These files are upstream µOS++'s design notes, kept as upstream wrote them.
-Upstream has since moved them to `maintenance/docs/`; the fork has not adopted
-that layout yet.
+These files are upstream µOS++'s design notes, kept as upstream wrote them in
+`maintenance/docs/`.
 
 | Document | Content |
 | --- | --- |
@@ -47,7 +46,7 @@ that layout yet.
 
 ## Rules for these documents
 
-The PDFs are made with `docs/scripts/md2pdf.sh <file.md>...` (pandoc and
+The PDFs are made with `maintenance/docs/scripts/md2pdf.sh <file.md>...` (pandoc and
 WeasyPrint; `doc.css`, and `doc-landscape.css` for `TEST-List.md`).
 
 The rules of [`tests/README.md`](tests/README.md) apply here too: the files

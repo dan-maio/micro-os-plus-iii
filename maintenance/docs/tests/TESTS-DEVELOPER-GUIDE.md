@@ -345,7 +345,7 @@ themselves, as upstream does:
 ```cmake
 add_executable (rtos-apis-test)
 target_link_libraries (rtos-apis-test PRIVATE micro-os-plus::common-options
-  test::rtos-apis micro-os-plus::iii micro-os-plus::platform xpack-3rd-party::chan-fatfs)
+  test::rtos-apis micro-os-plus::iii-rtos micro-os-plus::platform xpack-3rd-party::chan-fatfs)
 add_test (NAME "${PLATFORM_NAME}-rtos-apis-test" COMMAND "${_qemu}" ... )
 ```
 

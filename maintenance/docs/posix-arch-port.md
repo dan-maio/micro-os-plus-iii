@@ -1682,7 +1682,7 @@ The port is an xPack: `xpm run link-dependencies --config
 synthetic-posix-cmake-<toolchain>-<debug|release>` in the kernel's `tests/` links it
 (with `xpm link`, through the registration that `xpm run xpm-link-submodules`
 makes at the SMP suite's root) into the build folder
-(`build/<config>/xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch`), with
+(`build/<config>/xpacks/@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix`), with
 `micro-os-plus-iii-devices-storage`. The platform names both in
 `cmake/dependencies-folders.cmake`; one that is not linked stops the configure
 with the command to run.
@@ -1690,14 +1690,14 @@ with the command to run.
 ### The port target
 
 ```cmake
-add_library (micro-os-plus-iii-posix-arch-interface INTERFACE)
+add_library (micro-os-plus-iii-architecture-synthetic-posix-interface INTERFACE)
 target_sources (… INTERFACE
       src/rtos/os-core.cpp src/host_cpu.cpp src/exception_handler.cpp
       src/free-store.cpp   src/diag/trace-posix.cpp src/board-contract.cpp)
 target_compile_definitions (… INTERFACE _XOPEN_SOURCE=700 _GNU_SOURCE)
-target_link_libraries (… INTERFACE micro-os-plus::iii pthread rt)
-add_library (micro-os-plus::posix-arch ALIAS …)
-add_library (micro-os-plus::iii-posix-arch ALIAS …)   # upstream's name
+target_link_libraries (… INTERFACE micro-os-plus::iii-rtos pthread rt)
+add_library (micro-os-plus::iii-architecture-synthetic-posix ALIAS …)
+add_library (micro-os-plus::posix-arch ALIAS …)   # legacy name
 ```
 
 The port's `CMakeLists.txt` is generated from its `xcdl-package.jsonc`
@@ -2030,7 +2030,7 @@ rather than a special case:
 
 | what it needs | how |
 |---|---|
-| `micro-os-plus::iii-posix-io`, for `os::posix::*` | a **seventh** per-test hook, `board_test_libraries()` — see below |
+| `micro-os-plus::iii-rtos` (its POSIX I/O layer), for `os::posix::*` | a **seventh** per-test hook, `board_test_libraries()` — see below |
 | its own `os-app-config.h` (it calls `os_thread_stat_get_*`, which need `OS_INCLUDE_RTOS_STATISTICS_*`) | `board_test_defines()` returns `OS_USE_OS_APP_CONFIG_H`, and the config header is carried beside the test |
 | a second translation unit, `test-c-api.c` | `board_test_sources()`, with the directory captured at include time — `CMAKE_CURRENT_LIST_DIR` inside a CMake *function* is where the function runs, not where it was written |
 

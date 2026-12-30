@@ -78,9 +78,10 @@ Pi-Zero RP2350B 14/14, the PSRAM board's 12 automatic tests, its interactive
 proven on every board; Pico (RP2040) was last run on 2026-11-19 (20/20).
 
 The port also exports **generic QEMU cores** beside the board ones:
-`micro-os-plus::cortexm-qemu-m0`, `-m3`, `-m4f` and `-m7` (with
-`micro-os-plus::cortexm-qemu` aliasing the M7 core), plus
-`micro-os-plus::cortexm-qemu-m33`. The tests' `qemu-cortex-*`, `pico2-1cpu`
+`micro-os-plus::iii-architecture-cortexm-qemu-m0`, `-m3`, `-m4f` and `-m7`
+(with the legacy aliases `micro-os-plus::cortexm-qemu-m0`, `-m3`, `-m4f` and
+`-m7`, and `micro-os-plus::cortexm-qemu` for the M7 core), plus
+`micro-os-plus::iii-architecture-cortexm-qemu-m33`. The tests' `qemu-cortex-*`, `pico2-1cpu`
 and `2xcortex-m33` platforms link them with the generic device in
 `tests/device-qemu-cortexm`, at `OS_NCPU=1` (or `2` for `2xcortex-m33`).
 
@@ -273,8 +274,8 @@ Two things the port used to hard-code, because the boards disagree:
 
 | | STM32F4 | pico2 |
 |---|---|---|
-| startup | `micro-os-plus::iii-startup` — upstream's generic startup | its own `boot.S` + `interrupt-vectors.S` |
-| trace backend | `micro-os-plus::iii-trace-semihosting` | its own `trace-uart.cpp`, over the UART |
+| startup | the kernel's `micro-os-plus::iii-rtos` start-up, skipped when `OS_HAS_PORT_STARTUP` is set | its own `boot.S` + `interrupt-vectors.S` |
+| trace backend | the kernel's `micro-os-plus::iii-rtos` trace back-ends | its own `trace-uart.cpp`, over the UART |
 
 Both are named in each board's `UOS_BOARD_LIBS`. This is why the kernel splits
 them out as separate targets in the first place.
@@ -367,9 +368,8 @@ true before any scheduler — plus the kernel and the ISA scheduler on top. The
 board half is the platform's `micro-os-plus::board`: a test named in
 `BOARD_TEST_NO_KERNEL` links that alone (`tests/board-tests/CMakeLists.txt`),
 and the shared `uos_add_app()` grew a `NO_KERNEL` option that skips the kernel and `OS_NCPU`
-— there is nothing there to configure. Upstream's `micro-os-plus::iii-cortexm`,
-the name the four upstream platform files still link, stays as an alias for
-the base core.
+— there is nothing there to configure. The base core target is `micro-os-plus::iii-architecture-cortexm` (legacy alias
+`micro-os-plus::cortexm`), the name the upstream platform files link.
 
 It is visible in the images: `smp-test0` and `exc-test` carry **zero**
 `os::rtos` symbols and no `_Exit`, at 2.6 KB and 2.3 KB of text, where

@@ -264,15 +264,13 @@ emits the `.bin`. See [`tests/TESTS-DEVELOPER-GUIDE.md`](tests/TESTS-DEVELOPER-G
 
 ## 7. CMake targets
 
-### The kernel, `micro-os-plus-iii`
+### The kernel, `micro-os-plus-iii-rtos`
 
 | Target | Contents |
 |---|---|
-| `micro-os-plus::iii` | the kernel core every port compiles |
-| `micro-os-plus::iii-posix-io` | the file-descriptor layer (the storage tests' `/sd/`) |
-| `micro-os-plus::iii-startup` | the generic reset path — a port with its own `startup.S` skips it |
-| `micro-os-plus::iii-newlib-reent`, `-semihosting` | the C library and semihosting groups |
-| `micro-os-plus::iii-trace-itm` / `-trace-semihosting` / `-trace-segger-rtt` | mutually exclusive; link at most one |
+| `micro-os-plus::iii-rtos` | the whole portable kernel (RTOS, POSIX I/O, start-up, C library, semihosting, trace back-ends), as upstream's single component |
+| `micro-os-plus::iii-port-smp-decls` | the SMP declarations a thin port shares (legacy alias `micro-os-plus::port-smp-decls`) |
+| `micro-os-plus::iii-test-support` | the SMP test scaffolding: `hw_result.hpp` and `board-contract.cpp` (legacy alias `micro-os-plus::test-support`) |
 
 ### The ports and the device packages
 

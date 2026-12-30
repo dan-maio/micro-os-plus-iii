@@ -94,16 +94,19 @@ run on `mps2-an500 -cpu cortex-m7`; those of `cortexm-pico` on
 `mps2-an385 -cpu cortex-m3` (the generic M0 core).
 
 The four `qemu-cortex-*` platforms link the local Cortex-M port's generic
-single-core QEMU cores (`micro-os-plus::cortexm-qemu-m0/-m3/-m4f/-m7`) and the
+single-core QEMU cores (`micro-os-plus::iii-architecture-cortexm-qemu-m0/-m3/-m4f/-m7`,
+legacy aliases `micro-os-plus::cortexm-qemu-*`) and the
 generic device in `tests/device-qemu-cortexm`, and run the SMP kernel
 single-core (`OS_NCPU=1`, no `OS_USE_SMP_SCHEDULER`). Each registers three
 suites: `<platform>-rtos-apis-test`, `-mutex-stress-test` and
 `-cmsis-os-validator-test`. (`2xcortex-m33` and `pico2-1cpu` likewise link the
-local generic M33 core, `micro-os-plus::cortexm-qemu-m33`.)
+local generic M33 core, `micro-os-plus::iii-architecture-cortexm-qemu-m33`,
+legacy alias `micro-os-plus::cortexm-qemu-m33`.)
 
 The two `qemu-riscv*` platforms are the RISC-V port on QEMU's `virt` machine
 (`-M virt -smp 1 -m 128M -bios none`, the console on `-serial stdio`): the
-port's virt board (`micro-os-plus::riscv-qemu-virt-board`, `-virt32-board`)
+port's virt board (`micro-os-plus::iii-riscv-qemu-virt-board`, `-virt32-board`;
+legacy aliases `micro-os-plus::riscv-qemu-virt-board`, `-virt32-board`)
 and its linker script. They build the RISC-V board tests from
 `platforms/riscv-milkv-duo/tests/` (the ones that need the Duo's silicon are
 `HWD_ONLY` there and get no image) and the six suites (§7a).
@@ -511,6 +514,13 @@ the run (USB, network); their READMEs say what to run.
 
 ## 10. Last verified run
 
+**QEMU and host, 2026-12-30** (suite after upstream `dfa8177`, kernel merge
+`116dd953`): all 36 configurations of `test-latest` passed, 486 tests, 0
+failed, 0 retries; the `synthetic-posix-cmake-sys` pair passed 20/20 in debug
+and release. The restored SMP critical sections fixed the concurrent heap and
+list corruption in `smp-list-storage-test-qemu` and `smp-shapes-test-qemu` on
+the Pi 4 B.
+
 **QEMU and host** (2026-11-20, clean rebuild): the full matrix passes —
 AArch32 and AArch64 Pi Zero 2 W / Pi 3 B / Pi 4 B, the QEMU Cortex-M boards,
 `2xcortex-m33`, `pico2-1cpu`, the Pico 2 boards and the POSIX host. The two
@@ -553,6 +563,33 @@ keep the probe out; the architecture-switch fixture then does a rescue reset
 (`target/rp2350.cfg` `RESCUE`) and programs again.
 
 **RISC-V hardware, 2026-12-13** (the kernel `4c46fa84`, the port `eb91a03`): the Milk-V Duo 20/20 (debug; tests 9 to 20 rerun after a JTAG loss in `smp-mat-test` that needed a power cycle) and the new `amp-c906l-test` 4/4 (round trip about 4.1 us, the second core at 594 MHz); the ESP32-C6 (WeAct ESP32-C6-A) 20/20 in debug and in release, through Espressif's OpenOCD.
+
+**Pico 2 hardware, 2026-12-30** (in the suite after upstream `dfa8177`, debug
+build, through CTest): the RISC-V Pico 2 (`riscv-pico2`) 21/21 at the first
+try, with the Raspberry Pi OpenOCD fork (`acff23f`, built locally) and the USB
+host sides started by CTest; the Arm Pico 2 (`cortexm-pico2`) 21/21 (the 19
+non-USB cases in one run, then CDC and HID with
+`platforms/riscv-pico2/usb-host.py`), after the RP2350 rescue reset switched
+the board from RISC-V to Arm. Console output on UART0, 115200 8N1.
+
+**Raspberry Pi 4 B hardware, 2026-12-30** (suite after upstream `dfa8177`,
+debug build, through CTest): 22/22 at the first try; the 20 cases without a PC
+side passed in one run, then `usb_big_test` with `usb_test_host --big 8388608`
+(8 MiB echo identical) and `eth-tcp-server` with `eth-tcp-host.py` (262144
+bytes, CRC-32 `15aff1b5`, about 69 Mbit/s each way).
+
+**VisionFive 2 Lite hardware, 2026-12-30** (suite after upstream `dfa8177`,
+debug build, `UOS_VF2_PROBE=picoprobe`, AIC8800 firmware and Wi-Fi
+credentials): 26/26; the full run passed 25 of 26, then
+`smp-test-usb-cdc-acm` passed alone after `usb-host.py` gained a 10 s retry of
+the tty open for the ModemManager probe race; the two Wi-Fi tests passed.
+
+**Raspberry Pi Zero 2 W hardware, 2026-12-30** (suite after upstream
+`dfa8177`, debug build, AArch64, `PROBE=cmsis-dap`): 18/18 (36 CTest cases
+with the reset fixtures); `usb_test` with `send_file.py --get --terminate`
+(64 KiB, byte-for-byte read-back) and `wifi-tcp-server` with
+`wifi-tcp-host.py` (256 KiB, CRC-32 `ff1d2b6f`, 6.4 Mbit/s each way, board at
+`192.168.1.66`).
 
 **Raspberry Pi 3 B, Ethernet** (2026-12-13, in `~/Work_SMP`, through CTest
 and OpenOCD, Olimex ARM-USB-OCD): `eth-net` PASS; `eth-tcp-server` PASS with

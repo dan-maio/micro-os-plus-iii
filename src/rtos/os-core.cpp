@@ -1284,7 +1284,9 @@ __errno (void)
 // `catch` block would destroy it.
 
 // These definitions, specified by the Itanium C++ ABI, replace those in the
-// library, and return the state of the current thread. They are referred
+// library, and return the state of the current thread. They are weak: an
+// application that keeps this state elsewhere (for a thread without
+// privilege, in memory the thread may write) defines its own. They are referred
 // only by the exception handling code, so the linker discards them when the
 // exceptions are not used.
 
@@ -1305,7 +1307,7 @@ namespace __cxxabiv1
      * The structure is not public; it has at most three words, all zero
      * initially.
      */
-    __cxa_eh_globals*
+    __cxa_eh_globals* __attribute__ ((weak))
     __cxa_get_globals () noexcept
     {
       return static_cast<__cxa_eh_globals*> (
@@ -1318,7 +1320,7 @@ namespace __cxxabiv1
      * by the same thread. There is nothing to allocate, so there is no
      * difference.
      */
-    __cxa_eh_globals*
+    __cxa_eh_globals* __attribute__ ((weak))
     __cxa_get_globals_fast () noexcept
     {
       return __cxa_get_globals ();

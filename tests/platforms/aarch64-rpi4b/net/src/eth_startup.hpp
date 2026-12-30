@@ -52,6 +52,9 @@ extern "C"
     os::rtos::thread::attributes attr = os::rtos::thread::initializer;
     attr.th_stack_address = main_stack;
     attr.th_stack_size_bytes = sizeof (main_stack);
+    // Keep main on core 0, as the kernel's own main thread: the probe's
+    // semihosting resumes only core 0 after a trap.
+    attr.th_cpu_affinity = 1u << 0;
     static os::rtos::thread main_thread{
       "main", reinterpret_cast<os::rtos::thread::func_t> (custom_main_trampoline),
       nullptr, attr

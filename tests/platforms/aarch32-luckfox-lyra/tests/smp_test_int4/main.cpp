@@ -391,6 +391,8 @@ extern "C"
     scheduler::initialize();
     thread::attributes attr = thread::initializer;
     attr.th_stack_size_bytes = OS_INTEGER_RTOS_MAIN_STACK_SIZE_BYTES;
+    // Pin main to core 0, as the kernel's own main thread does.
+    attr.th_cpu_affinity = 1u << 0;
     os_main_thread = new thread("main",
                                 reinterpret_cast<thread::func_t>(custom_main_trampoline),
                                 nullptr, attr);

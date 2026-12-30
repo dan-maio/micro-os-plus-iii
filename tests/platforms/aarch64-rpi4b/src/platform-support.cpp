@@ -27,16 +27,19 @@
 //     UART (mirrored to semihosting under SEMIHOST). The strong semihosting
 //     _Exit()/_exit() come from the port itself (src/handlers.cpp).
 //
-// The kernel's own semihosting groups are AArch32-only (SWI, r0/r1), so they
-// are not used here.
+// The kernel's semihosting syscalls are enabled for the harness tests'
+// feature checks; __posix_write is overridden below so printf goes through
+// the port's UART writer, not a semihosting trap on a worker core.
 
 #include <cmsis-plus/rtos/os.h>
 
 #include <cstddef>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 
 #include <sys/time.h>
+#include <sys/types.h>
 
 #include <uart.hpp>
 #include <exception_handler.hpp>
@@ -137,6 +140,9 @@ extern "C"
     thread::attributes attr = thread::initializer;
     attr.th_stack_address = main_stack;
     attr.th_stack_size_bytes = sizeof (main_stack);
+    // Keep main on core 0, as the kernel's own main thread: the probe's
+    // semihosting resumes only core 0 after a trap.
+    attr.th_cpu_affinity = 1u << 0;
 
     static thread main_thread{
       "main", reinterpret_cast<thread::func_t> (harness_main_trampoline),
@@ -167,5 +173,24 @@ extern "C"
         tv->tv_usec = 0;
       }
     return 0;
+  }
+
+  // The kernel's semihosting __posix_write is weak. Override it so printf goes
+  // through the port's _write (UART, with only the verdict lines mirrored to
+  // semihosting on a hardware build): otherwise every printf is a semihosting
+  // trap on the calling core, and the probe's OpenOCD resumes only core 0
+  // after a trap, so a printf from a worker thread would stall the run.
+  extern int _write (int, const char*, int);
+
+  ssize_t
+  __posix_write (int fildes, const void* buf, size_t nbyte)
+  {
+    if (fildes != 1 && fildes != 2)
+      {
+        errno = EBADF;
+        return -1;
+      }
+    return _write (fildes, static_cast<const char*> (buf),
+                   static_cast<int> (nbyte));
   }
 }

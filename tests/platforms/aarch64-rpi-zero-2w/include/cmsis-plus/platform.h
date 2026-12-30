@@ -19,11 +19,11 @@
 // to satisfy the <cmsis-plus/platform.h> include from the test's
 // os-app-config.h.
 
-// The kernel's semihosting syscalls (c-syscalls-semihosting.cpp) are
-// AArch32-only; the platform provides its own strong semihosting
-// (HLT #0xF000) in src/platform-support.cpp. Define the switch anyway: the
-// kernel file guards itself on __arm__, and the harness tests use it to skip
-// their "raw POSIX C-API syscalls" sub-tests, which this port does not carry.
+// Enable the kernel's semihosting syscalls (c-syscalls-semihosting.cpp);
+// the AArch64 call_host trap is HLT #0xF000. The harness tests use this
+// switch to skip their "raw POSIX C-API syscalls" sub-tests, which this port
+// does not carry. The platform start-up overrides __posix_write to route
+// printf through the port UART instead of a semihosting trap.
 #define OS_USE_SEMIHOSTING_SYSCALLS
 
 // ----------------------------------------------------------------------------

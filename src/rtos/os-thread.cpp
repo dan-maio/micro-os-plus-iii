@@ -1133,9 +1133,13 @@ namespace os
       thread* crt_thread = this_thread::_thread ();
       for (;;)
         {
-#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER) && !defined(OS_USE_SMP_SCHEDULER)
           // Normally the idle thread destroys the terminated threads, but it
           // does not run while any other thread is busy, so destroy it here.
+          // Not on SMP: every CPU has an idle thread, and a destroy here,
+          // racing with the idle thread of another CPU, freed thread objects
+          // still in use (rtos-apis on AArch64, mutex-stress on Cortex-M33);
+          // the joiner waits, and internal_destroy_() wakes it.
           if (internal_reap_ ())
             {
               break;
@@ -1155,7 +1159,7 @@ namespace os
               {
                 break;
               }
-#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER) && !defined(OS_USE_SMP_SCHEDULER)
             if (state_ == state::terminated)
               {
                 // It terminated after the above test; try again.
@@ -1492,6 +1496,27 @@ namespace os
           {
             return false;
           }
+#if defined(OS_USE_SMP_SCHEDULER)
+        // A thread sets `terminated` in internal_exit_() and only then
+        // switches away, so on SMP it may still be running on another CPU;
+        // destroying it now would free the stack that CPU executes on.
+        // Reap it only once no CPU has it current and its context has been
+        // saved, as the idle thread does; otherwise join() tries again.
+        if (__atomic_load_n (&context_.port_.stack_ptr, __ATOMIC_ACQUIRE)
+            == nullptr)
+          {
+            return false;
+          }
+        for (unsigned c = 0; c < OS_NCPU; ++c)
+          {
+            if (__atomic_load_n (&scheduler::current_thread_[c],
+                                 __ATOMIC_ACQUIRE)
+                == this)
+              {
+                return false;
+              }
+          }
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
         state_ = state::destroying;
 
         // Remove the thread from the funeral list.

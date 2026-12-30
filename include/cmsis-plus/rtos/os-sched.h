@@ -54,7 +54,11 @@ namespace os
       // Do not use it directly; with several cores there is one for each
       // core. Use `is_reschedule_pending()`, and the two functions which
       // set and clear it.
+#if defined(OS_USE_SMP_SCHEDULER)
+      extern bool internal_is_reschedule_pending_[OS_NCPU];
+#else
       extern bool internal_is_reschedule_pending_;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
       extern bool is_preemptive_;
@@ -244,6 +248,13 @@ namespace os
       // scheduler is started.
       void
       internal_set_current_thread (thread* th);
+
+      /**
+       * @brief Perform a context switch deferred while the scheduler was
+       *  locked, if it is started and no longer locked.
+       */
+      void
+      internal_reschedule_if_pending (void);
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       /**
@@ -953,7 +964,11 @@ namespace os
       inline bool __attribute__ ((always_inline))
       is_reschedule_pending (void)
       {
+#if defined(OS_USE_SMP_SCHEDULER)
+        return internal_is_reschedule_pending_[port_cpu_id ()];
+#else
         return internal_is_reschedule_pending_;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
       }
 
       /**
@@ -963,13 +978,21 @@ namespace os
       inline void __attribute__ ((always_inline))
       internal_set_reschedule_pending (void)
       {
+#if defined(OS_USE_SMP_SCHEDULER)
+        internal_is_reschedule_pending_[port_cpu_id ()] = true;
+#else
         internal_is_reschedule_pending_ = true;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
       }
 
       inline void __attribute__ ((always_inline))
       internal_clear_reschedule_pending (void)
       {
+#if defined(OS_USE_SMP_SCHEDULER)
+        internal_is_reschedule_pending_[port_cpu_id ()] = false;
+#else
         internal_is_reschedule_pending_ = false;
+#endif /* defined(OS_USE_SMP_SCHEDULER) */
       }
 
       /**
@@ -1244,6 +1267,10 @@ namespace os
       inline kernel_critical_section::~kernel_critical_section ()
       {
         port::scheduler::kernel_locked (state_);
+        // A switch requested inside the section was deferred by
+        // internal_reschedule(), since the port reports the scheduler
+        // locked while the kernel lock is held; perform it now.
+        internal_reschedule_if_pending ();
       }
 
       inline kernel_uncritical_section::kernel_uncritical_section ()
@@ -1273,6 +1300,10 @@ namespace os
       kernel_lockable::unlock (void)
       {
         port::scheduler::kernel_locked (state_);
+        // A switch requested inside the section was deferred by
+        // internal_reschedule(), since the port reports the scheduler
+        // locked while the kernel lock is held; perform it now.
+        internal_reschedule_if_pending ();
       }
 #else
       inline kernel_critical_section::kernel_critical_section ()

@@ -45,6 +45,8 @@ set (
   smp-pipeline-test
   smp-pro-cons-test
   smp-mat-test
+  smp-wake-test
+  smp-cpu-online-test
   sd_test
   smp-mat-sdcard-test
   clock-test
@@ -61,6 +63,8 @@ set (
   smp-pipeline-test
   smp-pro-cons-test
   smp-mat-test
+  smp-wake-test
+  smp-cpu-online-test
   sd_test
   smp-mat-sdcard-test
   clock-test
@@ -103,25 +107,28 @@ endif ()
 foreach (_app IN LISTS UOS_TESTS_APPS)
 
   # --- qemu --------------------------------------------------------------
-  uos_tests_add_qemu (
-    NAME
-    "${PLATFORM_NAME}-${_app}-qemu"
-    APP
-    "${_app}"
-    IMAGE
-    "${_port_bin}/${_app}-qemu.bin"
-    QEMU
-    "${_qemu}"
-    MACHINE
-    -M
-    raspi3b
-    -smp
-    4
-    SHIM
-    "${_shim_img}"
-    LOAD_ADDRESS
-    0x10000
-  )
+  # No emulated case for a test listed BOARD_TEST_HWD_ONLY (tests.cmake).
+  if (TARGET "${_app}-qemu")
+    uos_tests_add_qemu (
+      NAME
+      "${PLATFORM_NAME}-${_app}-qemu"
+      APP
+      "${_app}"
+      IMAGE
+      "${_port_bin}/${_app}-qemu.bin"
+      QEMU
+      "${_qemu}"
+      MACHINE
+      -M
+      raspi3b
+      -smp
+      4
+      SHIM
+      "${_shim_img}"
+      LOAD_ADDRESS
+      0x10000
+    )
+  endif ()
 
   # --- hwd ---------------------------------------------------------------
   # Not usb_test: a USB gadget cannot run on the Pi 3 B (see the header).

@@ -43,6 +43,8 @@ set (
   smp-pipeline-test
   smp-pro-cons-test
   smp-mat-test
+  smp-wake-test
+  smp-cpu-online-test
   sd_test
   smp-mat-sdcard-test
   clock-test
@@ -59,6 +61,8 @@ set (
   smp-pipeline-test
   smp-pro-cons-test
   smp-mat-test
+  smp-wake-test
+  smp-cpu-online-test
   sd_test
   smp-mat-sdcard-test
   clock-test
@@ -94,21 +98,24 @@ endif ()
 # (board-tests/: UOS_TESTS_APPS).
 foreach (_app IN LISTS UOS_TESTS_APPS)
 
-  uos_tests_add_qemu (
-    NAME
-    "${PLATFORM_NAME}-${_app}-qemu"
-    APP
-    "${_app}"
-    IMAGE
-    "${_port_bin}/${_app}-qemu.bin"
-    QEMU
-    "${_qemu}"
-    MACHINE
-    -M
-    raspi3b
-    -smp
-    4
-  )
+  # No emulated case for a test listed BOARD_TEST_HWD_ONLY (tests.cmake).
+  if (TARGET "${_app}-qemu")
+    uos_tests_add_qemu (
+      NAME
+      "${PLATFORM_NAME}-${_app}-qemu"
+      APP
+      "${_app}"
+      IMAGE
+      "${_port_bin}/${_app}-qemu.bin"
+      QEMU
+      "${_qemu}"
+      MACHINE
+      -M
+      raspi3b
+      -smp
+      4
+    )
+  endif ()
 
   # Not usb_test: a USB gadget cannot run on the Pi 3 B. The BCM2837's DWC2
   # port is wired to the on-board LAN9514 hub (the USB-A sockets and the

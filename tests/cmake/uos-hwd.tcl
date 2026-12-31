@@ -124,4 +124,35 @@ proc uos_hwd_run {elf entry target_fmt cores semihost_cores resume
       }
     }
   }
+  if {$resume eq "pc-first"} {
+    after 1000 [list uos_hwd_semihost_watch $target_fmt $semihost_cores]
+  }
+}
+
+# OpenOCD sometimes serves a semihosting call of a core other than the first
+# and leaves that core halted. A core found halted twice, at the same pc, just
+# after its HLT #0xF000 (0xd45e0000), was served: resume it. Any other halt (a
+# crash, a breakpoint) is left as it is.
+proc uos_hwd_semihost_watch {target_fmt cores} {
+  global _uos_seen
+  set back [target current]
+  foreach core $cores {
+    set t [format $target_fmt $core]
+    if {[$t curstate] ne "halted"} { set _uos_seen($core) ""; continue }
+    targets $t
+    if {[catch {
+      set pc [lindex [get_reg pc] 1]
+      set insn [lindex [read_memory [expr {$pc - 4}] 32 1] 0]
+    }]} { continue }
+    if {$insn == 0xd45e0000 && [info exists _uos_seen($core)]
+        && $_uos_seen($core) eq $pc} {
+      echo "--- core $core: resumed after a served semihosting call ---"
+      set _uos_seen($core) ""
+      catch {resume}
+    } else {
+      set _uos_seen($core) $pc
+    }
+  }
+  targets $back
+  after 500 [list uos_hwd_semihost_watch $target_fmt $cores]
 }

@@ -215,8 +215,12 @@ function (board_test_includes _app _out)
   endif ()
 endfunction ()
 
+# A portable test's cores are started by the platform's uos_platform_prologue()
+# (src/platform-support.cpp): its os_main() must not start them again.
 function (board_test_defines _app _out)
-  if ("${_app}" IN_LIST _vf2_wifi_tests)
+  if ("${_app}" IN_LIST UOS_TESTS_PORTABLE)
+    set (${_out} VF2_SMP_PORTABLE=1 PARENT_SCOPE)
+  elseif ("${_app}" IN_LIST _vf2_wifi_tests)
     set (${_out} VF2_SMP_AUTOSTART=1
          "WIFI_TEST_SSID=\"${WIFI_TEST_SSID}\""
          "WIFI_TEST_PASS=\"${WIFI_TEST_PASS}\""
@@ -257,6 +261,10 @@ function (board_test_defines _app _out)
 endfunction ()
 
 function (board_test_options _app _out)
+  if ("${_app}" IN_LIST UOS_TESTS_PORTABLE)
+    set (${_out} "" PARENT_SCOPE)
+    return ()
+  endif ()
   if ("${_app}" STREQUAL "smp-mat-test")
     # The RP2350B-sized problem on the four U74s: N=320, B=40 -> 8 row
     # blocks, two per core (a multiple of OS_NCPU=4).

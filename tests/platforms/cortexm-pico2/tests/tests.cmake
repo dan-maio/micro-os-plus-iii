@@ -44,6 +44,8 @@ set (BOARD_TEST_HWD_ONLY
      smp-mat-test-ram
      exc-test
      smp-mat-test
+     smp-wake-test
+     smp-cpu-online-test
      smp-test0
      smp-test2
      smp-test3

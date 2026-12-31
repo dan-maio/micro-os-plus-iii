@@ -30,6 +30,10 @@ set (UOS_TESTS_PORT riscv)
 set (UOS_TESTS_SUITES blinky fp-switch mutex-stress instrumentation rtos-apis
                       cmsis-os-validator
 )
+# The portable SMP tests this board runs (tests/sources/): os_main() only, the
+# platform's start-up starts the other three harts.
+set (UOS_TESTS_SOURCES smp-wake-test smp-cpu-online-test)
+set (UOS_TESTS_PORTABLE smp-wake-test smp-cpu-online-test)
 # The board-only tests: this platform's tests/ (tests.cmake and one folder per
 # test).
 set (UOS_TESTS_BOARD_DIR "${UOS_PLATFORM_DIR}/tests")

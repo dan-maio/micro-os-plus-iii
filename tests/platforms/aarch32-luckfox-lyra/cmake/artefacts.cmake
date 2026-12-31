@@ -42,6 +42,8 @@ set (
   smp-pipeline-test
   smp-pro-cons-test
   smp-mat-test
+  smp-wake-test
+  smp-cpu-online-test
   sd_test
   smp-mat-sdcard-test
   clock-test
@@ -58,6 +60,8 @@ set (
   smp-pipeline-test
   smp-pro-cons-test
   smp-mat-test
+  smp-wake-test
+  smp-cpu-online-test
   sd_test
   smp-mat-sdcard-test
   clock-test
@@ -140,7 +144,7 @@ function (lyra_add_hwd _test _elf)
     RESET_EXPECT
     "Triggering RK3506 Full Global Software Reset"
     RESET_WAIT
-    3
+    6
     TIMEOUT
     1200
   )

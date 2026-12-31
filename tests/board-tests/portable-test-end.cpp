@@ -96,6 +96,26 @@ uos_test_prologue (void)
 }
 #endif
 
+#if defined(OS_USE_SMP_SCHEDULER) && (OS_NCPU > 1)
+extern "C" unsigned
+port_cpu_id (void);
+
+// The main thread may wake on any CPU, but a debugger may serve semihosting
+// on CPU 0 only (the Luckfox Lyra's), or leave another CPU halted after a
+// call (the Raspberry Pi 4's): the verdict is reported from CPU 0.
+static void
+uos_end_on_cpu0 (void)
+{
+  using namespace os::rtos;
+
+  this_thread::thread ().cpu_affinity (1u << 0);
+  while (port_cpu_id () != 0)
+    {
+      this_thread::yield ();
+    }
+}
+#endif
+
 extern "C" int
 __wrap_os_main (int argc, char* argv[])
 {
@@ -113,6 +133,10 @@ __wrap_os_main (int argc, char* argv[])
     }
 
   const int code = __real_os_main (argc, argv);
+
+#if defined(OS_USE_SMP_SCHEDULER) && (OS_NCPU > 1)
+  uos_end_on_cpu0 ();
+#endif
 
   // The test printed through the C library (printf); its buffered output
   // must reach the console before the run ends.

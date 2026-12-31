@@ -31,7 +31,8 @@
  * Copyright (c) 2026 Dan. MIT license.
  */
 
-#if (defined(VF2_SMP_AUTOSTART) || defined(UOS_HARNESS_SUITE)) \
+#if (defined(VF2_SMP_AUTOSTART) || defined(UOS_HARNESS_SUITE) \
+     || defined(VF2_SMP_PORTABLE)) \
     && defined(OS_NCPU) && (OS_NCPU > 1)
 
 #include <cmsis-plus/rtos/os.h>

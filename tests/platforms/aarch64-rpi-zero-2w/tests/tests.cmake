@@ -12,6 +12,10 @@
 # micro-os-plus::devices-usb (board_test_libs below).
 list (APPEND UOS_TESTS_STORAGE usb_test)
 
+# smp-wake-test measures where and how soon a woken thread runs: an emulator
+# with one host thread per CPU does not give those times.
+list (APPEND BOARD_TEST_HWD_ONLY smp-wake-test)
+
 # Per-test -D flags, carried over from the per-test Makefiles.
 function (board_test_defines _app _out)
   set (_d "")

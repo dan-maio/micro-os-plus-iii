@@ -25,6 +25,10 @@ if (NOT TARGET aarch64-rpi4b-usb)
                   "${UOS_DEVICES_BCM283X_ROOT}/drivers/aarch64/src/usb_dwc2.cpp")
 endif ()
 
+# smp-wake-test measures where and how soon a woken thread runs: an emulator
+# with one host thread per CPU does not give those times.
+list (APPEND BOARD_TEST_HWD_ONLY smp-wake-test)
+
 # Per-test -D flags, carried over from the per-test Makefiles.
 function (board_test_defines _app _out)
   set (_d "")

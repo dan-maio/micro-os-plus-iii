@@ -93,7 +93,7 @@ volatile unsigned _port_ctx_pending[OS_NCPU] = {0};
 }}}}
 
 // Secondary-core launch spin-table (indexed by core id): 64-bit entry pointers.
-extern "C" volatile std::uint64_t __smp_spin[OS_NCPU] = {0, 0, 0, 0};
+extern "C" volatile std::uint64_t __smp_spin[OS_NCPU] = {};
 
 extern "C" void port_sys_init(void)
 {

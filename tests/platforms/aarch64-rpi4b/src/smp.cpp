@@ -25,7 +25,7 @@ extern "C" void _start(void);
 extern "C" volatile std::uint32_t _port_core_alive[OS_NCPU];
 
 extern "C" {
-volatile std::uint32_t g_core_stage[OS_NCPU] = {0, 0, 0, 0};
+volatile std::uint32_t g_core_stage[OS_NCPU] = {};
 }
 
 namespace {

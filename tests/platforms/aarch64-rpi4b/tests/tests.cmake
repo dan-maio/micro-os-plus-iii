@@ -9,7 +9,10 @@
 
 # The board tests that use the SD card through µOS++ POSIX I/O and Chan FatFs
 # (the card as /dev/sd, mounted at /sd/ by uos_test_storage_start()).
-list (APPEND UOS_TESTS_STORAGE smp-shapes-test usb_big_test)
+list (APPEND UOS_TESTS_STORAGE smp-shapes-test usb_big_test
+      tutor-16-sd-card-1cpu tutor-16-sd-card-4cpu
+      tutor-19-capstone-1cpu tutor-19-capstone-4cpu
+      tutor-21-network-1cpu tutor-21-network-4cpu)
 
 # The DWC2 USB device driver (micro-os-plus-iii-devices-bcm283x
 # drivers/aarch64/src/usb_dwc2.cpp, its BCM2711 build:
@@ -36,6 +39,28 @@ function (board_test_defines _app _out)
     # page, every page invalid until the test maps a block it allocates
     # (boards/rpi4b/src/mmu.cpp, include/mmu_hi.hpp).
     list (APPEND _d UOS_SMP_MEM_TEST)
+  elseif (_app MATCHES "^tutor-15-")
+    # The tutorial's lesson 15 reads the threads' statistics: the kernel counts
+    # them only when asked to.
+    list (APPEND _d OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES
+                    OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+  elseif (_app MATCHES "^tutor-20-")
+    # The tutorial's lesson 20 uses the kernel's POSIX layer (pthread.h, ...).
+    # The tests compile with a strict -std, so newlib shows the POSIX types
+    # (sigevent, ...) only when asked to.
+    # The minimum stack is the port's own (os-decls.h): the layer's types.h may
+    # be read before it, and would then take 256 for PTHREAD_STACK_MIN.
+    list (APPEND _d OS_INCLUDE_POSIX_LAYER _POSIX_C_SOURCE=200809L _GNU_SOURCE
+                    OS_INTEGER_RTOS_MIN_STACK_SIZE_BYTES=2048)
+  elseif (_app MATCHES "^tutor-(16|19)-")
+    # The tutorial's SD log (tutor/common/sdlog.cpp), compiled only into the
+    # lessons that use the card (UOS_TESTS_STORAGE above).
+    list (APPEND _d TUTOR_SD_LOG)
+    if (_app MATCHES "^tutor-19-")
+      # The capstone's USB gadget: the identity usb_big_test/host/usb_test_host
+      # looks for (the driver's own default, named here for its banner).
+      list (APPEND _d USB_DWC2_VID=0x1d6bu USB_DWC2_PID=0x0104u)
+    endif ()
   endif ()
   set (${_out} "${_d}" PARENT_SCOPE)
 endfunction ()
@@ -47,10 +72,15 @@ endfunction ()
 # validator's board glue in platforms/<P>/src/cmsis-os-validator-support.cpp.
 
 function (board_test_libs _app _out)
-  if (_app STREQUAL "usb_big_test")
+  if (_app STREQUAL "usb_big_test" OR _app MATCHES "^tutor-19-")
     set (${_out} aarch64-rpi4b-usb PARENT_SCOPE)
-  elseif (_app STREQUAL "eth-net" OR _app STREQUAL "eth-tcp-server")
+  elseif (_app STREQUAL "eth-net" OR _app STREQUAL "eth-tcp-server"
+          OR _app MATCHES "^tutor-21-")
     set (${_out} aarch64-rpi4b-eth PARENT_SCOPE)
+  elseif (_app MATCHES "^tutor-20-")
+    # The layer, and its <pthread.h>, <semaphore.h>, <time.h>, ...
+    set (${_out} micro-os-plus::iii-posix-layer
+                 micro-os-plus::iii-posix-layer-standard PARENT_SCOPE)
   else ()
     set (${_out} "" PARENT_SCOPE)
   endif ()
@@ -96,3 +126,37 @@ if (NOT TARGET aarch64-rpi4b-eth)
                               "ETH_TEST_PEER=\"${ETH_TEST_PEER}\""
                               "ETH_TCP_WAIT_S=${ETH_TCP_WAIT_S}")
 endif ()
+
+# -----------------------------------------------------------------------------
+# The tutorial (tutor/README.md). The capstone, lesson 19, is one application
+# of many sources under app/, shared by its 1cpu/ and 4cpu/ versions.
+function (board_test_sources _app _out)
+  set (_s "")
+  if (_app MATCHES "^tutor-19-")
+    file (GLOB_RECURSE _s CONFIGURE_DEPENDS
+          "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tutor/19-capstone/app/*.cpp")
+  elseif (_app MATCHES "^tutor-21-")
+    file (GLOB _s CONFIGURE_DEPENDS
+          "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tutor/21-network/app/*.cpp")
+  endif ()
+  set (${_out} "${_s}" PARENT_SCOPE)
+endfunction ()
+function (board_test_includes _app _out)
+  set (_i "")
+  if (_app MATCHES "^tutor-19-")
+    set (_i "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tutor/19-capstone/app")
+  elseif (_app MATCHES "^tutor-21-")
+    set (_i "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tutor/21-network/app")
+  endif ()
+  set (${_out} "${_i}" PARENT_SCOPE)
+endfunction ()
+
+# A test whose name ends in "-1cpu" is built for one CPU (OS_NCPU 1, no
+# OS_USE_SMP_SCHEDULER): the single-CPU kernel, the other cores never released.
+function (board_test_ncpu _app _out)
+  if (_app MATCHES "-1cpu$")
+    set (${_out} 1 PARENT_SCOPE)
+  else ()
+    set (${_out} "${UOS_BOARD_NCPU}" PARENT_SCOPE)
+  endif ()
+endfunction ()

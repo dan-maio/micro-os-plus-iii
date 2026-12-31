@@ -252,6 +252,11 @@ foreach (_t IN LISTS UOS_TESTS_SOURCES)
   endif ()
   list (APPEND _test_dirs "${CMAKE_SOURCE_DIR}/sources/${_t}")
 endforeach ()
+# The tutorial: tutor/NN-name/{1cpu,4cpu}/ are tests, tutor/common/ their base.
+file (GLOB _tutor_dirs LIST_DIRECTORIES true CONFIGURE_DEPENDS
+      "${_test_dir}/tutor/*/1cpu" "${_test_dir}/tutor/*/4cpu")
+list (APPEND _test_dirs ${_tutor_dirs})
+file (GLOB _tutor_common CONFIGURE_DEPENDS "${_test_dir}/tutor/common/*.cpp")
 set (_apps "")
 foreach (_dir IN LISTS _test_dirs)
   if (NOT IS_DIRECTORY "${_dir}")
@@ -260,6 +265,13 @@ foreach (_dir IN LISTS _test_dirs)
   get_filename_component (_app "${_dir}" NAME)
   if (_app STREQUAL "include" OR _app STREQUAL "src")
     continue ()
+  endif ()
+  set (_tutor_sources "")
+  set (_tutor_includes "")
+  if (_dir MATCHES "/tutor/([^/]+)/([14]cpu)$")
+    set (_app "tutor-${CMAKE_MATCH_1}-${CMAKE_MATCH_2}")
+    set (_tutor_sources ${_tutor_common})
+    set (_tutor_includes "${_test_dir}/tutor/common")
   endif ()
   if ("${_app}" IN_LIST BOARD_TEST_EXCLUDE)
     continue ()
@@ -418,12 +430,12 @@ foreach (_dir IN LISTS _test_dirs)
     uos_add_app (
       "${_app}-${_variant}"
       ${_no_kernel}
-      SOURCES ${_srcs} ${_app_support} ${_variant_sources}
+      SOURCES ${_srcs} ${_app_support} ${_variant_sources} ${_tutor_sources}
       NCPU ${_variant_ncpu}
       LINKER_SCRIPT "${_variant_linker}"
       DEFINES ${_common_defines} ${_app_defines} ${_variant_defines}
       # ${_dir}: the application's own folder, -I. for headers beside it.
-      INCLUDES ${_variant_includes} ${_dir} ${_test_includes}
+      INCLUDES ${_variant_includes} ${_dir} ${_tutor_includes} ${_test_includes}
       LIBRARIES ${_variant_libs}
       OUTPUT_NAME "${_app}-${_variant}"
     )

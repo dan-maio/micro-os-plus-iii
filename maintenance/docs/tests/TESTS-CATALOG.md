@@ -518,6 +518,13 @@ the run (USB, network); their READMEs say what to run.
 
 ## 10. Last verified run
 
+**Hardware, `smp-development-8.1`** (2026-12-31, kernel `c54ae076`, debug
+builds): the Pi 4 B 24/24 and its tutor 42/42; the Zero 2 W 17/17 in AArch64 and
+in AArch32 (without USB and Wi-Fi); the Lyra 15/15 (without the USB and
+`smp_test_int*` tests); the Pico 2 23/23 on its Cortex-M33 and 21/21 on its
+Hazard3 cores; the VisionFive 2 Lite 26/26 without Wi-Fi,
+`smp-test-usb-cdc-file` on a rerun. The Pi 3 B was not run.
+
 **QEMU and host** (2026-11-20, clean rebuild): the full matrix passes —
 AArch32 and AArch64 Pi Zero 2 W / Pi 3 B / Pi 4 B, the QEMU Cortex-M boards,
 `2xcortex-m33`, `pico2-1cpu`, the Pico 2 boards and the POSIX host. The two

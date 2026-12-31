@@ -52,14 +52,14 @@ with OpenOCD only (no GDB). Before each AArch hardware test CTest adds
 
 | Platform (configuration prefix) | Port | Board / machine | CPU | Cores | Cases | Probe |
 |---|---|---|---|---|---|---|
-| `aarch32-rpi-zero-2w` | aarch32 | Raspberry Pi Zero 2 W (BCM2837) | 4× Cortex-A53, AArch32 | 4 | 18 qemu, 18 hwd | `PROBE`: J-Link (default), Olimex, CMSIS-DAP |
-| `aarch32-rpi3b` | aarch32 | Raspberry Pi 3 B (BCM2837) | 4× Cortex-A53, AArch32 | 4 | 16 qemu, 15 hwd | as the Zero 2 W |
-| `aarch32-luckfox-lyra` | aarch32 | Luckfox Lyra B (RK3506) | 3× Cortex-A7 (+ a Cortex-M0 not scheduled) | 3 | 21 hwd | WCH-Link, CMSIS-DAP |
-| `aarch64-rpi-zero-2w` | aarch64 | Raspberry Pi Zero 2 W (BCM2837) | 4× Cortex-A53, ARMv8-A | 4 | 18 qemu, 18 hwd | as the AArch32 Zero 2 W |
-| `aarch64-rpi3b` | aarch64 | Raspberry Pi 3 B (BCM2837) | 4× Cortex-A53, ARMv8-A | 4 | 18 qemu, 17 hwd | as the Zero 2 W, plus Ethernet (§5.3) |
-| `aarch64-rpi4b` | aarch64 | Raspberry Pi 4 B (BCM2711) | 4× Cortex-A72 | 4 | 22 qemu, 22 hwd | CMSIS-DAP |
-| `cortexm-pico2` | cortexm | Raspberry Pi Pico 2 (RP2350) | 2× Cortex-M33 | 2 | 6 qemu, 21 hwd | Raspberry Pi Debug Probe (CMSIS-DAP) |
-| `cortexm-pico2-pizero` | cortexm | Pi-Zero RP2350B, 16 MB flash | 2× Cortex-M33 | 2 | 14 hwd | XV-Link CMSIS-DAP |
+| `aarch32-rpi-zero-2w` | aarch32 | Raspberry Pi Zero 2 W (BCM2837) | 4× Cortex-A53, AArch32 | 4 | 19 qemu, 20 hwd | `PROBE`: J-Link (default), Olimex, CMSIS-DAP |
+| `aarch32-rpi3b` | aarch32 | Raspberry Pi 3 B (BCM2837) | 4× Cortex-A53, AArch32 | 4 | 17 qemu, 17 hwd | as the Zero 2 W |
+| `aarch32-luckfox-lyra` | aarch32 | Luckfox Lyra B (RK3506) | 3× Cortex-A7 (+ a Cortex-M0 not scheduled) | 3 | 23 hwd | WCH-Link, CMSIS-DAP |
+| `aarch64-rpi-zero-2w` | aarch64 | Raspberry Pi Zero 2 W (BCM2837) | 4× Cortex-A53, ARMv8-A | 4 | 19 qemu, 20 hwd | as the AArch32 Zero 2 W |
+| `aarch64-rpi3b` | aarch64 | Raspberry Pi 3 B (BCM2837) | 4× Cortex-A53, ARMv8-A | 4 | 19 qemu, 19 hwd | as the Zero 2 W, plus Ethernet (§5.3) |
+| `aarch64-rpi4b` | aarch64 | Raspberry Pi 4 B (BCM2711) | 4× Cortex-A72 | 4 | 23 qemu, 24 hwd (without the tutor's 42) | CMSIS-DAP |
+| `cortexm-pico2` | cortexm | Raspberry Pi Pico 2 (RP2350) | 2× Cortex-M33 | 2 | 6 qemu, 23 hwd | Raspberry Pi Debug Probe (CMSIS-DAP) |
+| `cortexm-pico2-pizero` | cortexm | Pi-Zero RP2350B, 16 MB flash | 2× Cortex-M33 | 2 | 16 hwd | XV-Link CMSIS-DAP |
 | `cortexm-pico2-rp2350b-psram` | cortexm | WeAct RP2350B, 16 MB flash + 8 MB PSRAM | 2× Cortex-M33 | 2 | 3 qemu, 15 hwd | CMSIS-DAP `c251:f001` |
 | `cortexm-pico` | cortexm | Raspberry Pi Pico (RP2040) | 2× Cortex-M0+ | 2 | 6 qemu, 20 hwd | CMSIS-DAP `2e8a:000c` |
 | `cortexm-nucleof411` | cortexm | ST Nucleo-F411RE | 1× Cortex-M4F | 1 | 4 hwd | on-board ST-Link v2.1 |
@@ -68,7 +68,7 @@ with OpenOCD only (no GDB). Before each AArch hardware test CTest adds
 | `riscv-milkv-duo` | riscv | Milk-V Duo 64 MB (Sophgo CV1800B) | 2× T-Head C906, RV64GC (µOS++ on the main one; the second started by `amp-c906l-test`) | 1 | 21 hwd | Sipeed CMSIS-DAP `d6e7:3507` |
 | `riscv-pico2` | riscv | Raspberry Pi Pico 2 (RP2350) | 2× Hazard3, RV32IMAC | 2 | 21 hwd | Raspberry Pi Debug Probe, the Raspberry Pi OpenOCD |
 | `riscv-pico2-rp2350b-psram` | riscv | WeAct RP2350B, 16 MB flash + 8 MB PSRAM | 2× Hazard3, RV32IMAC | 2 | 18 hwd, 3 hwd-manual | CMSIS-DAP `c251:f001`, the Raspberry Pi OpenOCD |
-| `riscv-visionfive2-lite` | riscv | StarFive VisionFive 2 Lite (JH-7110S) | 4× SiFive U74, RV64GC | 4 | 26 hwd (24 without the Wi-Fi firmware file) | DAPLink or Pico probe |
+| `riscv-visionfive2-lite` | riscv | StarFive VisionFive 2 Lite (JH-7110S) | 4× SiFive U74, RV64GC | 4 | 28 hwd (26 without the Wi-Fi firmware file) | DAPLink or Pico probe |
 | `riscv-mangopi-mq-pro` | riscv | MangoPi MQ-Pro (Allwinner D1) | 1× T-Head C906, RV64GC | 1 | 18 hwd (16 without the Wi-Fi firmware file) | none: `xfel` (USB FEL) |
 | `riscv-ch32v307-evt` | riscv | WCH CH32V307V-EVT | 1× QingKe V4F, RV32IMAFC | 1 | 10 hwd | WCH-LinkE, the WCH OpenOCD |
 | `riscv-esp32c6-weact` | riscv | WeAct Studio ESP32-C6-A (Espressif ESP32-C6; device package `micro-os-plus-iii-devices-esp32`) | 1× HP core, RV32IMAC | 1 | 20 hwd | the chip's USB Serial/JTAG, Espressif's OpenOCD |
@@ -141,7 +141,8 @@ platform's start-up and the common end, which prints the `RESULT:` line from
 
 The same applies to the **portable tests** (`smp_test0` … `smp_test4`,
 `smp-mat-test`, `smp-mat-sdcard-test`, `smp-num-test`, `smp-pipeline-test`,
-`smp-pro-cons-test`, `sd_test`, `clock-test`): one copy in
+`smp-pro-cons-test`, `sd_test`, `clock-test`, `smp-wake-test`,
+`smp-cpu-online-test`): one copy in
 `tests/sources/<test>/`, `os_main()` only, run by every platform that lists
 it (§5, §6, §8).
 
@@ -194,7 +195,8 @@ The four (port, board) pairs run the same tests: the portable ones from
 `tests/sources/` and `usb_test` from the platform's `tests/`
 (`tests/platforms/<arch>-rpi-zero-2w/` and `<arch>-rpi3b/`). The Pi 3 B
 platforms use the Zero 2 W's board code with `BOARD_RPI3B`. Every test is
-built twice, `-qemu` and `-hwd`, except as noted.
+built twice, `-qemu` and `-hwd`, except as noted (`smp-wake-test` is `-hwd`
+only: an emulator does not give its times).
 
 | Test | What it does | Mode |
 |---|---|---|
@@ -211,6 +213,8 @@ built twice, `-qemu` and `-hwd`, except as noted.
 | `sd_test` | SD card through µOS++ POSIX I/O and Chan FatFs (`/sd/`): reads a host-written seed file and writes files of its own under `/sd/tests/`; the boot card is never formatted. Under QEMU a fresh card image per run, seeded by the host. | SMP 4 |
 | `usb_test` | DWC2 USB gadget file transfer: a host tool sends files over bulk OUT, stored to the SD card and hex-dumped to the UART and semihosting, with unpinned workers keeping every core busy. | SMP 4 |
 | `clock-test` | The kernel's clocks against the BCM2837 System Timer: 5000 ticks of `sysclock` and `hrclock` keep its time; `hrclock.sleep_until (now () + 100 ms)` lasts 100 ms on cores 0 and 1, each woken promptly after core 0's tick. Guards the 2026-10-22 clock fixes. | SMP 4 |
+| `smp-wake-test` | Where and how soon a woken thread runs: with idle cores it goes to one of them, not to the clock's; two threads woken together both start at once; a thread allowed on one core always wakes there; with every core busy it preempts one. `-hwd` only. | SMP 4 |
+| `smp-cpu-online-test` | Every core but the clock's leaves the scheduler under load and comes back (`scheduler::cpu_online()`): offline it runs only its idle thread, and a thread pinned to it waits. | SMP 4 |
 | `rtos-apis`, `mutex-stress`, `cmsis-os-validator` | The harness suites (§4). | SMP 4 |
 
 **Exception**: `usb_test` has **no `-hwd` case on the Pi 3 B**, only `-qemu`. The
@@ -264,7 +268,7 @@ plus its own board tests. Every test is built `-qemu` (`raspi4b`) and `-hwd`.
 
 | Test | What it does | Mode |
 |---|---|---|
-| the portable tests and suites | as in §5: `smp_test0` … `smp_test4`, `smp-mat-test`, `smp-mat-sdcard-test`, `smp-num-test`, `smp-pipeline-test`, `smp-pro-cons-test`, `sd_test`, `clock-test`, `rtos-apis`, `mutex-stress`, `cmsis-os-validator` | SMP 4 |
+| the portable tests and suites | as in §5: `smp_test0` … `smp_test4`, `smp-mat-test`, `smp-mat-sdcard-test`, `smp-num-test`, `smp-pipeline-test`, `smp-pro-cons-test`, `sd_test`, `clock-test`, `smp-wake-test`, `smp-cpu-online-test`, `rtos-apis`, `mutex-stress`, `cmsis-os-validator` | SMP 4 |
 | `smp_mem_test` | 20 threads, 5 pinned per core, allocate, write, read back and free blocks of up to 512 MB from the RAM above the first GB at the same time ("over memory" is part of the run). | SMP 4 |
 | `smp_mem_inter_test` | `smp_mem_test` plus inter-thread traffic: each block filled by its owner, modified by the next thread in a ring, checked again by the owner (CRC-32). | SMP 4 |
 | `smp-list-storage-test` | A generic intrusive list with its nodes on a thread's stack, in the data segment and on the heap, shared by threads on all four cores. | SMP 4 |
@@ -301,12 +305,13 @@ board's firmware MAC address needs the bcm2837 mailbox fix of
 ## 6. AArch32 — Luckfox Lyra B (RK3506)
 
 `tests/platforms/aarch32-luckfox-lyra/`. Hardware only: the board declares no
-QEMU linker script. 21 tests, all `-hwd`, all SMP 3.
+QEMU linker script. 23 tests, all `-hwd`, all SMP 3.
 
 | Test | What it does |
 |---|---|
 | `smp_test0` … `smp_test4` | The same bring-up, ping-pong, lock-coherency, message-queue and load-balancing tests as on the Pis (§5), on three cores. |
 | `smp-mat-test`, `smp-mat-sdcard-test`, `smp-num-test`, `smp-pipeline-test`, `smp-pro-cons-test`, `sd_test` | As on the Pis (§5), on the Lyra's SD card controller (DW-MMC). |
+| `smp-wake-test`, `smp-cpu-online-test` | As on the Pis (§5), on three cores. |
 | `smp_test5` | Three pinned threads: an SD card thread on core 0 (FatFs mount, formatting FAT32 if none), an LED blinker on core 1 and a logger on core 2. |
 | `smp_test6` | USB-to-UART logger on three cores: a DWC2 gadget task, a heartbeat logger and an LED task; driven from the host with `usb_test_host`. |
 | `smp_test7` | USB vendor gadget receives a file, the SD task writes it as `received.dat`, then asks on the UART whether to delete it; the LED reflects the answer. |
@@ -348,6 +353,8 @@ Three boards on the same silicon (2× Cortex-M33): `pico2`, `pico2-pizero` and
 | `smp-test5` | First peripheral interrupt: UART0 TX IRQ serviced on core 1, draining a ring filled by core 0. | SMP 2 | hwd | hwd | hwd |
 | `clock-test` | The kernel's clocks against TIMER0 on both cores: sysclock and hrclock keep its time, `hrclock.sleep_until (now () + 100 ms)` lasts 100 ms. Guards the 2026-10-22 fixes (hrclock's units and origin, the tick caught up from TIMER0). | SMP 2 | hwd | — | — |
 | `smp-mat-test` | Parallel block solver (N = 100, B = 50) on two cores. On `pico2-rp2350b-psram` its data lives in PSRAM. | SMP 2 | hwd | hwd | hwd |
+| `smp-wake-test` | Where and how soon a woken thread runs: with idle cores it goes to one of them, not to the clock's; two threads woken together both start at once; a thread allowed on one core always wakes there; with every core busy it preempts one. The portable test (§5), core 1 started by `board-tests/cortexm/rp2350-smp-start.hpp`. | SMP 2 | hwd | hwd | — |
+| `smp-cpu-online-test` | Every core but the clock's leaves the scheduler under load and comes back (`scheduler::cpu_online()`): offline it runs only its idle thread, and a thread pinned to it waits. The portable test (§5), started the same way. | SMP 2 | hwd | hwd | — |
 | `smp-test-usb-cdc-acm` | USB CDC-ACM virtual serial port: echoes what the host types, mirrored on the UART. | SMP 2 | hwd | hwd | — |
 | `smp-test-usb-hid` | USB HID keyboard forwarding; keystrokes printed on the UART. | SMP 2 | hwd | hwd | — |
 | `psram-exec` | Bare SRAM supervisor that copies two apps into PSRAM and switches between them on a key press. | bare | — | hwd | — |
@@ -437,7 +444,7 @@ The other RISC-V boards, `hwd` images only (the tests are each platform's
 |---|---|---|
 | `riscv-pico2` | `exc-test`, `sc-test-ko`, `smp-mat-test`, `smp-mat-test-ram`, `smp-test0` … `smp-test5`, `smp-test-ko`, `smp-test-nested`, `smp-test-usb-cdc-acm`, `smp-test-usb-hid`; suites `fp-switch`, `mutex-stress`, `rtos-apis`, `cmsis-os-validator` and their `-ram` variants | the Cortex-M Pico 2's tests on the Hazard3 harts; `smp-test0` has no kernel; `-ram`: run from SRAM; the suites on one hart |
 | `riscv-pico2-rp2350b-psram` | `exc-test`, `psram-exec`, `sc-test-ko`, `smp-mat-test` (and `_200`, `_250`), `smp-test0` … `smp-test5`, `smp-test-ko`, `smp-test-nested`, `smp-test-nested-clock` (and `_200`, `_250`), `smp-test-xip`, `smp-test-xip-core1park`, `smp-test-xip-fs`; suite `fp-switch` | the Pico 2's code; data in the PSRAM, the clock table, the flat file system |
-| `riscv-visionfive2-lite` | the Duo's portable set, `emmc-probe`, `emmc-fs-test`, `smp-test2`, the USB tests (`smp-test-usb-cdc-acm`, `-cdc-file`, `-cdc-file-fs`, `-cdc-net`), `smp-net-ram-disk`, `smp-wifi`, `vf2-wifi-ram-disk`; the six suites | every image on the four U74 (the suites: the platform's start-up starts CPUs 1..3) |
+| `riscv-visionfive2-lite` | the Duo's portable set, `emmc-probe`, `emmc-fs-test`, `smp-test2`, the portable `smp-wake-test` and `smp-cpu-online-test` (§5), the USB tests (`smp-test-usb-cdc-acm`, `-cdc-file`, `-cdc-file-fs`, `-cdc-net`), `smp-net-ram-disk`, `smp-wifi`, `vf2-wifi-ram-disk`; the six suites | every image on the four U74 (the suites: the platform's start-up starts CPUs 1..3) |
 | `riscv-mangopi-mq-pro` | the Duo's portable set (not `semihosting-test`: no debugger), `wifi-net`, `wifi-ram-disk`; the six suites | ended through the board's `hw_result` (RESULT on UART0, reset into FEL) |
 | `riscv-ch32v307-evt` | `board-basics` (no kernel), `pfic-test`, `smp-test1`, `usb-cdc-stream`; the six suites | the port's PFIC path |
 | `riscv-esp32c6-weact` | `board-basics` (no kernel), the Duo's generic set (`clock-catchup`, `clock-test`, `exc-test`, `mos-test1`, `mutex-ceiling-test`, `sc-test-ko`, `semihosting-test`, `smp_test0`, `smp-test1`), `smp-mat-test`, `wifi-scan`, `wifi-echo`, `fs-test`; the six suites | the chip support, the Wi-Fi adapter and the ESP-IDF files are the device package's; the board's `README.md` |

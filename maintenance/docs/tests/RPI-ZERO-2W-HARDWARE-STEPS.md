@@ -77,8 +77,8 @@ The programs for the board are the files ending in `-hwd`, in
 `$BUILD/aarch32-rpi-zero-2w-cmake-gcc-debug/platform-bin/port-tests/test/`
 (or `aarch64-...`). The tests are: `smp_test0` … `smp_test4`,
 `smp-mat-test`, `smp-mat-sdcard-test`, `smp-num-test`, `smp-pipeline-test`,
-`smp-pro-cons-test`, `sd_test`, `clock-test`, `usb_test`, `wifi-net`,
-`wifi-tcp-server`, `cmsis-os-validator`, `mutex-stress`, `rtos-apis`.
+`smp-pro-cons-test`, `sd_test`, `clock-test`, `smp-wake-test`,
+`smp-cpu-online-test`, `usb_test`, `wifi-net`, `wifi-tcp-server`, `cmsis-os-validator`, `mutex-stress`, `rtos-apis`.
 
 ---
 

@@ -12,6 +12,10 @@ ports `micro-os-plus-iii-aarch32`, `-aarch64`, `-cortexm`, `-posix-arch`,
 `-rk3506`, `-rp2xxx`, `-stm32f4`, `-storage`, all in `~/Work_SMP`. Date:
 2026-11-30.
 
+**Added since,** and not in the tables below: `smp-wake-test` and
+`smp-cpu-online-test` (2026-12-31), see [`TESTS-CATALOG.md`](TESTS-CATALOG.md)
+§5, and the Pi 4 B's tutor.
+
 **How this list was made.** It is not copied from another document. Every one of
 the 32 platforms in `tests/platforms/` was **configured** (CMake only: nothing
 was built and nothing was run) with its `-cmake-gcc-debug` configuration

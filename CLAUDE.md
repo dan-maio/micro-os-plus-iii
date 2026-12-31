@@ -224,7 +224,8 @@ The board tests' guide is `docs/tests/TESTS-DEVELOPER-GUIDE.md`.
 - the SMP fork's portable tests (`os_main()` only, run by every board
   platform that lists them): `smp_test0` … `smp_test4`, `smp-mat-test`,
   `smp-mat-sdcard-test`, `smp-num-test`, `smp-pipeline-test`,
-  `smp-pro-cons-test`, `sd_test`, `clock-test`
+  `smp-pro-cons-test`, `sd_test`, `clock-test`, `smp-wake-test` (boards
+  only), `smp-cpu-online-test`
 
 `tests/deprecated/` is old material and is not built.
 

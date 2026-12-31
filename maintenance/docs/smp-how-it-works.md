@@ -562,6 +562,15 @@ clock lists, and any shared field read or written by more than one core.
 On exit it decrements the depth, releases the lock when the depth reaches
 zero, and restores the saved DAIF/CPSR/PRIMASK/signal mask.
 
+Its counterpart, `interrupts::uncritical_section`, unmasks the interrupts for a
+moment inside a critical section; `message_queue` uses it while it copies a
+received message. Called from an interrupt handler it must not let a second
+handler run inside the first: the second would take the next message before the
+first one is delivered. On Cortex-M the NVIC sees to it, for handlers of the
+same priority. The handlers of the AArch32 and AArch64 ports do not nest, so
+there the interrupts stay masked when the caller is already in a handler (since
+2026-12-31; before, the messages could arrive out of order).
+
 ### `scheduler::critical_section` (the application's scheduler lock)
 
 Stops **this core** from switching threads. It does not, by itself, protect
@@ -829,20 +838,31 @@ There are three preemption paths:
 | Current core, wake-up of a higher-priority thread | `resume()` calls `reschedule()`; the new thread runs before the waker continues | Immediate |
 | Another core, thread made ready | No synchronous remote preemption; the target's tick/IPI picks it up | ≤ 1 tick, or an IPI if the kernel sends one |
 
-The kernel sends an IPI in two places:
+The kernel sends an IPI in two functions:
 
-- `thread::resume()` — if the waking CPU is **not** in the woken thread's
-  affinity mask, it sends an IPI to the first allowed CPU, so the thread does
-  not wait a full tick for a core it can actually use;
+- `thread::resume()` — if another online CPU of the woken thread's affinity
+  mask is idle, that CPU gets the IPI and takes the thread, and the waking CPU
+  goes on with its own. Otherwise the waking CPU reschedules, and if it is
+  **not** in the affinity mask, the first allowed online CPU gets an IPI, so the
+  thread does not wait a full tick for a core it can actually use;
 - `thread::kill()` — when the thread to be destroyed is current on another
   CPU, it marks the thread `suspended` under the kernel lock and sends an IPI
   to that CPU so its switch will leave the thread off the ready list.
 
-A woken thread whose affinity includes the waker runs on the waker's core
-immediately if it has higher priority. A woken thread with default affinity
-and no higher priority stays in the ready list; another core that goes idle
-will pick it up. That is the whole of the load-balancing mechanism: **idle
-cores steal from the global ready list; running cores are never migrated.**
+So a woken thread goes to an idle core first. This matters most for timeouts:
+they all expire on the CPU that runs the clock, and without this rule every
+thread woken from a sleep ran there. With no other core idle, a woken thread
+whose affinity includes the waker runs on the waker's core immediately if it
+has higher priority; with no higher priority it stays in the ready list, and
+another core that goes idle will pick it up. The idle test is a hint, read
+without the lock: a core that turned busy meanwhile finds the list empty, or
+switches by priority. That is the whole of the load-balancing mechanism: **a
+woken thread goes to an idle core, and idle cores steal from the global ready
+list; running threads are never migrated.**
+
+An application must therefore not assume that a thread, `main` included, wakes
+on the core where it went to sleep; a thread that needs a given core sets its
+affinity.
 
 ## 6.4 A switch requested under a lock
 
@@ -1193,9 +1213,9 @@ epilogue as the timer path calls `port_switch_stacks()` if the core is not
 locked and does not own the kernel spinlock. The IPI therefore costs one
 interrupt entry plus one scheduling decision, not a separate mechanism.
 
-The kernel sends an IPI in exactly two situations (section 6.3): a wake-up
-whose target affinity excludes the waker, and `kill()` of a thread current on
-another CPU. There is no periodic "reschedule everyone" broadcast; a busy
+The kernel sends an IPI in three situations (section 6.3): a wake-up while
+another allowed core is idle, a wake-up whose target affinity excludes the
+waker, and `kill()` of a thread current on another CPU. There is no periodic "reschedule everyone" broadcast; a busy
 core is preempted by its own tick.
 
 ---
@@ -1582,6 +1602,8 @@ If those three are right, the rest is board plumbing.
 | `smp-shapes-test` | Polymorphic intrusive list of heap objects shared by all cores; virtual destructors and a base-class magic word detect use-after-free |
 | `mutex-stress`, `rtos-apis`, `cmsis-os-validator` | API conformance and stress, including SMP thread control |
 | `clock-test` | Ticks, high-resolution clock, sleep accuracy across cores |
+| `smp-wake-test` | A woken thread goes to an idle core and starts at once; affinity is kept; with every core busy it preempts one. Boards only |
+| `smp-cpu-online-test` | A core leaves the scheduler under load and comes back (`scheduler::cpu_online()`) |
 
 The names above are the AArch spelling; the Cortex-M port uses hyphens
 (`smp-test2`) and has extra USB tests. The AArch32 and AArch64 test trees are
@@ -1649,8 +1671,12 @@ before any workload runs.
 No design is free. These are the deliberate limits of this one.
 
 1. **Static core count.** `OS_NCPU` is a compile-time constant and the
-   arrays are sized from it. There is no CPU hot-plug; a core that never
-   starts simply never runs anything, and a thread pinned to it never runs.
+   arrays are sized from it. A core that never starts simply never runs
+   anything, and a thread pinned to it never runs. A started core can leave the
+   scheduler and come back: after `scheduler::cpu_online (cpu, false)` it runs
+   only its own idle thread, from its next switch, and its thread goes back to
+   the ready list; no thread's affinity changes, so a thread pinned to it waits
+   until `cpu_online (cpu, true)`.
 2. **One global ready list and one kernel lock.** Every scheduling decision,
    every list insertion, every object operation takes the same lock. On two
    to four cores this is cheap and simple; on many cores it is a
@@ -1854,6 +1880,7 @@ uses `pthread_create`. The order of steps 1, 3, 5 and 6 is the same.
 
 ## When an IPI is sent
 
+- a thread is woken and another core it may run on is idle;
 - a woken thread is not allowed on the waking core (affinity mismatch);
 - a thread running on another core is being killed.
 

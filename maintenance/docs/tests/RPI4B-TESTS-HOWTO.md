@@ -45,10 +45,11 @@ port and the device packages `micro-os-plus-iii-devices-bcm283x` and
 - `-qemu` runs in QEMU (`raspi4b`); needs no board.
 - `-hwd` runs on the board: OpenOCD over the CMSIS-DAP JTAG probe, with no GDB.
 
-**Tests (22):** `smp_test0` … `smp_test4`, `smp-mat-test`,
+**Tests (24):** `smp_test0` … `smp_test4`, `smp-mat-test`,
 `smp-mat-sdcard-test`, `smp-num-test`, `smp-pipeline-test`,
-`smp-pro-cons-test`, `sd_test`, `clock-test`, `cmsis-os-validator`,
-`mutex-stress`, `rtos-apis` (portable), and the board's own `smp_mem_test`,
+`smp-pro-cons-test`, `sd_test`, `clock-test`, `smp-wake-test` (`-hwd` only),
+`smp-cpu-online-test`, `cmsis-os-validator`, `mutex-stress`, `rtos-apis`
+(portable), and the board's own `smp_mem_test`,
 `smp_mem_inter_test`, `smp-list-storage-test`, `smp-shapes-test`, `eth-net`,
 `eth-tcp-server`, `usb_big_test`.
 

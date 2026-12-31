@@ -366,7 +366,9 @@ each port's own `test/CMakeLists.txt`). It reads what the platform set
   secondary cores, then `os_main()`) and the common end
   (`board-tests/portable-test-end.cpp`, or `board-tests/cortexm/test-end.cpp`
   on Cortex-M): it prints `RESULT: PASS|FAIL` from `os_main()`'s return
-  value and ends the run;
+  value and ends the run. Under SMP, `portable-test-end.cpp` first moves the
+  main thread to CPU 0: it may have woken on another CPU, whose semihosting
+  the debugger may not serve;
 - **the suites** (`UOS_TESTS_SUITES`) — from their `test::<suite>`
   libraries, on the platform's start-up, with what upstream's platforms link
   them with (`rtos-apis`: Chan FatFs; `cmsis-os-validator`: the Arm
@@ -475,7 +477,9 @@ script; the test's semihosting `SYS_EXIT` ends OpenOCD.
   each test, `cmake/uos-hwd-reset.cmake` resets them in its own OpenOCD
   session (the Pi's PM watchdog, the RK3506 global reset), waits for them to
   boot, and runs as a CTest fixture (`<test>-hwd-reset`); if it cannot reach
-  the board, the test is not run.
+  the board, the test is not run. On the AArch64 boards (`pc-first`),
+  `uos-hwd.tcl` also resumes a core that OpenOCD left halted
+  after a semihosting call it had served.
 - **Cortex-M boards** (`uos_tests_add_openocd`): the board's commands, from
   its `CMakeLists.txt`: program the flash, reset, enable semihosting, run;
   the `-ram` tests load into SRAM and start core 0 from the image's vector

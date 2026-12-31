@@ -114,6 +114,12 @@ function (uos_tests_add_qemu)
             -semihosting-config enable=on,target=native ${_drive} ${_boot}
   )
   uos_tests_timeout ("${_a_APP}" _timeout)
+  # The pipeline runs for 30 s. QEMU 9.2.4 now and then misses its own timer
+  # wake-up there, with every core idle, and the run never ends: fail it soon
+  # rather than after the table's budget, which stays for the boards.
+  if (_a_APP STREQUAL "smp-pipeline-test")
+    set (_timeout 120)
+  endif ()
   set_tests_properties ("${_a_NAME}" PROPERTIES
     LABELS "qemu" TIMEOUT ${_timeout} ${UOS_TESTS_RESULT_PROPERTIES})
   if (_fixture)

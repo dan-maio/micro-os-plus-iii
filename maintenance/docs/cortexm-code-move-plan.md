@@ -154,8 +154,8 @@ a comment at its beginning says so. A port without its own handlers, because the
 device supplies them, has an `exception-handlers.h` with only a comment.
 
 This was tried with copies of the first two files and of `trace-itm.cpp`, for
-QEMU Cortex-M0, M7F, and M33: the generated code is identical. `trace-itm.cpp`
-was compared only in release builds, for the M7F, the M33, and the STM32F411RE.
+QEMU Cortex-M0, M7, and M33: the generated code is identical. `trace-itm.cpp`
+was compared only in release builds, for the M7, the M33, and the STM32F411RE.
 
 Besides the stable lists of files, the advantages are:
 
@@ -605,7 +605,7 @@ Each port shows what is missing from the core in two stages:
 
 - it starts, prints a message with semihosting, and exits: this checks the
   startup part of the contract, and semihosting;
-- it passes `rtos-apis` and `unit` on QEMU: this checks the part used by the
+- it passes `rtos-apis` and the `unit-*` tests on QEMU: this checks the part used by the
   scheduler, that is, the contexts, the critical sections, the interrupts, and
   the clock.
 

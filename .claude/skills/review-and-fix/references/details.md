@@ -54,8 +54,9 @@ scheduler lock; prefer that to timing.
   lock); state that they pass with the old code too.
 
 Helper threads and their argument structs go in the anonymous namespace
-at the top of `test-rtos.cpp` (wrap padded structs in
-`#pragma GCC diagnostic ignored "-Wpadded"`).
+of the test file (wrap padded structs in
+`#pragma GCC diagnostic ignored "-Wpadded"`); those shared by several
+files go in `src/support.cpp`.
 
 ## 2. Negative checks and binary comparisons
 
@@ -66,14 +67,13 @@ S=<scratchpad>
 cp src/rtos/<file>.cpp $S/<file>.cpp.fixed
 git show HEAD:src/rtos/<file>.cpp > src/rtos/<file>.cpp   # or the previous fix
 xpm run build --config synthetic-posix-cmake-clang-debug -C tests
-./tests/build/synthetic-posix-cmake-clang-debug/platform-bin/unit-test | grep <marker>
+./tests/build/synthetic-posix-cmake-clang-debug/unit-cpp-api-test --filter='<test case>'
 cp $S/<file>.cpp.fixed src/rtos/<file>.cpp
 ```
 
-If one early failure returns and hides later cases, temporarily replace
-`return 1;` with `(void) test_name;` inside the new block (a bare `;`
-trips `-Wextra-semi-stmt`), then restore the test file from the
-scratchpad copy.
+Use the program which has the new test case. A failed `expect()` does
+not stop the run, so the later cases are reported too; a failed
+`require()` ends only its own test case.
 
 Binary comparison for no-behaviour-change refactors: run
 `scripts/hash-builds.sh <tests-folder> <out-file>` before and after

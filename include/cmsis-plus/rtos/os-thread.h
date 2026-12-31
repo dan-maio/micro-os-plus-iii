@@ -2277,8 +2277,10 @@ namespace os
        * Called once for each thread which ends or is killed, with the
        * scheduler locked, before the thread object can be used for another
        * thread; it may run in the context of another thread, and must not
-       * block. The definition of the core is weak and does nothing; the
-       * POSIX layer defines it, to release what it keeps for the thread.
+       * block. The context and the stack of the thread are destroyed only
+       * after it returns, so it can use the objects which are on the stack.
+       * The definition of the core is weak and does nothing; the POSIX
+       * layer defines it, to release what it keeps for the thread.
        */
       void
       thread_destroy_hook (thread& th);

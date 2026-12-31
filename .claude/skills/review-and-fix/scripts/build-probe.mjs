@@ -18,10 +18,10 @@
 // application configuration, and the platform files. The probe therefore
 // reuses a configured and built test folder (for example
 // `tests/build/synthetic-posix-cmake-clang-debug`): it is compiled with the
-// flags of the `unit` test (`sources/unit/src/test-rtos.cpp` of the
-// `micro-os-plus-iii-tests-sources` package, which includes the `unit`
-// `os-app-config.h`), and linked with all the objects of `unit-test`,
-// except those of the `unit` test itself. The probe defines `os_main()`.
+// flags of the `unit-cpp-api` test (`sources/unit-cpp-api/src/main.cpp`
+// of the `micro-os-plus-iii-tests-sources` package, which includes its
+// `os-app-config.h`), and linked with all the objects of
+// `unit-cpp-api-test`, except those of the test itself. The probe defines `os_main()`.
 //
 // The warnings are reported but are not errors (`-Wno-error`), since the
 // test builds use `-Weverything -Werror` with clang.
@@ -100,22 +100,22 @@ const compileCommands = JSON.parse(
   readFileSync(path.join(buildFolderPath, 'compile_commands.json'), 'utf8')
 )
 const unitEntry = compileCommands.find((entry) =>
-  entry.file.endsWith('sources/unit/src/test-rtos.cpp')
+  entry.file.endsWith('sources/unit-cpp-api/src/main.cpp')
 )
 if (!unitEntry) {
-  console.error('Error: the build folder has no unit test.')
+  console.error('Error: the build folder has no unit-cpp-api test.')
   process.exit(1)
 }
 const compileCommand = unitEntry.command.replace(/ -o \S+ -c \S+$/, '')
 const compiler = compileCommand.split(' ')[0]
 
-// The link flags of `unit-test`, from `build.ninja`.
+// The link flags of `unit-cpp-api-test`, from `build.ninja`.
 const ninja = readFileSync(path.join(buildFolderPath, 'build.ninja'), 'utf8')
 const linkBlock = ninja.match(
-  /^build platform-bin\/unit-test(\.elf)?:[^\n]*\n(?: {2}\w+ = [^\n]*\n)*/m
+  /^build platform-bin\/unit-cpp-api-test(\.elf)?:[^\n]*\n(?: {2}\w+ = [^\n]*\n)*/m
 )
 if (!linkBlock) {
-  console.error('Error: no link step for unit-test in build.ninja.')
+  console.error('Error: no link step for unit-cpp-api-test in build.ninja.')
   process.exit(1)
 }
 const isElf = linkBlock[1] === '.elf'
@@ -134,15 +134,15 @@ const linkLibraries = [
   linkVariable('LINK_LIBRARIES'),
 ].join(' ')
 
-// The objects of `unit-test`, except those of the unit test sources.
-const objectsFolderPath = 'platform-bin/CMakeFiles/unit-test.dir'
+// The objects of `unit-cpp-api-test`, except those of the unit test sources.
+const objectsFolderPath = 'platform-bin/CMakeFiles/unit-cpp-api-test.dir'
 const objectFilePaths = readdirSync(
   path.join(buildFolderPath, objectsFolderPath),
   { recursive: true }
 )
   // `.o` natively, `.obj` with the cross toolchains.
   .filter((name) => /\.o(bj)?$/.test(name))
-  .filter((name) => !name.includes(path.join('sources', 'unit')))
+  .filter((name) => !name.includes(path.join('sources', 'unit-cpp-api')))
   .map((name) => path.join(objectsFolderPath, name))
 
 const outputFilePath =
@@ -166,20 +166,20 @@ if (!isElf) {
   process.exit(0)
 }
 
-// On QEMU, run it as CTest runs `unit-test`.
+// On QEMU, run it as CTest runs `unit-cpp-api-test`.
 const ctestFile = readdirSync(buildFolderPath, { recursive: true })
   .filter((name) => name.endsWith('CTestTestfile.cmake'))
   .map((name) => readFileSync(path.join(buildFolderPath, name), 'utf8'))
   .join('\n')
-const testMatch = ctestFile.match(/add_test\(\[=\[unit-test\]=\] (.*)\)/)
+const testMatch = ctestFile.match(/add_test\(\[=\[unit-cpp-api-test\]=\] (.*)\)/)
 if (!testMatch) {
-  console.error('Error: no unit-test in the CTest files.')
+  console.error('Error: no unit-cpp-api-test in the CTest files.')
   process.exit(1)
 }
 const qemuArgs = [...testMatch[1].matchAll(/"([^"]*)"/g)].map((match) =>
   match[1]
-    .replace('unit-test.elf', outputFilePath)
-    .replace('arg=unit-test', 'arg=probe')
+    .replace('unit-cpp-api-test.elf', outputFilePath)
+    .replace('arg=unit-cpp-api-test', 'arg=probe')
 )
 run(
   `PATH="${path.join(buildFolderPath, 'xpacks', '.bin')}:$PATH" ` +

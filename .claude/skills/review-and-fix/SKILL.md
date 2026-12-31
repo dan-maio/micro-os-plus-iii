@@ -80,9 +80,10 @@ Do not just repeat the suggestion of the report; re-derive it.
    `in_handler_mode()` checks, British English, "folder" not
    "directory", the µOS++ licence header in new files, and the
    portability rule.
-2. Add the tests to the `unit` test of the tests package
-   (`sources/unit/src/`, in the suite `tests/sources/sources/unit/src/`;
-   a separate repository, so a separate commit);
+2. Add the tests to the µTest++ program of the API concerned, in the
+   tests package (`unit-cpp-api`, `unit-c-api`, `unit-posix-layer`, or
+   `unit-posix-io`, in the suite `tests/sources/sources/`; a separate
+   repository, so a separate commit);
    `rtos-apis` only checks that the API calls are present.
 3. **Negative check**: show that the new test fails without the fix
    (see `references/details.md`). If the test passes without the fix,

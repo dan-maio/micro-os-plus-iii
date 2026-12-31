@@ -126,8 +126,8 @@ Check these in every change (they come from `CLAUDE.md`):
 
 ## Tests
 
-- A behaviour change or a fix needs a test in the `unit` test of the
-  tests package (`sources/unit/src/`); `rtos-apis` only checks that the
+- A behaviour change or a fix needs a test in one of the `unit-*` tests
+  of the tests package (`sources/unit-*/src/`); `rtos-apis` only checks that the
   API calls exist and compile, so a functional check there is a
   finding.
 - A test that passes also without the fix tests nothing; ask how the

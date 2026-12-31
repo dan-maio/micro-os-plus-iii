@@ -27,7 +27,7 @@ TMP=$(mktemp -t hash-builds)
 
 for c in synthetic-posix-cmake-clang-release \
   qemu-cortex-m0-cmake-gcc-release qemu-cortex-m3-cmake-gcc-release \
-  qemu-cortex-m4f-cmake-gcc-release qemu-cortex-m7f-cmake-gcc-release; do
+  qemu-cortex-m4-cmake-gcc-release qemu-cortex-m7-cmake-gcc-release; do
   (cd "$T" && xpm run build --config $c > /dev/null 2>&1) \
     || { echo "$c BUILD-FAIL" >> "$OUT"; continue; }
   for f in "$T"/build/$c/platform-bin/*-test "$T"/build/$c/platform-bin/*-test.elf; do

@@ -1728,6 +1728,9 @@ namespace os
         // ----- Exit critical section ----------------------------------------
       }
 
+      // Before the context and the stack are destroyed, see `kill()`.
+      internal::thread_destroy_hook (*this);
+
 #if defined(OS_HAS_PORT_CONTEXT_DESTROY)
       port::context::destroy (&context_);
 #endif
@@ -1814,8 +1817,6 @@ namespace os
 #if defined(OS_TRACE_RTOS_THREAD)
       trace::printf ("%s() @%p %s\n", __func__, this, name ());
 #endif
-
-      internal::thread_destroy_hook (*this);
 
       internal_check_stack_ ();
 
@@ -2106,6 +2107,12 @@ namespace os
 
         func_ = nullptr;
         func_args_ = nullptr;
+
+        // The hook may use objects which are on the stack of the thread, so
+        // it must run while the stack is intact: `port::context::destroy()`
+        // may write to it (on the synthetic POSIX port, the host thread
+        // ends on it), and `internal_destroy_()` may deallocate it.
+        internal::thread_destroy_hook (*this);
 
 #if defined(OS_HAS_PORT_CONTEXT_DESTROY)
         port::context::destroy (&context_);

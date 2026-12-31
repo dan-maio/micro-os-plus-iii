@@ -489,7 +489,7 @@ debug and release builds, with GCC 11 and 15.
    the first thread, and the direct `port_switch`.
 3. **Interrupts**: the trap entry, the tick, the switch at the exit of a
    handler, and the high resolution clock.
-4. **The full tests**: `rtos-apis`, `unit`, `mutex-stress`, and
+4. **The full tests**: `rtos-apis`, the `unit-*` tests, `mutex-stress`, and
    `cmsis-os-validator`.
 5. **The context test**: several threads keep known values in all the registers,
    including FP, while the tick forces switches. A wrong register is otherwise
@@ -932,8 +932,8 @@ Changes 2 to 6 were made on 2026-12-20 (#177), as follows:
 ## The defects to correct
 
 All of them were corrected and committed on 2026-12-20, one commit for each.
-Except where mentioned, each has a test in the unit tests (`test-rtos.cpp`,
-"Context switches", and `test-memory.cpp`), which fails without the correction.
+Except where mentioned, each has a test in the `unit-cpp-api` test
+(`context-switches.cpp` and `memory.cpp`), which fails without the correction.
 
 | Defect                                                                                                                     | Correction                                                                                                                                                             | Issue          |
 | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |

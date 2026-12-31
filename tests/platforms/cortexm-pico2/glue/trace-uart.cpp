@@ -32,9 +32,24 @@ namespace os
 extern "C" void os_board_console_mirror (int fildes, const void* buf,
                                          std::size_t nbyte);
 
+extern "C" void initialise_monitor_handles (void);
+
 extern "C" void
 os_board_console_mirror (int /* fildes */, const void* buf, std::size_t nbyte)
 {
+  // Open the debugger's console on the first write. boot.S replaces the
+  // kernel's startup, which normally does it; without it the handles are 0,
+  // which for OpenOCD is its own standard input: the text is lost, and when
+  // nothing reads that input the write blocks, and the test hangs. Not done at
+  // startup, because a semihosting BKPT with no debugger faults; here
+  // __posix_write() makes one right after this call anyway.
+  static bool is_console_open = false;
+  if (!is_console_open)
+    {
+      initialise_monitor_handles ();
+      is_console_open = true;
+    }
+
   uart::write (static_cast<const char*> (buf), nbyte);
 }
 

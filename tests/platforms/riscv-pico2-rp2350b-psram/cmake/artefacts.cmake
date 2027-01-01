@@ -26,6 +26,8 @@ set (UOS_TESTS_PORT riscv)
 # Upstream's suites (tests/sources/<suite>/), on the common end of a portable
 # test (board-tests/portable-test-end.cpp). The suite runs on one hart.
 set (UOS_TESTS_SUITES fp-switch)
+# hrclock on both harts (tests/sources/smp-clock-test/).
+set (UOS_TESTS_SOURCES smp-clock-test)
 # The board-only tests: this platform's tests/ (tests.cmake and one folder per
 # test).
 set (UOS_TESTS_BOARD_DIR "${UOS_PLATFORM_DIR}/tests")

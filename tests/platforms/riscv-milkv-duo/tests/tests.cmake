@@ -48,3 +48,13 @@ function (board_test_includes _app _out)
     set (${_out} "" PARENT_SCOPE)
   endif ()
 endfunction ()
+
+# One hart, but for smp-clock-test, the portable test only the two QEMU
+# platforms take (the Duo's second C906 is not an SMP hart).
+function (board_test_ncpu _app _out)
+  if (_app STREQUAL "smp-clock-test")
+    set (${_out} 2 PARENT_SCOPE)
+  else ()
+    set (${_out} "${UOS_BOARD_NCPU}" PARENT_SCOPE)
+  endif ()
+endfunction ()

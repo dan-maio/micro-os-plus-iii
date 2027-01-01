@@ -9,7 +9,7 @@
 
 set (_board_smp_tests smp-test-xip smp-test-xip-core1park smp-test-xip-fs smp-test2 smp-test3 smp-test4 smp-test5 smp-test-ko
      smp-test-nested smp-mat-test smp-mat-test_200 smp-mat-test_250 smp-test-nested-clock
-     smp-test-nested-clock_200 smp-test-nested-clock_250)
+     smp-test-nested-clock_200 smp-test-nested-clock_250 smp-clock-test)
 
 # Tests that program RP2350 peripherals directly (TIMER0, SIO, ADC, QMI),
 # and the bare one: hardware only, as on the Cortex-M board.

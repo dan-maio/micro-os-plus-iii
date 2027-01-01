@@ -28,6 +28,8 @@ set (UOS_TESTS_PORT riscv)
 set (UOS_TESTS_SUITES blinky fp-switch mutex-stress instrumentation rtos-apis
                       cmsis-os-validator
 )
+# hrclock on two harts: its image has two, and QEMU gets two (below).
+set (UOS_TESTS_SOURCES smp-clock-test)
 # The RISC-V board tests. They live with the board they were written for; the
 # ones that need its silicon are listed HWD_ONLY there and get no image here.
 set (UOS_TESTS_BOARD_DIR "${CMAKE_SOURCE_DIR}/platforms/riscv-milkv-duo/tests")
@@ -47,15 +49,25 @@ endif ()
 include ("${CMAKE_SOURCE_DIR}/cmake/uos-tests-run.cmake")
 
 # -----------------------------------------------------------------------------
+function (board_test_harts _app _out)
+  if (_app STREQUAL "smp-clock-test")
+    set (${_out} 2 PARENT_SCOPE)
+  else ()
+    set (${_out} 1 PARENT_SCOPE)
+  endif ()
+endfunction ()
+
 # One CTest case per test the builder built.
 foreach (_app IN LISTS UOS_TESTS_APPS)
   if (TARGET "${_app}-qemu")
+    # As many harts as the image was built for (tests.cmake).
+    board_test_harts ("${_app}" _harts)
     add_test (
       NAME "${PLATFORM_NAME}-${_app}-qemu"
       COMMAND
         "${_qemu}" -M virt -cpu
         rv32,f=false,d=false,zfa=false,zba=true,zbb=true,zbs=true,zbkb=true,zcb=true,zcmp=true
-        -smp 1 -m 128M -nographic -bios none -kernel
+        -smp ${_harts} -m 128M -nographic -bios none -kernel
         "${_port_bin}/test/${_app}-qemu.elf" -semihosting-config
         enable=on,target=native -monitor none -serial stdio
     )

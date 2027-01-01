@@ -28,6 +28,8 @@ set (UOS_TESTS_PORT riscv)
 # core-1 launch is a board test's act); the `-ram` variants are board tests
 # (tests/tests.cmake).
 set (UOS_TESTS_SUITES fp-switch mutex-stress rtos-apis cmsis-os-validator)
+# hrclock on both harts (tests/sources/smp-clock-test/).
+set (UOS_TESTS_SOURCES smp-clock-test)
 # The board-only tests: this platform's tests/ (tests.cmake and one folder per
 # test).
 set (UOS_TESTS_BOARD_DIR "${UOS_PLATFORM_DIR}/tests")

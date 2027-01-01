@@ -7,7 +7,7 @@
 # -----------------------------------------------------------------------------
 
 set (_pico2_smp_tests smp-test2 smp-test3 smp-test4 smp-test5 smp-test-ko smp-mat-test smp-test-nested
-     smp-mat-test-ram smp-test-usb-cdc-acm smp-test-usb-hid)
+     smp-mat-test-ram smp-test-usb-cdc-acm smp-test-usb-hid smp-clock-test)
 
 # Tests that program RP2350 peripherals directly (TIMER0, SIO): hardware
 # only, as on the Cortex-M Pico 2 board.

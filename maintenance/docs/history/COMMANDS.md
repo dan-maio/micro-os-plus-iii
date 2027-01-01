@@ -203,7 +203,7 @@ The probes and the boards, as used on the bench:
 |---|---|---|
 | `aarch64-rpi4b` | CMSIS-DAP ("JTAG probe on Pico") | slow image load; Ethernet tests need the cable, `usb_big_test` the USB-C port |
 | `aarch32-/aarch64-rpi-zero-2w`, `-rpi3b` | `PROBE=cmsis-dap`, `olimex` or J-Link | the SD card must boot the port's width (`arm_64bit=0`/`1`) |
-| `aarch32-luckfox-lyra` | WCH-Link (CMSIS-DAP) | run it alone, not beside another CMSIS-DAP board; its USB tests use the USB1 port |
+| `aarch32-luckfox-lyra` | WCH-Link (CMSIS-DAP) | beside other CMSIS-DAP probes, select it with `UOS_HW_ADAPTER_SERIAL`; its USB tests use the USB1 port |
 | `cortexm-pico`, `cortexm-pico2` | Raspberry Pi Debug Probe | the `-ram` variants load to RAM |
 | `cortexm-pico2-pizero` | XV-Link CMSIS-DAP | |
 | `cortexm-pico2-rp2350b-psram` | generic CMSIS-DAP (`c251:f001`) | when neither core can be examined, rescue-reset it: `openocd -c "set RESCUE 1" -f openocd.cfg -c init -c shutdown` |

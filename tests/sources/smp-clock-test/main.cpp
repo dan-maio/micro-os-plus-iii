@@ -1,10 +1,16 @@
 /*
  * smp-clock-test (RISC-V, two harts) -- hrclock never goes back.
  *
- * One thread per hart reads hrclock.now() without a pause for 4 s. The port
- * used to derive the clock from the tick count plus the time since the last
+ * One thread per hart reads hrclock.now(): 2 s both harts together, then 2 s
+ * each hart alone, with a pause of changing length between two readings. The
+ * port used to derive the clock from the tick count plus the time since the last
  * tick, which hart 0 changed one after the other: hart 1, reading between the
  * two, saw the clock go back by almost one tick.
+ *
+ * The gap is some 30 instructions long. On QEMU any reader finds it; on the
+ * RP2350 two harts that read together wait for the same kernel lock and run
+ * in step, and can miss it at every tick: hence the readings alone, and the
+ * changing pause.
  *
  *   1. on each hart, no reading is lower than the one before it
  *   2. on each hart, hrclock keeps the platform timer's time (+-1 tick),
@@ -62,6 +68,12 @@ namespace
   thread::stack::element_t idle1_stack[1024];
   thread::stack::element_t reader_stacks[HARTS][1024];
 
+  // The common start of the readings (clint::now ()), set before go.
+  std::uint64_t start;
+  volatile bool go = false;
+
+  constexpr unsigned TOGETHER = HARTS;
+
   bool all_ok = true;
 
   void
@@ -95,25 +107,48 @@ namespace
       {
         this_thread::yield ();
       }
-    sysclock.sleep_for (20);
     r.hart = port_cpu_id ();
+    while (!go)
+      {
+        sysclock.sleep_for (1);
+      }
+    __atomic_thread_fence (__ATOMIC_ACQUIRE);
 
     const std::uint64_t t0 = clint::now ();
     const std::uint64_t h0 = hrclock.now ();
     std::uint64_t previous = h0;
-    while (clint::now () - t0 < 4 * HZ)
+
+    // 2 s each: both harts, hart 0 alone, hart 1 alone.
+    constexpr unsigned who[] = { TOGETHER, 0, 1 };
+    for (unsigned pass = 0; pass < 3; ++pass)
       {
-        const std::uint64_t t = hrclock.now ();
-        ++r.reads;
-        if (t < previous)
+        const std::uint64_t begin = start + pass * 2 * HZ;
+        if (who[pass] != TOGETHER && who[pass] != hart)
           {
-            ++r.back;
-            if (previous - t > r.worst)
+            continue;
+          }
+        while (clint::now () < begin)
+          {
+            sysclock.sleep_for (1);
+          }
+        while (clint::now () < begin + 2 * HZ)
+          {
+            const std::uint64_t t = hrclock.now ();
+            ++r.reads;
+            if (t < previous)
               {
-                r.worst = previous - t;
+                ++r.back;
+                if (previous - t > r.worst)
+                  {
+                    r.worst = previous - t;
+                  }
+              }
+            previous = t;
+            for (unsigned i = r.reads % 61; i > 0; --i)
+              {
+                __asm__ volatile ("nop");
               }
           }
-        previous = t;
       }
     const std::uint64_t h = hrclock.now () - h0;
     r.drift = static_cast<std::int64_t> (h - (clint::now () - t0));
@@ -146,7 +181,12 @@ os_main (int, char*[])
   multicore::launch_core1 (port_smp_secondary_start, port_core1_stack_top ());
   port_smp_core0_ipi_enable ();
 
-  // 4 s of readings; a hart that never ends is a failure, not a hang.
+  sysclock.sleep_for (20);
+  start = clint::now ();
+  __atomic_thread_fence (__ATOMIC_RELEASE);
+  go = true;
+
+  // 6 s of readings; a hart that never ends is a failure, not a hang.
   for (unsigned i = 0; i < 600 && !(results[0].done && results[1].done); ++i)
     {
       sysclock.sleep_for (50);
@@ -180,12 +220,21 @@ os_main (int, char*[])
     check (us >= 99000 && us <= 200000, "hrclock.sleep_until lasts 100 ms");
   }
 
+  // The counts in the RESULT line: some boards copy only that one to the
+  // debugger.
+  {
+    char b[160];
+    std::snprintf (b, sizeof (b),
+                   "RESULT: %s (smp-clock-test: hrclock went back %" PRIu32
+                   " times on hart 0, %" PRIu32 " on hart 1)\n",
+                   all_ok ? "PASS" : "FAIL", results[0].back,
+                   results[1].back);
+    uart::write (b);
+  }
   if (all_ok)
     {
-      uart::write ("RESULT: PASS (smp-clock-test)\n");
       hw_result::ok ();
     }
-  uart::write ("RESULT: FAIL (smp-clock-test)\n");
   hw_result::fail ();
   for (;;)
     {
